@@ -13,7 +13,12 @@ from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS
 FAMILIES = {
     "latin": (ASCII, {"en": 1}, line, {"train": ["train"], "heldout": ["heldout"]}),
     "western": (WESTERN, WESTERN_LANGS, line, {"train": ["train"], "heldout": ["heldout"]}),
-    "cjk": (CJK, CJK_LANGS, cjk_line, {"train": ["cjk-train"], "heldout": ["cjk-heldout"]}),
+    "cjk": (CJK, CJK_LANGS, cjk_line, {"train": ["cjk-train", "cjk-hant"], "heldout": ["cjk-heldout"]}),
+    # Traditional Chinese alone, in the Ming, older Hei, Kai, rounded and
+    # Fangsong faces of Taiwan and Hong Kong screens, for fine-tuning the cjk
+    # model, which drew Traditional mostly in Noto Sans TC.
+    "cjk-hant": (CJK, {"zh-Hant": 1}, partial(cjk_line, punct=0.16, ascii_punct=0.05),
+                 {"train": ["cjk-hant"], "heldout": ["cjk-heldout"]}),
     # CJK with twice the punctuation and less of it in ASCII, for fine-tuning
     # on the curly quotes and full-width marks interfaces set, which the cjk
     # set draws too rarely for the model to prefer them over ASCII.

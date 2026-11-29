@@ -51,8 +51,9 @@ repository.
 `cau-train`, with a `*-heldout` folder beside each for validation. A few
 folders serve one purpose: `display` holds the bold and serif faces headings
 use, `fallback` the fonts for signs a primary font lacks, `rtl-nastaliq`
-Urdu in Nastaliq, and `indic-deva` the interface sans faces for Devanagari
-fine-tunes. The script also rewrites
+Urdu in Nastaliq, `indic-deva` the interface sans faces for Devanagari
+fine-tunes, and `cjk-hant` the Traditional Chinese faces of Taiwan and Hong
+Kong, which the cjk family also draws from. The script also rewrites
 `fonts/LICENSES.md`. Add a font by adding its path to the loop for its
 script. It must be open (OFL-1.1, the Ubuntu Font Licence or Apache-2.0),
 never one that comes with an operating system or an app.

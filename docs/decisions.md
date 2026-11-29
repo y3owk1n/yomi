@@ -235,6 +235,18 @@ Latin font. A second round with such lines took interface CJK from 97.0 /
 97.1% to 97.2 / 97.4% and Simplified Chinese from 96.1% to 97.0% at 2x, and
 curly quotes read as straight ones fell from 93 to 27.
 
+**Traditional Chinese faces (2026-11-29).** Training drew Traditional
+Chinese mostly in Noto Sans TC. It read 97% in the system font but worse in
+the other faces of Taiwan and Hong Kong. The Mac's Traditional interface
+strings read 76.7 / 82.7% in Kaiti TC and 93.4 / 94.1% in Songti TC.
+Training now also renders twelve open Traditional faces in Ming, older Hei,
+Kai, rounded and Fangsong styles, from `fonts/cjk-hant`. A fine-tune from the
+shipped model with 200,000 Traditional lines in those faces took Kaiti TC to
+84.1 / 90.1% and raised every other Traditional face 0.1 to 0.6 points.
+Interface CJK went from 97.2 / 97.4% to 97.3 / 97.6%, and every other set and
+the held-out websites stayed the same. A first round with twice those lines
+read Kaiti TC a point better but cost Korean interface text 0.4 points at 2x.
+
 **Not adopted: Japanese curly quotes and the ⋯ ellipsis (2026-11-27).**
 Apple's Japanese interfaces quote names with curly marks, which Japanese
 training lines never drew, and its Traditional Chinese ones set the ellipsis
@@ -293,3 +305,6 @@ same pixels.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
   sans, since training renders no serifs there.
 - Text inside pictures and dimmed behind dialogs goes unread.
+- LiHei Pro, Heiti TC and Apple LiGothic set CJK lines with no leading, so
+  the lines touch, and the line finder drops or merges some of them. The
+  recognizer reads the same lines correctly from their true boxes.

@@ -3,7 +3,7 @@
 # line says otherwise. fonts/LICENSES.md records name, licence and source URL.
 set -eu
 cd "$(dirname "$0")"
-mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display
+mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display
 G=https://raw.githubusercontent.com/google/fonts/main
 : > fonts/LICENSES.md
 echo "| File | Split | Licence | Source |" >> fonts/LICENSES.md
@@ -70,6 +70,20 @@ done
 for f in "ofl/ibmplexsansjp/IBMPlexSansJP-Regular.ttf" "ofl/ibmplexsanskr/IBMPlexSansKR-Regular.ttf" \
   "ofl/notosanshk/NotoSansHK[wght].ttf"; do
   get cjk-heldout "$f" OFL-1.1
+done
+# Traditional Chinese in the styles Taiwan and Hong Kong screens draw it: Ming
+# serifs, the older thin Hei of LiHei and Apple LiGothic, Kai, rounded and
+# Fangsong. cwTeX Q's ZH builds are its OFL ones.
+for f in "ofl/chironheihk/ChironHeiHK[wght].ttf" "ofl/chironsunghk/ChironSungHK[wght].ttf" \
+  "ofl/notoserifhk/NotoSerifHK[wght].ttf" "ofl/iansui/Iansui-Regular.ttf" \
+  "ofl/cactusclassicalserif/CactusClassicalSerif-Regular.ttf" \
+  "ofl/chocolateclassicalsans/ChocolateClassicalSans-Regular.ttf" "ofl/huninn/Huninn-Regular.ttf"; do
+  get cjk-hant "$f" OFL-1.1
+done
+CW=https://raw.githubusercontent.com/l10n-tw/cwtex-q-fonts-TTFs/master/ttf
+for f in cwTeXQMingZH-Medium cwTeXQHeiZH-Bold cwTeXQKaiZH-Medium cwTeXQYuanZH-Medium cwTeXQFangsongZH-Medium; do
+  [ -s "fonts/cjk-hant/$f.ttf" ] || curl -fsSL --retry 3 -o "fonts/cjk-hant/$f.ttf" "$CW/$f.ttf"
+  echo "| $f.ttf | cjk-hant | OFL-1.1 | $CW/$f.ttf |" >> fonts/LICENSES.md
 done
 
 # Right to left: Arabic, Persian and Urdu (naskh, kufi and sans styles) and
