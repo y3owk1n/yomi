@@ -41,6 +41,13 @@ line whose core band it overlaps most, within a gap of 1.6 times the line's
 height. The core is the mean top and bottom of the line's big members, so a
 row of descenders cannot drag it down.
 
+Before grouping, a blob of rows that touch is cut apart. Faces set with no
+leading run one row's glyphs into the next, which makes a paragraph one wide
+blob. A blob over 1.6 times the median glyph height and at least as wide as
+it is tall is cut at the rows where its ink thins to half its median row,
+when the pieces are of even height and filled across their width, and no
+uncut glyph beside them spans the cut.
+
 Blobs over 2.2 times the page's median glyph height wait for a second pass.
 At small sizes the marks of tightly set Thai or Myanmar touch across rows,
 and grouped with the rest such a blob would merge two rows. In the second

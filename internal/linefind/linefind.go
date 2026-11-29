@@ -485,6 +485,184 @@ func blobs(e []bool, w, h int) []blob {
 	return out
 }
 
+// splitRows cuts apart rows of text that touch. CJK faces set with no
+// leading, as LiHei Pro and Apple LiGothic set them, run the bottom of one
+// row's glyphs into the top of the next, so a paragraph becomes one blob as
+// tall as all its rows.
+//
+// A blob over 1.6 times the median glyph height, and at least as wide as it
+// is tall, is cut at each row where its ink thins to half its median row or
+// less. The cuts stand only when every piece they leave is at least three
+// fifths of a glyph tall, within a third of the pieces' mean height, and inked
+// in at least half the columns it spans. The marks above a Thai row, the
+// strokes of a large glyph and the ascenders above a bold Latin word's
+// x-height fail those tests. The cuts are also dropped when a blob that is not
+// cut, within twice the cut blob's height of it, reaches a piece's height
+// above and below a cut. That blob is a glyph of the same row, as in a heading
+// of large bold Thai, whose letters thin halfway up. The frame is then
+// labelled again with the cut rows cleared.
+func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
+	var hs []int
+	for _, b := range bs {
+		if b.h() >= p.MinGlyphH && b.h() <= p.MaxGlyphH {
+			hs = append(hs, b.h())
+		}
+	}
+	if len(hs) == 0 {
+		return bs
+	}
+	sort.Ints(hs)
+	mh := hs[len(hs)/2]
+	piece := max(p.MinGlyphH, mh*3/5)
+	cuts := map[int][]int{} // blob index to the frame rows it is cut at
+	for i, b := range bs {
+		if b.h()*5 <= mh*8 || b.w() < b.h() || b.h() > 8*p.MaxGlyphH {
+			continue
+		}
+		ink := inkOf(l, w, h, b, p.Edge)
+		prof := make([]int, b.h())
+		for y := range b.h() {
+			for x := range b.w() {
+				if ink[y*b.w()+x] {
+					prof[y]++
+				}
+			}
+		}
+		sorted := slices.Clone(prof)
+		sort.Ints(sorted)
+		med := sorted[len(sorted)/2]
+		var rows []int
+		last := 0
+		for y := piece; y < b.h()-piece; y++ {
+			if prof[y]*2 > med {
+				continue
+			}
+			// The thinnest row of the run of thin ones.
+			end := y
+			for end+1 < b.h()-piece && prof[end+1]*2 <= med {
+				end++
+			}
+			cut := y
+			for k := y; k <= end; k++ {
+				if prof[k] < prof[cut] {
+					cut = k
+				}
+			}
+			if cut-last >= piece {
+				rows = append(rows, cut)
+				last = cut + 1
+			}
+			y = end
+		}
+		if len(rows) == 0 || b.h()-last < piece || !even(rows, b.h()) || !filled(ink, b, rows) {
+			continue
+		}
+		for k := range rows {
+			rows[k] += b.y0
+		}
+		cuts[i] = rows
+	}
+	spans := func(i, y int) bool {
+		b := bs[i]
+		g := 2 * b.h()
+		for j, o := range bs {
+			if _, cut := cuts[j]; cut || j == i || o.h() > p.MaxGlyphH ||
+				o.x1 < b.x0-g || o.x0 > b.x1+g || o.y0 > y-piece || o.y1 < y+piece {
+				continue
+			}
+			return true
+		}
+		return false
+	}
+	var clearRows []blob // one row each, the columns to clear
+	for i, rows := range cuts {
+		if slices.ContainsFunc(rows, func(y int) bool { return spans(i, y) }) {
+			continue
+		}
+		for _, y := range rows {
+			clearRows = append(clearRows, blob{bs[i].x0, y, bs[i].x1, y})
+		}
+	}
+	if len(clearRows) == 0 {
+		return bs
+	}
+	e = slices.Clone(e)
+	for _, c := range clearRows {
+		clear(e[c.y0*w+c.x0 : c.y0*w+c.x1+1])
+	}
+	return blobs(e, w, h)
+}
+
+// inkOf marks the pixels of b's bounds that differ by over half of edge from
+// the commonest luma of the ring just outside them, the background, since bold
+// type can cover more of its bounds than the background does. Unlike the edge
+// map, which marks a stroke's outline, it fills a bold stroke, so a row
+// through the middle of bold letters is not thin.
+func inkOf(l []uint8, w, h int, b blob, edge int) []bool {
+	var hist [256]int
+	for y := max(0, b.y0-1); y <= min(h-1, b.y1+1); y++ {
+		for x := max(0, b.x0-1); x <= min(w-1, b.x1+1); x++ {
+			if y < b.y0 || y > b.y1 || x < b.x0 || x > b.x1 {
+				hist[l[y*w+x]]++
+			}
+		}
+	}
+	bg := 0
+	for v := range hist {
+		if hist[v] > hist[bg] {
+			bg = v
+		}
+	}
+	ink := make([]bool, b.w()*b.h())
+	for y := b.y0; y <= b.y1; y++ {
+		for x := b.x0; x <= b.x1; x++ {
+			ink[(y-b.y0)*b.w()+x-b.x0] = absInt(int(l[y*w+x])-bg)*2 > edge
+		}
+	}
+	return ink
+}
+
+// filled reports whether each piece of b left by cuts at rows, which count
+// from b's top, has ink in at least half the columns from its first inked
+// column to its last.
+func filled(ink []bool, b blob, rows []int) bool {
+	top := 0
+	for _, y := range append(slices.Clone(rows), b.h()) {
+		first, last, inked := -1, -1, 0
+		for x := range b.w() {
+			for yy := top; yy < y; yy++ {
+				if ink[yy*b.w()+x] {
+					if first < 0 {
+						first = x
+					}
+					last = x
+					inked++
+					break
+				}
+			}
+		}
+		if first < 0 || inked*2 < last-first+1 {
+			return false
+		}
+		top = y + 1
+	}
+	return true
+}
+
+// even reports whether cuts at rows split a blob h tall into pieces each
+// within a third of their mean height.
+func even(rows []int, h int) bool {
+	mean := float64(h) / float64(len(rows)+1)
+	prev := 0
+	for _, y := range append(slices.Clone(rows), h) {
+		if d := float64(y - prev); d < mean*2/3 || d > mean*4/3 {
+			return false
+		}
+		prev = y
+	}
+	return true
+}
+
 type line struct {
 	x0, y0, x1, y1 int // bounds of everything joined, small marks included
 	sy0, sy1, n    int // sums of the big members' tops and bottoms, and their count
@@ -714,7 +892,7 @@ type Box struct {
 func Find(img *image.RGBA, scale float64, p Params) []Box {
 	l, w, h := luma1x(img, scale)
 	if p.LowEdge >= p.Edge {
-		out, _ := find(l, w, h, p, false)
+		out, _ := find(l, w, h, p, false, true)
 		return out
 	}
 	// Faint text, as grey on white or white on a light bar, differs from its
@@ -726,8 +904,8 @@ func Find(img *image.RGBA, scale float64, p Params) []Box {
 	lp.Edge = p.LowEdge
 	var faint []Box
 	var wg sync.WaitGroup
-	wg.Go(func() { faint, _ = find(l, w, h, lp, false) })
-	out, fused := find(l, w, h, p, false)
+	wg.Go(func() { faint, _ = find(l, w, h, lp, false, false) })
+	out, fused := find(l, w, h, p, false, true)
 	out = refind(l, w, h, p, out, fused)
 	wg.Wait()
 	first := len(out)
@@ -766,7 +944,7 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 		for y := r.Min.Y; y < r.Max.Y; y++ {
 			copy(sub[(y-r.Min.Y)*r.Dx():], l[y*w+r.Min.X:y*w+r.Max.X])
 		}
-		found, _ := find(sub, r.Dx(), r.Dy(), p, true)
+		found, _ := find(sub, r.Dx(), r.Dy(), p, true, false)
 		for _, f := range found {
 			f.Crop, f.Ink = f.Crop.Add(r.Min), f.Ink.Add(r.Min)
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
@@ -844,9 +1022,17 @@ const (
 
 // find runs the finder over l, the frame's luma at one pixel per logical
 // pixel, with p.Edge, and reports which lines look fused: one member of large
-// type as wide as a word or more, and the rows stacked on such a line.
-func find(l []uint8, w, h int, p Params, strokes bool) ([]Box, []bool) {
-	bs := blobs(edges(l, w, h, p, strokes), w, h)
+// type as wide as a word or more, and the rows stacked on such a line. With
+// split it cuts touching rows apart. Find leaves that to its first pass:
+// refind's region holds one fused line and the rows beside it, too few glyphs
+// for their median height to tell a row from a heading's strokes, and the
+// faint pass only adds lines where the first found none.
+func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
+	e := edges(l, w, h, p, strokes)
+	bs := blobs(e, w, h)
+	if split {
+		bs = splitRows(l, e, w, h, bs, p)
+	}
 
 	var big, small []blob
 	for _, b := range bs {

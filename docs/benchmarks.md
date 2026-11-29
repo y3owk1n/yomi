@@ -36,8 +36,8 @@ sentence that wraps counts line by line.
 | Arabic | **81.8%** / 84.5% | 81.6% / **87.3%** | 64.1% / 78.9% |
 | Hebrew | **86.1% / 86.5%** | 2.2% / 2.3% | no recognizer |
 | Hindi | 90.2% / 91.0% | **92.1% / 92.4%** | 83.1% / 86.7% |
-| Thai | **98.0% / 98.1%** | 93.3% / 92.6% | 97.1% / 92.7% |
-| Lao, Khmer, Myanmar, held out, 1x | **83.9%, 90.6%, 86.7%** | 21.8%, 26.8%, 7.1% | no recognizer |
+| Thai | **98.1% / 98.1%** | 93.3% / 92.6% | 97.1% / 92.7% |
+| Lao, Khmer, Myanmar, held out, 1x | **83.9%, 91.0%, 87.8%** | 21.8%, 26.8%, 7.1% | no recognizer |
 | Georgian, Armenian, Amharic, held out, 1x | **93.7%, 84.4%, 79.3%** | 15.2%, 12.4%, 19.9% | no recognizer |
 | Bengali, Tamil, Telugu, held out, 1x | **82.3%, 71.7%, 71.3%** | 18.8%, 12.5%, 15.4% | not run |
 | App layouts, 11 scenes | **94.5% / 94.9%** | 90.2% / 92.4% | not run |
@@ -56,10 +56,10 @@ used, reads Western interface text at 37% / 57% and the other scripts at
 | Chinese, Japanese, Korean | **98.4% / 98.6%** | 95.3% / 95.2% |
 | Arabic | 76.3% / 76.7% | **82.6% / 86.3%** |
 | Hebrew, Persian, Urdu, 1x | **91.9%, 68.8%, 79.0%** | 0.8%, 33.8%, 21.0% |
-| Hindi, Marathi, Nepali, 1x | **89.9%, 93.8%, 86.7%** | 89.2%, 92.9%, 85.5% |
+| Hindi, Marathi, Nepali, 1x | **89.7%, 93.8%, 86.7%** | 89.2%, 92.9%, 85.5% |
 | Eight other Indic scripts | **48% to 83%** | 0% to 5% |
 | Thai | **97.9% / 98.4%** | 96.7% / 96.2% |
-| Lao, Khmer, Myanmar, 1x | **95.8%, 79.1%, 52.7%** | 3.3%, 1.3%, 0.2% |
+| Lao, Khmer, Myanmar, 1x | **95.6%, 79.3%, 52.3%** | 3.3%, 1.3%, 0.2% |
 | Georgian, Armenian, 1x | **96.1%, 78.1%** | 1.7%, 0.7% |
 
 The held-out fonts for Bengali, Tamil, Telugu, Kannada, Malayalam, Sinhala,
@@ -70,7 +70,7 @@ scripts score lowest.
 
 | | yomi | Vision accurate |
 | :- | :--- | :-------------- |
-| Held-out websites: share of Vision's text yomi also reads | 89.6% / 89.5% | |
+| Held-out websites: share of Vision's text yomi also reads | 89.6% / 89.6% | |
 | Held-out websites: the pages' own text | 81.2% / **81.6%** | **81.5%** / 81.3% |
 | Held-out websites: time per page | **31 to 33 ms** | 505 to 566 ms |
 | Live captures, all 28 | **80.8%** | 65.5% |
@@ -108,7 +108,7 @@ matched the Mac's word for word on every page.
 | Western | **95.4% / 95.8%** | 85.9% / 91.0% | 27 / 1,684 to 2,584 ms |
 | CJK | **97.3% / 97.6%** | 82.2% / 85.4% | 87 to 95 / 9,054 to 12,549 ms |
 | Right-to-left | **84.0% / 85.6%** | 65.2% / 77.9% | 43 / 1,167 to 1,655 ms |
-| Thai | **98.0% / 98.1%** | 90.6% / 92.1% | 65 to 79 / 8,409 to 10,033 ms |
+| Thai | **98.1% / 98.1%** | 90.6% / 92.1% | 65 to 79 / 8,409 to 10,033 ms |
 | Hindi | **90.2% / 91.0%** | 85.0% / 90.6% | 45 / 2,065 to 3,022 ms |
 | App layouts, stray words | **48 / 57** | 114 / 105 | 25 to 27 / 721 to 1,247 ms |
 
@@ -139,7 +139,7 @@ as macOS and GNOME downsample a scaled display, and read at their own scale.
 | CJK | 96.9% / 97.1% | 96.4% | 97.0% | 96.8% |
 | Right-to-left | 84.0% / 85.6% | 85.0% | 85.0% | 85.9% |
 | Hindi | 90.6% / 90.0% | 90.5% | 90.5% | 89.7% |
-| Thai | 98.0% / 98.1% | 98.1% | 98.1% | 98.1% |
+| Thai | 98.1% / 98.1% | 98.1% | 98.1% | 98.1% |
 | Code | 99.0% / 98.9% | 98.4% | 99.1% | 98.9% |
 | App layouts | 94.5% / 94.9% | 94.3% | 94.7% | 94.2% |
 
@@ -175,10 +175,9 @@ within 0.2 points of float32.
 - **CJK** trails PaddleOCR by 1.1 to 1.2 points on interface text, most of
   it Simplified Chinese (97% against 99%). Japanese reads ブ as プ at small
   sizes.
-- **Traditional Chinese in the Mac's older faces** reads 85% to 92%, and
-  84% / 90% in Kaiti TC, against 97% in the system font. LiHei Pro, Heiti TC
-  and Apple LiGothic set lines so close that they touch, and the line finder
-  drops or merges some of them.
+- **Traditional Chinese in the Mac's older faces** reads 90% to 93% in LiHei
+  Pro, Heiti TC, Apple LiGothic and LiSong Pro, and 84% / 90% in Kaiti TC,
+  against 97% in the system font.
 - **Live pages in scripts Vision reads** average 0.6 points behind, worst on
   Arabic Wikipedia, YouTube and apple.com's faint navigation.
 - **Lao, Armenian and Amharic** read 79% to 84%, and Kannada, Telugu, Tamil,

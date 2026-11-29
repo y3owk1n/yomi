@@ -157,6 +157,20 @@ persist either. So it runs only on lines with a member ten times as wide as
 it is tall, and the rows stacked on them, on plain ground. BBC Thai rose
 from 72.0 to 78.6%.
 
+**Touching rows are cut apart (2026-11-29).** LiHei Pro, Heiti TC and Apple
+LiGothic set CJK lines with no leading, so one row's glyphs run into the
+next and a paragraph became one blob. The second pass took it for marks
+fused across rows and widened one row with it, and the glyphs of the other
+rows went unread. A wide blob over 1.6 times the median glyph height is now
+cut where its ink thins to half its median row, when the pieces are of even
+height, filled across their width, and no uncut glyph beside them spans the
+cut. LiHei Pro rose from 87.7 / 87.7% to 92.5 / 92.3%, Apple LiGothic from
+84.9 / 85.4% to 89.8 / 90.7%, and Heiti TC from 88.9 / 89.6% to 90.6 /
+91.2%, with every other set and the websites level. Measuring the profile
+with the edge map cut bold headings through the middle of their letters,
+whose strokes the edge map draws hollow, and cost held-out websites a point
+at 1x. The pass costs the line finder about half a millisecond a page.
+
 ## Preparing lines
 
 **The background is the busiest band of lumas (2026-11-22).** The median of
@@ -305,6 +319,3 @@ same pixels.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
   sans, since training renders no serifs there.
 - Text inside pictures and dimmed behind dialogs goes unread.
-- LiHei Pro, Heiti TC and Apple LiGothic set CJK lines with no leading, so
-  the lines touch, and the line finder drops or merges some of them. The
-  recognizer reads the same lines correctly from their true boxes.
