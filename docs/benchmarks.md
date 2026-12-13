@@ -1,9 +1,9 @@
 # Benchmarks
 
 How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi,
-Vision and PaddleOCR were run again on an idle Mac on 2026-12-13. Each read
-the same text in the same boxes as in its last run (yomi's on 2026-11-29, the
-others' on 2026-11-22), so only their timings changed. tesseract and
+Vision, PaddleOCR and tesseract were run again on an idle host on 2026-12-13.
+Each read the same text in the same boxes as in its last run (yomi's on
+2026-11-29, the others' on 2026-11-22), so only their timings changed.
 Windows.Media.Ocr ran on 2026-11-22 on the same pages, and the live captures
 were not run again. Results read as 1x / 2x.
 
@@ -101,19 +101,19 @@ accurate for vim.
 ## On Linux, against tesseract
 
 The same pages in a Linux VM. tesseract runs as Neru ran it, LSTM only and
-sparse text, with each page's own language data, its best case. yomi was
-timed in an idle VM, tesseract with the host busy. yomi's output there
-matched the Mac's word for word on every page.
+sparse text, with each page's own language data, its best case. Both were
+timed on 2026-12-13 in an idle VM on an idle host, each engine on its own.
+yomi's output there matched the Mac's word for word on every page.
 
 | Set | yomi | tesseract | Time per page, yomi / tesseract |
 | :-- | :--- | :-------- | :------------------------------ |
-| English, 1x | **99.0%** | 93.0% | 25 / 862 ms |
-| Western | **95.4% / 95.8%** | 85.9% / 91.0% | 27 / 1,684 to 2,584 ms |
-| CJK | **97.3% / 97.6%** | 82.2% / 85.4% | 87 to 95 / 9,054 to 12,549 ms |
-| Right-to-left | **84.0% / 85.6%** | 65.2% / 77.9% | 43 / 1,167 to 1,655 ms |
-| Thai | **98.1% / 98.1%** | 90.6% / 92.1% | 65 to 79 / 8,409 to 10,033 ms |
-| Hindi | **90.2% / 91.0%** | 85.0% / 90.6% | 45 / 2,065 to 3,022 ms |
-| App layouts, stray words | **48 / 57** | 114 / 105 | 25 to 27 / 721 to 1,247 ms |
+| English, 1x | **99.0%** | 93.0% | 23 / 309 ms |
+| Western | **95.4% / 95.8%** | 85.9% / 91.0% | 26 to 28 / 608 to 884 ms |
+| CJK | **97.3% / 97.6%** | 82.2% / 85.4% | 90 to 94 / 3,410 to 4,223 ms |
+| Right-to-left | **84.0% / 85.6%** | 65.2% / 77.9% | 43 to 45 / 621 to 817 ms |
+| Thai | **98.1% / 98.1%** | 90.6% / 92.1% | 73 / 2,578 to 3,379 ms |
+| Hindi | **90.2% / 91.0%** | 85.0% / 90.6% | 48 to 52 / 831 to 1,135 ms |
+| App layouts, stray words | **48 / 57** | 114 / 105 | 26 to 28 / 211 to 362 ms |
 
 ## On Windows, against Windows.Media.Ocr
 
