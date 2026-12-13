@@ -101,19 +101,18 @@ accurate for vim.
 
 The same pages in a Linux VM. tesseract runs as Neru ran it, LSTM only and
 sparse text, with each page's own language data, its best case. Both were
-timed on 2026-12-13 in an idle VM on an idle host. yomi's times are from a run
-of its own, since reading straight after tesseract slowed it.
-yomi's output there matched the Mac's word for word on every page.
+timed on 2026-12-13 in an idle VM on an idle host, each engine in a run of its
+own. yomi's output there matched the Mac's word for word on every page.
 
 | Set | yomi | tesseract | Time per page, yomi / tesseract |
 | :-- | :--- | :-------- | :------------------------------ |
-| English, 1x | **99.0%** | 93.0% | 23 / 309 ms |
-| Western | **95.4% / 95.8%** | 85.9% / 91.0% | 26 to 28 / 608 to 884 ms |
-| CJK | **97.3% / 97.6%** | 82.2% / 85.4% | 90 to 94 / 3,410 to 4,223 ms |
-| Right-to-left | **84.0% / 85.6%** | 65.2% / 77.9% | 43 to 45 / 621 to 817 ms |
-| Thai | **98.1% / 98.1%** | 90.6% / 92.1% | 73 / 2,578 to 3,379 ms |
-| Hindi | **90.2% / 91.0%** | 85.0% / 90.6% | 48 to 52 / 831 to 1,135 ms |
-| App layouts, stray words | **48 / 57** | 114 / 105 | 26 to 28 / 211 to 362 ms |
+| English, 1x | **99.0%** | 93.0% | 23 / 299 ms |
+| Western | **95.4% / 95.8%** | 85.9% / 91.0% | 26 to 28 / 575 to 839 ms |
+| CJK | **97.3% / 97.6%** | 82.2% / 85.4% | 90 to 94 / 3,394 to 4,269 ms |
+| Right-to-left | **84.0% / 85.6%** | 65.2% / 77.9% | 43 to 45 / 606 to 809 ms |
+| Thai | **98.1% / 98.1%** | 90.6% / 92.1% | 73 / 2,585 to 3,353 ms |
+| Hindi | **90.2% / 91.0%** | 85.0% / 90.6% | 48 to 52 / 824 to 1,147 ms |
+| App layouts, stray words | **48 / 57** | 114 / 105 | 26 to 28 / 194 to 347 ms |
 
 ## On Windows, against Windows.Media.Ocr
 
