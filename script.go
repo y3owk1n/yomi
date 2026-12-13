@@ -140,7 +140,7 @@ func settleYehKaf(lines []Line) {
 			// The word's last Arabic letter, past any punctuation after it.
 			rs := []rune(w.Text)
 			end := len(rs) - 1
-			for end >= 0 && !(unicode.Is(unicode.Arabic, rs[end]) && unicode.IsLetter(rs[end])) {
+			for end >= 0 && (!unicode.Is(unicode.Arabic, rs[end]) || !unicode.IsLetter(rs[end])) {
 				end--
 			}
 			if end < 0 {

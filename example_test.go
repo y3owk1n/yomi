@@ -1,6 +1,7 @@
 package yomi_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"image"
@@ -21,12 +22,11 @@ import (
 
 // A screenshot of a Retina display, read with the Western recognizer.
 func ExampleEngine_Read() {
-	f, err := os.Open("shot.png")
+	b, err := os.ReadFile("shot.png")
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer f.Close()
-	src, err := png.Decode(f)
+	src, err := png.Decode(bytes.NewReader(b))
 	if err != nil {
 		log.Fatal(err)
 	}

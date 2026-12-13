@@ -523,11 +523,12 @@ func depthwise(l *layer, x, y tensor, s *Scratch) {
 					if ox1 <= ox0 {
 						continue
 					}
-					if l.Sw == 1 {
+					switch l.Sw {
+					case 1:
 						src := irow[ox0+off : ox1+off]
 						dst := orow[ox0:ox1]
 						addScaled(dst, src, kv)
-					} else if l.Sw == 2 {
+					case 2:
 						// ix = 2*(ox+base) + parity, a column of one plane.
 						parity := off & 1
 						base := (off - parity) / 2
@@ -538,7 +539,7 @@ func depthwise(l *layer, x, y tensor, s *Scratch) {
 						src := plane[iy*pw+ox0+base : iy*pw+ox1+base]
 						dst := orow[ox0:ox1]
 						addScaled(dst, src, kv)
-					} else {
+					default:
 						for ox := ox0; ox < ox1; ox++ {
 							orow[ox] += kv * irow[ox*l.Sw+off]
 						}
