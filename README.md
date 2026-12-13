@@ -115,7 +115,7 @@ Against Apple Vision's accurate mode, the best OCR macOS ships. 1x / 2x.
 | Interface text, Arabic | **81.8%** / 84.5% | 81.6% / **87.3%** |
 | Interface text, Hindi | 90.2% / 91.0% | **92.1% / 92.4%** |
 | 28 live captures of apps and web pages, 15 languages | **80.8%** | 65.5% |
-| Time per window or page | **30 to 40 ms** | 0.1 to 1.4 s |
+| Time per page, interface text | **14 to 52 ms** | 71 to 563 ms |
 
 On Linux and Windows yomi reads more than tesseract and Windows.Media.Ocr on
 nearly every set. It reads 8 to 46 times faster than tesseract, and 1.5 to
