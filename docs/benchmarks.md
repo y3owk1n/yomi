@@ -1,11 +1,11 @@
 # Benchmarks
 
-How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi's
-numbers are from 2026-11-29. Vision and PaddleOCR were rerun on an idle Mac
-on 2026-12-13 and read the same text in the same boxes as before, only
-faster. The live captures were not rerun. The other engines' runs are from
-2026-11-22 on the same pages, unless a section says otherwise. Results read
-as 1x / 2x.
+How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi,
+Vision and PaddleOCR were run again on an idle Mac on 2026-12-13. Each read
+the same text in the same boxes as in its last run (yomi's on 2026-11-29, the
+others' on 2026-11-22), so only their timings changed. tesseract and
+Windows.Media.Ocr ran on 2026-11-22 on the same pages, and the live captures
+were not run again. Results read as 1x / 2x.
 
 ## The sets
 
@@ -47,7 +47,7 @@ sentence that wraps counts line by line.
 | Code | **99.0% / 98.9%** | 97.2% / 96.9% | not run |
 
 Vision accurate takes 71 to 563 ms a page on these sets and PaddleOCR 1.2 to
-3.8 s, where yomi takes 16 to 57 ms. Vision's fast mode, which Neru's hints
+3.8 s, where yomi takes 14 to 52 ms. Vision's fast mode, which Neru's hints
 used, reads Western interface text at 37% / 57% and the other scripts at
 3 to 8%.
 
@@ -75,7 +75,7 @@ scripts score lowest.
 | :- | :--- | :-------------- |
 | Held-out websites: share of Vision's text yomi also reads | 89.6% / 89.6% | |
 | Held-out websites: the pages' own text | 81.2% / **81.6%** | **81.5%** / 81.3% |
-| Held-out websites: time per page | **31 to 33 ms** | 111 to 116 ms |
+| Held-out websites: time per page | **22 to 24 ms** | 111 to 116 ms |
 | Live captures, all 28 | **80.8%** | 65.5% |
 | Live captures in scripts Vision reads, 23 | 83.7% | **84.3%** |
 | Live captures in Bengali, Tamil, Hebrew, Georgian, Armenian | **76.7%** | 0.6% |
@@ -139,30 +139,27 @@ as macOS and GNOME downsample a scaled display, and read at their own scale.
 | Set | 1x / 2x | 1.25x | 1.5x | 1.75x |
 | :-- | :------ | :---- | :--- | :---- |
 | Western | 95.4% / 95.8% | 95.3% | 95.5% | 95.5% |
-| CJK | 96.9% / 97.1% | 96.4% | 97.0% | 96.8% |
+| CJK | 97.3% / 97.6% | 96.7% | 97.4% | 97.2% |
 | Right-to-left | 84.0% / 85.6% | 85.0% | 85.0% | 85.9% |
-| Hindi | 90.6% / 90.0% | 90.5% | 90.5% | 89.7% |
+| Hindi | 90.2% / 91.0% | 90.9% | 92.0% | 89.6% |
 | Thai | 98.1% / 98.1% | 98.1% | 98.1% | 98.1% |
 | Code | 99.0% / 98.9% | 98.4% | 99.1% | 98.9% |
 | App layouts | 94.5% / 94.9% | 94.3% | 94.7% | 94.2% |
-
-The Hindi and CJK rows were read with those models before their last
-fine-tunes, which moved their whole-scale scores by under half a point.
 
 ## Speed on x86 and arm64
 
 CI's `bench` job reads five frames with every recognizer and the router on
 GitHub's hosted runners, on all of each runner's cores. Median of five, in
-ms per frame, measured 2026-11-22. Kernel work since then made every frame
-another 1.2 to 1.3 times as fast.
+ms per frame, measured 2026-12-13. The Zen 3 runner was a Windows one and the
+Zen 5 runner a Linux one.
 
 | Frame | Apple M1, 3 vCPU | Linux arm64, 4 vCPU | EPYC 7763 (Zen 3), 4 vCPU | EPYC 9V45 (Zen 5), 4 vCPU |
 | :---- | ---: | ---: | ---: | ---: |
-| 1080p window, 11 pt | 18 | 18 | 43 | 24 |
-| 4K window, 11 pt | 45 | 48 | 108 | 62 |
-| Thai, dense, 2x | 49 | 41 | 127 | 76 |
-| Myanmar, dense, 2x | 33 | 32 | 97 | 58 |
-| Korean, 1x | 24 | 31 | 88 | 58 |
+| 1080p window, 11 pt | 29 | 15 | 23 | 16 |
+| 4K window, 11 pt | 83 | 63 | 87 | 70 |
+| Thai, dense, 2x | 26 | 22 | 19 | 15 |
+| Myanmar, dense, 2x | 15 | 9 | 11 | 7 |
+| Korean, 1x | 10 | 9 | 7 | 5 |
 
 ## Size
 

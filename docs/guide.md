@@ -150,7 +150,7 @@ and takes no context.
 ## Speed
 
 A window reads in 30 to 40 ms on an M5 with every recognizer and the router,
-and a 4K window in about 45 ms on GitHub's 3-core M1 runners. A single-script engine is faster,
+and a 4K window in about 85 ms on GitHub's 3-core M1 runners. A single-script engine is faster,
 and so is a smaller frame, so crop to the region you need before calling
 `Read`. [Benchmarks](benchmarks.md) has the timings on x86 and in the
 platform comparisons.
