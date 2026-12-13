@@ -4,7 +4,9 @@ How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi,
 Vision, PaddleOCR, tesseract and Windows.Media.Ocr were run again on an idle
 host on 2026-12-13. Each read the same text in the same boxes as in its last
 run (yomi's on 2026-11-29, the others' on 2026-11-22), so only their timings
-changed. The live captures were not run again. Results read as 1x / 2x.
+changed. The live captures were taken again the same day from the same apps
+and pages, so their numbers moved with what the pages showed. Results read as
+1x / 2x.
 
 ## The sets
 
@@ -75,9 +77,9 @@ scripts score lowest.
 | Held-out websites: share of Vision's text yomi also reads | 89.6% / 89.6% | |
 | Held-out websites: the pages' own text | 81.2% / **81.6%** | **81.5%** / 81.3% |
 | Held-out websites: time per page | **22 to 24 ms** | 111 to 116 ms |
-| Live captures, all 28 | **80.8%** | 65.5% |
-| Live captures in scripts Vision reads, 23 | 83.7% | **84.3%** |
-| Live captures in Bengali, Tamil, Hebrew, Georgian, Armenian | **76.7%** | 0.6% |
+| Live captures, all 28 | **80.3%** | 67.1% |
+| Live captures in scripts Vision reads, 23 | 83.1% | **83.4%** |
+| Live captures in Bengali, Tamil, Hebrew, Georgian, Armenian | **72.9%** | 0.9% |
 
 Most of what Vision reads on websites and yomi does not is text inside
 pictures, text dimmed behind a cookie or sign-in dialog, and text a few
@@ -91,11 +93,11 @@ accurate for vim.
 
 | | Neru with Vision | Neru with yomi |
 | :- | :--------------- | :------------- |
-| Characters of the accessibility text read | 65.5% | **80.6%** |
-| Clickable elements whose text was read | 29.7% | **44.7%** |
-| Vim cursor at the right character | 65.4% | **86.6%** |
-| Stray reads away from text, and on pictures | **108**, 79 | 182, **51** |
-| Time per vim read, median | 726 ms | **36 to 41 ms** |
+| Characters of the accessibility text read | 67.1% | **80.2%** |
+| Clickable elements whose text was read | 30.3% | **48.3%** |
+| Vim cursor at the right character | 66.9% | **86.5%** |
+| Stray reads away from text, and on pictures | **133**, 80 | 172, **63** |
+| Time per vim read, median | 592 ms | **38 to 42 ms** |
 
 ## On Linux, against tesseract
 
@@ -183,8 +185,8 @@ within 0.2 points of float32.
 - **Traditional Chinese in the Mac's older faces** reads 90% to 93% in LiHei
   Pro, Heiti TC, Apple LiGothic and LiSong Pro, and 84% / 90% in Kaiti TC,
   against 97% in the system font.
-- **Live pages in scripts Vision reads** average 0.6 points behind, worst on
-  Arabic Wikipedia, YouTube and apple.com's faint navigation.
+- **Live pages in scripts Vision reads** average 0.3 points behind, worst on
+  apple.com and Arabic Wikipedia, 5 points each.
 - **Lao, Armenian and Amharic** read 79% to 84%, and Kannada, Telugu, Tamil,
   Malayalam and Sinhala 55% to 77% at 1x. Urdu in Nastaliq reads about 37%.
 
