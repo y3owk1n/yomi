@@ -118,8 +118,8 @@ Against Apple Vision's accurate mode, the best OCR macOS ships. 1x / 2x.
 | Time per window or page | **30 to 40 ms** | 0.1 to 1.4 s |
 
 On Linux and Windows yomi reads more than tesseract and Windows.Media.Ocr on
-nearly every set, 8 to 46 times faster than tesseract and 3 to 23 times
-faster than Windows.Media.Ocr.
+nearly every set. It reads 8 to 46 times faster than tesseract, and 1.5 to
+6.4 times faster than Windows.Media.Ocr at 2x.
 [Benchmarks](docs/benchmarks.md) has every comparison, including PaddleOCR,
 and how to run them yourself.
 

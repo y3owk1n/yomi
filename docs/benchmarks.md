@@ -1,11 +1,10 @@
 # Benchmarks
 
 How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi,
-Vision, PaddleOCR and tesseract were run again on an idle host on 2026-12-13.
-Each read the same text in the same boxes as in its last run (yomi's on
-2026-11-29, the others' on 2026-11-22), so only their timings changed.
-Windows.Media.Ocr ran on 2026-11-22 on the same pages, and the live captures
-were not run again. Results read as 1x / 2x.
+Vision, PaddleOCR, tesseract and Windows.Media.Ocr were run again on an idle
+host on 2026-12-13. Each read the same text in the same boxes as in its last
+run (yomi's on 2026-11-29, the others' on 2026-11-22), so only their timings
+changed. The live captures were not run again. Results read as 1x / 2x.
 
 ## The sets
 
@@ -102,7 +101,8 @@ accurate for vim.
 
 The same pages in a Linux VM. tesseract runs as Neru ran it, LSTM only and
 sparse text, with each page's own language data, its best case. Both were
-timed on 2026-12-13 in an idle VM on an idle host, each engine on its own.
+timed on 2026-12-13 in an idle VM on an idle host. yomi's times are from a run
+of its own, since reading straight after tesseract slowed it.
 yomi's output there matched the Mac's word for word on every page.
 
 | Set | yomi | tesseract | Time per page, yomi / tesseract |
@@ -119,16 +119,20 @@ yomi's output there matched the Mac's word for word on every page.
 
 The same pages in a Windows 11 arm64 VM, Windows.Media.Ocr with each page's
 own language pack, its best case. Windows has no pack for Hebrew, Ukrainian
-or Vietnamese, so those pages are left out. yomi's output matched the Mac's
-word for word.
+or Vietnamese, so those pages are left out. Both were timed in an idle VM on
+an idle host, taking turns over three rounds, and the times are the median
+round. yomi's output matched the Mac's word for word.
 
 | Set | yomi | Windows.Media.Ocr | Time per page at 2x, yomi / Windows |
 | :-- | :--- | :---------------- | :---------------------------------- |
-| Code | **99.0% / 98.9%** | 88.9% / 98.1% | 37 / 192 ms |
-| Western, 15 languages | **95.8% / 96.1%** | 86.8% / 93.5% | 46 / 289 ms |
-| CJK | **97.3% / 97.6%** | 88.6% / 95.9% | 156 / 1,006 ms |
-| Arabic | **81.8%** / 84.5% | 54.9% / **85.3%** | 74 / 1,692 ms |
-| App layouts, stray words | **48 / 57** | 70 / 96 | 40 / 252 ms |
+| Code | **99.0% / 98.9%** | 88.9% / 98.1% | 26 / 56 ms |
+| Western, 15 languages | **95.8% / 96.1%** | 86.8% / 93.5% | 29 / 66 ms |
+| CJK | **97.3% / 97.6%** | 88.6% / 95.9% | 164 / 244 ms |
+| Arabic | **81.8%** / 84.5% | 54.9% / **85.3%** | 72 / 460 ms |
+| App layouts, stray words | **48 / 57** | 70 / 96 | 29 / 55 ms |
+
+At 1x yomi is also the faster on every set but app layouts, which
+Windows.Media.Ocr reads in 23 ms a page against 27.
 
 ## Fractional scales
 
@@ -171,6 +175,8 @@ within 0.2 points of float32.
 
 - **Arabic** trails Vision by 2.8 points at 2x on interface text and by 6 to
   10 on the open set, and Windows.Media.Ocr by 0.8 at 2x.
+- **App layouts on Windows at 1x** read in 27 ms a page, where
+  Windows.Media.Ocr takes 23.
 - **Hindi** trails Vision by 1.4 to 1.9 points.
 - **CJK** trails PaddleOCR by 1.1 to 1.2 points on interface text, most of
   it Simplified Chinese (97% against 99%). Japanese reads ブ as プ at small
