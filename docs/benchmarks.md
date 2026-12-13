@@ -1,8 +1,11 @@
 # Benchmarks
 
 How yomi compares with the OCR each platform ships, and with PaddleOCR. yomi's
-numbers are from 2026-11-29. The other engines' runs are from 2026-11-22 on
-the same pages, unless a section says otherwise. Results read as 1x / 2x.
+numbers are from 2026-11-29. Vision and PaddleOCR were rerun on an idle Mac
+on 2026-12-13 and read the same text in the same boxes as before, only
+faster. The live captures were not rerun. The other engines' runs are from
+2026-11-22 on the same pages, unless a section says otherwise. Results read
+as 1x / 2x.
 
 ## The sets
 
@@ -43,8 +46,8 @@ sentence that wraps counts line by line.
 | App layouts, 11 scenes | **94.5% / 94.9%** | 90.2% / 92.4% | not run |
 | Code | **99.0% / 98.9%** | 97.2% / 96.9% | not run |
 
-Vision accurate takes 85 ms to 1.8 s a page on these sets and PaddleOCR 4 to
-10 s, where yomi takes 16 to 57 ms. Vision's fast mode, which Neru's hints
+Vision accurate takes 71 to 563 ms a page on these sets and PaddleOCR 1.2 to
+3.8 s, where yomi takes 16 to 57 ms. Vision's fast mode, which Neru's hints
 used, reads Western interface text at 37% / 57% and the other scripts at
 3 to 8%.
 
@@ -72,7 +75,7 @@ scripts score lowest.
 | :- | :--- | :-------------- |
 | Held-out websites: share of Vision's text yomi also reads | 89.6% / 89.6% | |
 | Held-out websites: the pages' own text | 81.2% / **81.6%** | **81.5%** / 81.3% |
-| Held-out websites: time per page | **31 to 33 ms** | 505 to 566 ms |
+| Held-out websites: time per page | **31 to 33 ms** | 111 to 116 ms |
 | Live captures, all 28 | **80.8%** | 65.5% |
 | Live captures in scripts Vision reads, 23 | 83.7% | **84.3%** |
 | Live captures in Bengali, Tamil, Hebrew, Georgian, Armenian | **76.7%** | 0.6% |
