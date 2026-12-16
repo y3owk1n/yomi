@@ -307,8 +307,10 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	}
 	// A line another script's recognizer reads as mostly ASCII is Latin it was
 	// sent away from, often for an arrow or icon beside a word, and the base
-	// recognizer reads it too. The surer read stays.
-	if net != nil && net != e.model.net && !slices.Contains(tried, e.model.net) && mostlyASCII(steps, []rune(net.Alphabet)) {
+	// recognizer reads it too. The surer read stays. A read with CJK in it
+	// stays as it is, since the base recognizer reads the CJK as noise, as 宗卷
+	// after Macintosh HD, and latinRuns rereads its Latin.
+	if net != nil && net != e.model.net && !slices.Contains(tried, e.model.net) && mostlyASCII(steps, []rune(net.Alphabet)) && cjkChars(steps, []rune(net.Alphabet)) == 0 {
 		if st := e.model.net.Steps(p.x, p.w, s); sureness(st) >= sure {
 			net, steps = e.model.net, st
 		}

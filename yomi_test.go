@@ -380,6 +380,22 @@ func TestEngine_Read_ReadsShortChineseLabelsAtTheirOwnHeight(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_KeepsChineseAfterLatin reads a Disk Utility sidebar in dark
+// mode. 宗卷 after Macintosh HD once read as #₹#, the Western model's read of
+// a line mostly Latin.
+func TestEngine_Read_KeepsChineseAfterLatin(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/disk-sidebar-zh-cn@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"Macintosh HD 宗卷", "Macintosh HD", "Data"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTouchingRowsOfTraditionalChinese reads labels that
 // wrap to a second row in Heiti TC, which sets them with no leading, so the
 // glyphs of one row run into those below. They once read as one line.

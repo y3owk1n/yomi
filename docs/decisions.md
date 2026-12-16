@@ -152,6 +152,16 @@ at 1x, five Traditional faces 0.1 each, and web-dev's DOM score at 2x from
 Western instead read as well but cost CJK pages 15 to 19%, and the window
 costs them 1 to 7% of CPU time.
 
+**A CJK read with CJK in it stays (2026-12-16).** A line another family
+read as mostly ASCII was read again by Western, and the surer read kept. On
+a Chinese Disk Utility window CJK read Macintosh HD 宗卷 right, Western was
+surer and read 宗卷 as #₹#. A read holding a Han, kana or Hangul character
+now stays, and the Latin reread above mends its Latin. On 22 windows of
+eleven Mac apps Simplified rose from 101 to 102 of 105 labels. Interface CJK
+rose from 97.523 to 97.550% at 1x, open CJK 0.02 / 0.01, two of the
+font sets 0.1 and web-dev's DOM score at 2x from 91.8 to 91.9%, with 2
+fewer strays at 1x and 6 more at 2x. Every other set read the same.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing
