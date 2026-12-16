@@ -490,13 +490,15 @@ func blobs(e []bool, w, h int) []blob {
 // row's glyphs into the top of the next, so a paragraph becomes one blob as
 // tall as all its rows.
 //
-// A blob over 1.6 times the median glyph height, and at least as wide as it
-// is tall, is cut at each row where its ink thins to half its median row or
-// less. The cuts stand only when every piece they leave is at least three
-// fifths of a glyph tall, within a third of the pieces' mean height, and inked
-// in at least half the columns it spans. The marks above a Thai row, the
-// strokes of a large glyph and the ascenders above a bold Latin word's
-// x-height fail those tests. The cuts are also dropped when a blob that is not
+// A blob over 1.6 times the median glyph height is cut at each row where its
+// ink thins to half its median row or less. Heiti TC and LiSong Pro join only
+// some glyphs of one row to those below, so a blob can be one glyph wide. A
+// blob narrower than it is tall is cut only where rowsBeside finds rows. The
+// cuts stand only when every piece they leave is at least three fifths of a
+// glyph tall, within a third of the pieces' mean height, and inked in at
+// least half the columns it spans. The marks above a Thai row, the strokes
+// of a large glyph and the ascenders above a bold Latin word's x-height fail
+// those tests. The cuts are also dropped when a blob that is not
 // cut, within twice the cut blob's height of it, reaches a piece's height
 // above and below a cut. That blob is a glyph of the same row, as in a heading
 // of large bold Thai, whose letters thin halfway up. The frame is then
@@ -516,7 +518,8 @@ func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
 	piece := max(p.MinGlyphH, mh*3/5)
 	cuts := map[int][]int{} // blob index to the frame rows it is cut at
 	for i, b := range bs {
-		if b.h()*5 <= mh*8 || b.w() < b.h() || b.h() > 8*p.MaxGlyphH {
+		narrow := b.w() < b.h()
+		if b.h()*5 <= mh*8 || b.h() > 8*p.MaxGlyphH {
 			continue
 		}
 		ink := inkOf(l, w, h, b, p.Edge)
@@ -560,6 +563,9 @@ func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
 		for k := range rows {
 			rows[k] += b.y0
 		}
+		if narrow && !rowsBeside(bs, b, rows, mh) {
+			continue
+		}
 		cuts[i] = rows
 	}
 	spans := func(i, y int) bool {
@@ -591,6 +597,29 @@ func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
 		clear(e[c.y0*w+c.x0 : c.y0*w+c.x1+1])
 	}
 	return blobs(e, w, h)
+}
+
+// rowsBeside reports whether each piece of b left by cuts at the frame rows
+// is as tall as a glyph, within a fifth of the median, and has a glyph beside
+// it with its top and bottom within a row of the piece's, so the pieces are
+// rows of text that touch. A Myanmar glyph with a medial below it splits into
+// a glyph and a shorter mark.
+func rowsBeside(bs []blob, b blob, rows []int, mh int) bool {
+	g := 2 * b.h()
+	top := b.y0
+	for _, y := range append(slices.Clone(rows), b.y1+1) {
+		if ph := y - top; ph*5 < mh*4 || ph*4 > mh*5 {
+			return false
+		}
+		if !slices.ContainsFunc(bs, func(o blob) bool {
+			return o != b && o.h() <= mh*5/4 && o.x1 >= b.x0-g && o.x0 <= b.x1+g &&
+				absInt(o.y0-top) <= 1 && absInt(o.y1-(y-1)) <= 1
+		}) {
+			return false
+		}
+		top = y + 1
+	}
+	return true
 }
 
 // inkOf marks the pixels of b's bounds that differ by over half of edge from

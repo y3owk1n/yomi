@@ -358,6 +358,22 @@ func TestEngine_Read_ReadsSidebarLabelsWithoutTheirIcons(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsTouchingRowsOfTraditionalChinese reads labels that
+// wrap to a second row in Heiti TC, which sets them with no leading, so the
+// glyphs of one row run into those below. They once read as one line.
+func TestEngine_Read_ReadsTouchingRowsOfTraditionalChinese(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/touching-rows-heiti-tc@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"刪除智慧型檔案夾 詳細程度重複", "的標點符號先行朗讀", "相對色階（媒體相對值）打開"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsALoneChineseLabelOnAnEnglishPage reads one Traditional
 // Chinese label under six English lines. The router leads for CJK on no line
 // of the page, and 結束 once read as 6ж.

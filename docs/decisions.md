@@ -236,6 +236,20 @@ with the edge map cut bold headings through the middle of their letters,
 whose strokes the edge map draws hollow, and cost held-out websites a point
 at 1x. The pass costs the line finder about half a millisecond a page.
 
+**Touching rows one glyph wide are cut too (2026-12-16).** Heiti TC and
+LiSong Pro join only some glyphs of a wrapped label to the glyph below, so
+the blob is one or two glyphs wide and taller than wide, which the cut
+skipped. Its uncut neighbour then spanned the cut of any wide blob beside it,
+and both rows read as one line, or not at all. A narrow blob is now cut when
+each piece is a glyph tall, within a fifth of the median, and a glyph beside
+it has the piece's top and bottom. Heiti TC rose from 90.7 / 91.3% to 92.4 /
+92.9%, LiSong Pro from 92.0 / 93.1% to 92.8 / 94.2%, LiHei Pro from 92.5 /
+92.4% to 92.8 / 92.9%, with every other set, the websites and the live
+captures level. Without the piece height a Myanmar glyph split from its
+medial, and without the matching neighbour shapes in photos were cut.
+Asking two neighbours per piece kept Thai glyphs whole but lost a third of
+the gain, and no read on the Thai sets changed either way.
+
 **An icon at the start of a line is dropped (2026-12-16).** The macOS
 sidebar sets a blue icon beside each label, and the icon read with it, as
 ）最近項目, or the router went unsure and 下載項目 beside its download arrow
