@@ -278,6 +278,26 @@ Every evaluation set reads the same, layout extras fall from 48 / 57 to 43 /
 score at 2x falls from 81.8 to 81.7%, mostly a Simplified 减 read as 減 on
 one page once its icon went.
 
+**A Han crop for lines of one height (2026-12-16).** A line whose glyphs all
+stand at one height takes it as an x-height unless a capital height on the
+page matches, and is padded as lowercase. Han glyphs stand about as tall as
+capitals, so a short Chinese label on a page with no capitals of its height,
+as 下载 beside an icon in the open panel's sidebar, sat small in a crop 2.8
+times its height. It read as т8, or as a look-alike such as 下戴項目. Such a
+line now also gets a Han crop, padded as capitals of 0.7 x-heights its
+height, and on a page with a CJK hint it reads from that crop when the router
+leads for CJK there by 6. Chinese labels lead by 6 to 35, and the lines
+under 6 are icons and Latin. On 22 windows of eleven Mac apps 101 of 105
+Simplified and 102 of 104 Traditional labels read exactly, up from 94 and 98.
+Every non-CJK evaluation set reads the same. Interface CJK rose 18 / 4
+characters, open CJK from 98.6 / 98.7% to 98.9 / 99.0%, each of the eleven
+Traditional faces 0.02 to 1.05 points (Songti TC 94.0 / 94.6% to 95.0 /
+95.7%) and the held-out DOM score from 81.4 / 81.7% to 81.7 / 82.1%, with
+Korean ones such as Gmarket up 32 to 35 points. Strays rise by 17 on the dev
+websites at 2x. Rejected: reading every such line as capitals (Thai lines are
+one height too, and a held-out Thai page went to Latin), and matching Han to
+1.2 capital heights on the page (Western interface text lost 0.03).
+
 ## Preparing lines
 
 **The background is the busiest band of lumas (2026-11-22).** The median of
@@ -383,10 +403,10 @@ Cutting the padding below the baseline from 0.85 to 0.6 x-heights took
 interface CJK to 97.5 / 97.8% but cost Western 0.7 points, Thai 0.9 to 1.0
 and Korean on the open set 0.5 to 1.1.
 
-**Not adopted: small CJK lines on dark backgrounds (2026-12-16).** Most
-misses in real Chinese Mac windows were look-alikes, such as 载 read as 載
-and 稿 as 痛, and nearly all their misses on the interface set were on dark
-pages. A round with 200,000 extra lines at 10 to 16 px, six in ten of them
+**Not adopted: small CJK lines on dark backgrounds (2026-12-16).** Real
+Chinese Mac windows misread look-alikes, such as 载 as 載 and 稿 as 痛, and
+nearly all their misses on the interface set were on dark pages. Most of
+those in the windows turned out to be crops, which the Han crop fixed. A round with 200,000 extra lines at 10 to 16 px, six in ten of them
 light on dark and with thinner strokes than usual, took Kaiti TC from 84.1 /
 90.1% to 86.8 / 91.8% and interface CJK up 18 / 5 characters. But Korean
 interface text fell 0.4 / 0.2 points, held-out websites gained 4% more stray

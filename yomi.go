@@ -128,11 +128,14 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	// Every line is prepared and routed before any is read, so the scripts
 	// the whole page is written in decide each line's recognizer.
 	preps := make([]prepared, len(boxes))
-	e.each(ctx, order, func(i int) { preps[i] = e.prepare(frame, boxes, i, scale) })
+	e.each(ctx, order, func(i int) { preps[i] = e.prepare(frame, boxes, i, boxes[i].Crop, scale) })
 	var page map[string]int
 	hinted := false
 	if e.router != nil {
-		page, hinted = pageFamilies(preps), cjkHinted(preps)
+		if hinted = cjkHinted(preps); hinted {
+			e.each(ctx, order, func(i int) { e.hanCrop(frame, boxes, i, scale, &preps[i]) })
+		}
+		page = pageFamilies(preps)
 	}
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
@@ -177,7 +180,7 @@ func fitInk(words []Word, ink image.Rectangle) {
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
-	return e.readPrepared(frame, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, scale), scale, nil, true)
+	return e.readPrepared(frame, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, box, scale), scale, nil, true)
 }
 
 // each runs f for each index in order on the engine's workers, and stops
@@ -216,13 +219,13 @@ type prepared struct {
 // with the text around it gone the recognizer reads it as letters.
 const blankMinH = 9
 
-func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, scale float64) prepared {
+func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
 	px := func(b image.Rectangle) image.Rectangle {
 		lo := func(v int) int { return int(math.Floor(float64(v) * scale)) }
 		hi := func(v int) int { return int(math.Ceil(float64(v) * scale)) }
 		return image.Rect(lo(b.Min.X), lo(b.Min.Y), hi(b.Max.X), hi(b.Max.Y)).Add(frame.Rect.Min)
 	}
-	r := px(boxes[i].Crop).Intersect(frame.Rect)
+	r := px(crop).Intersect(frame.Rect)
 	// The marks of the lines above and below that reach into the crop read
 	// as background. Only lines count: a box at least three fifths this
 	// line's height and as wide as it is tall, so a mark of the line's own,
@@ -234,7 +237,7 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 		for j, b := range boxes {
 			shared := min(b.Ink.Max.Y, ink.Max.Y) - max(b.Ink.Min.Y, ink.Min.Y)
 			line := b.Ink.Dy()*5 >= ink.Dy()*3 && b.Ink.Dx() >= ink.Dy()
-			if j != i && line && b.Ink.Overlaps(boxes[i].Crop) && shared*3 < min(b.Ink.Dy(), ink.Dy()) {
+			if j != i && line && b.Ink.Overlaps(crop) && shared*3 < min(b.Ink.Dy(), ink.Dy()) {
 				blank = append(blank, px(b.Ink.Inset(-1)))
 			}
 		}
@@ -252,6 +255,27 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 		e.pool.Put(s)
 	}
 	return p
+}
+
+// hanMargin is how far the router must lead for CJK on a line's Han crop
+// (linefind.Box.Han) for the line to read from it. On Chinese Mac windows,
+// labels lead by 6 to 35 there. The lines that lead by less are icons, which
+// read as nothing, and app names in Latin.
+const hanMargin = 6
+
+// hanCrop prepares line i of a page with a CJK hint again from its Han crop,
+// and keeps that in p when the router leads for CJK there by hanMargin.
+// Linefind pads a line of one height as lowercase when the page has no
+// capitals of its height, and a short Chinese label padded so, as 下载
+// beside an icon in a sidebar, shrinks in the crop and read as т8.
+func (e *Engine) hanCrop(frame *image.RGBA, boxes []linefind.Box, i int, scale float64, p *prepared) {
+	if boxes[i].Han.Empty() || p.x == nil {
+		return
+	}
+	q := e.prepare(frame, boxes, i, boxes[i].Han, scale)
+	if q.x != nil && q.route.labels[0] == "cjk" && q.route.scores[0]-q.route.scores[1] >= hanMargin {
+		*p = q
+	}
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.

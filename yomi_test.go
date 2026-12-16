@@ -358,6 +358,28 @@ func TestEngine_Read_ReadsSidebarLabelsWithoutTheirIcons(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsShortChineseLabelsAtTheirOwnHeight reads the
+// favourites of a macOS open panel in Simplified and Traditional Chinese.
+// Their glyphs stand at one height, no capital on the page matches it, and
+// padded as lowercase 下载 once read as т8 and 下載項目 as 下戴項目.
+func TestEngine_Read_ReadsShortChineseLabelsAtTheirOwnHeight(t *testing.T) {
+	for file, want := range map[string][]string{
+		"downloads-sidebar-zh-cn@2x.png": {"桌面", "文稿", "下载", "位置", "iCloud Drive"},
+		"downloads-sidebar-zh-tw@2x.png": {"桌面", "文件", "下載項目", "位置", "iCloud Drive"},
+	} {
+		lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/"+file), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := text(lines)
+		for _, w := range want {
+			if !strings.Contains("\n"+got, "\n"+w+" \n") {
+				t.Errorf("%s: did not read %q; read:\n%s", file, w, got)
+			}
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTouchingRowsOfTraditionalChinese reads labels that
 // wrap to a second row in Heiti TC, which sets them with no leading, so the
 // glyphs of one row run into those below. They once read as one line.

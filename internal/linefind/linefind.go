@@ -910,11 +910,17 @@ const (
 	sideXH  = 0.5
 )
 
+// hanXH is the x-height of a line of Han glyphs, relative to their height.
+// A Han glyph stands about as tall as a capital, and capitals stand about
+// 1.4 x-heights.
+const hanXH = 0.7
+
 // Box is a line found in a frame, in logical pixels. Crop is the region the
 // recognizer reads, padded around the text the way it trained. Ink bounds the
-// line's marks.
+// line's marks. Han is the crop for a line of one height that Crop pads as
+// lowercase, were its glyphs Han, and empty for any other line.
 type Box struct {
-	Crop, Ink image.Rectangle
+	Crop, Ink, Han image.Rectangle
 }
 
 // Find returns the lines in img.
@@ -976,6 +982,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 		found, _ := find(sub, r.Dx(), r.Dy(), p, true, false)
 		for _, f := range found {
 			f.Crop, f.Ink = f.Crop.Add(r.Min), f.Ink.Add(r.Min)
+			if !f.Han.Empty() {
+				f.Han = f.Han.Add(r.Min)
+			}
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
 			if c.In(b.Ink) {
 				keep = append(keep, f)
@@ -1316,10 +1325,19 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		top := min(ln.y0-1, bases[i]-int(aboveXH*xh+0.5))
 		bot := max(ln.y1+2, bases[i]+1+int(belowXH*xh+0.5))
 		side := int(sideXH*xh + 0.5)
-		out = append(out, Box{
+		b := Box{
 			Crop: image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h)),
 			Ink:  image.Rect(ln.x0, ln.y0, ln.x1+1, ln.y1+1),
-		})
+		}
+		// A line of one height that took its height as its x-height may be
+		// Han, which wants the crop of capitals.
+		if v := ambiguous[i]; v > 0 && xh == v {
+			hx := hanXH * v
+			top := min(ln.y0-1, bases[i]-int(aboveXH*hx+0.5))
+			bot := max(ln.y1+2, bases[i]+1+int(belowXH*hx+0.5))
+			b.Han = image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
+		}
+		out = append(out, b)
 	}
 	stacked(lines, fused)
 	return out, fused
