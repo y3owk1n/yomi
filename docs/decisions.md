@@ -383,6 +383,17 @@ Cutting the padding below the baseline from 0.85 to 0.6 x-heights took
 interface CJK to 97.5 / 97.8% but cost Western 0.7 points, Thai 0.9 to 1.0
 and Korean on the open set 0.5 to 1.1.
 
+**Not adopted: small CJK lines on dark backgrounds (2026-12-16).** Most
+misses in real Chinese Mac windows were look-alikes, such as 载 read as 載
+and 稿 as 痛, and nearly all their misses on the interface set were on dark
+pages. A round with 200,000 extra lines at 10 to 16 px, six in ten of them
+light on dark and with thinner strokes than usual, took Kaiti TC from 84.1 /
+90.1% to 86.8 / 91.8% and interface CJK up 18 / 5 characters. But Korean
+interface text fell 0.4 / 0.2 points, held-out websites gained 4% more stray
+words, and the real windows read worse (Traditional labels 98 to 96 of 104,
+Simplified 94 to 93 of 105). 桌面 became 氣面 in four apps, and of the
+look-alikes it aimed at only 稿 was fixed.
+
 **Not adopted: Arabic interface fonts (2026-11-26).** A fine-tune on Arabic
 interface sans left Arabic interface text flat and did not fix ح read as ج
 in Safari's Arabic font.
