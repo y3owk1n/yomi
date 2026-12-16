@@ -116,12 +116,13 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	preps := make([]prepared, len(boxes))
 	e.each(ctx, order, func(i int) { preps[i] = e.prepare(frame, boxes, i, scale) })
 	var page map[string]int
+	hinted := false
 	if e.router != nil {
-		page = pageFamilies(preps)
+		page, hinted = pageFamilies(preps), cjkHinted(preps)
 	}
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
-		words := e.readPrepared(frame, preps[i], scale, page)
+		words := e.readPrepared(frame, preps[i], scale, page, hinted)
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
@@ -162,7 +163,7 @@ func fitInk(words []Word, ink image.Rectangle) {
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
-	return e.readPrepared(frame, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, scale), scale, nil)
+	return e.readPrepared(frame, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, scale), scale, nil, true)
 }
 
 // each runs f for each index in order on the engine's workers, and stops
@@ -240,7 +241,8 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.
-func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page map[string]int) []Word {
+// hinted lets cjkLabel read a short line too.
+func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page map[string]int, hinted bool) []Word {
 	if p.x == nil {
 		return nil
 	}
@@ -252,22 +254,34 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 		sure  float64
 	)
 	tried := e.pick(p.route, p.w, page)
-	for _, n := range tried {
+	for i, n := range tried {
 		st := n.Steps(p.x, p.w, s)
-		if v := sureness(st); net == nil || v > sure {
+		v := sureness(st)
+		// A short line the router's family reads as nothing is an icon or a
+		// mark, and the page's main family would read it as characters. Only
+		// cjkLabel reads it further.
+		if i == 0 && v == 0 && p.w < pageWidth {
+			break
+		}
+		if net == nil || v > sure {
 			net, steps, sure = n, st, v
 		}
-	}
-	if net == nil {
-		return nil
 	}
 	// A line another script's recognizer reads as mostly ASCII is Latin it was
 	// sent away from, often for an arrow or icon beside a word, and the base
 	// recognizer reads it too. The surer read stays.
-	if net != e.model.net && !slices.Contains(tried, e.model.net) && mostlyASCII(steps, []rune(net.Alphabet)) {
+	if net != nil && net != e.model.net && !slices.Contains(tried, e.model.net) && mostlyASCII(steps, []rune(net.Alphabet)) {
 		if st := e.model.net.Steps(p.x, p.w, s); sureness(st) >= sure {
 			net, steps = e.model.net, st
 		}
+	}
+	if hinted {
+		if n, st := e.cjkLabel(p, net, steps, s); n != nil {
+			net, steps = n, st
+		}
+	}
+	if net == nil {
+		return nil
 	}
 	words := decode(steps, []rune(net.Alphabet), net.Stride, p.r.Sub(frame.Rect.Min), p.w, scale)
 	if net != e.model.net {
@@ -278,6 +292,59 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 		logicalOrder(&words[i])
 	}
 	return words
+}
+
+// cjkLabelSure is the mean character probability at which cjkLabel takes
+// the CJK recognizer's read. Chinese labels read at 0.7 to 1.0. Of 4,629
+// short lines on English pages, the few it reads as CJK read under 0.66.
+const cjkLabelSure = 0.7
+
+// cjkLabel reads p, a line under pageWidth, with the CJK recognizer when the
+// model New was given read it without a CJK character, or nothing read it.
+// The router can send a label of two to four Han characters to Western,
+// Indic or Southeast Asian by a wide margin, and a family not on the page
+// falls back to that model, so the label reads as Latin noise. A line another
+// family's recognizer read stays, since the CJK recognizer can read a short
+// Hindi word as Han. The CJK read stands when it is two or more characters,
+// all Han, kana or Hangul, at cjkLabelSure. It returns nil otherwise.
+func (e *Engine) cjkLabel(p prepared, net *nn.Model, steps []nn.Step, s *nn.Scratch) (*nn.Model, []nn.Step) {
+	m, ok := e.byFamily["cjk"]
+	if e.router == nil || !ok || p.w >= pageWidth || net != nil && net != e.model.net {
+		return nil, nil
+	}
+	if net != nil && cjkChars(steps, []rune(net.Alphabet)) > 0 {
+		return nil, nil
+	}
+	st := m.net.Steps(p.x, p.w, s)
+	alpha := []rune(m.net.Alphabet)
+	if n := cjkChars(st, alpha); n >= 2 && n == readChars(st, alpha) && sureness(st) >= cjkLabelSure {
+		return m.net, st
+	}
+	return nil, nil
+}
+
+// cjkChars counts the Han, kana and Hangul characters steps read.
+func cjkChars(steps []nn.Step, alpha []rune) int {
+	n, prev := 0, 0
+	for _, st := range steps {
+		if st.Class != prev && st.Class != 0 && unicode.In(alpha[st.Class-1], unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+			n++
+		}
+		prev = st.Class
+	}
+	return n
+}
+
+// readChars counts the characters steps read, spaces aside.
+func readChars(steps []nn.Step, alpha []rune) int {
+	n, prev := 0, 0
+	for _, st := range steps {
+		if st.Class != prev && st.Class != 0 && alpha[st.Class-1] != ' ' {
+			n++
+		}
+		prev = st.Class
+	}
+	return n
 }
 
 // mostlyASCII reports whether at least half the characters steps read are

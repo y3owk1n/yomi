@@ -293,6 +293,41 @@ func TestEngine_Read_ReadsTextOnAGradient(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsShortChineseLabels reads two character Simplified and
+// Traditional labels on a page of Chinese at 14 points. The router can give
+// such a label to Western, Indic or Southeast Asian by a wide margin, and it
+// once read as Latin noise such as t8% for 檔案.
+func TestEngine_Read_ReadsShortChineseLabels(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/short-chinese-labels@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	// Whole lines, since 文件 and 檔案 are also inside 打开文件夹 and 打開檔案夾.
+	for _, want := range []string{"确定", "文件", "檔案", "編輯"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
+// TestEngine_Read_ReadsChineseLabelsOnAnEnglishPage reads two character
+// Chinese labels between English sentences. No line of the page is wide
+// Chinese, so CJK is not among the page's families, and the labels once read
+// as Latin noise such as tz for 确定.
+func TestEngine_Read_ReadsChineseLabelsOnAnEnglishPage(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/chinese-labels-english-page@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"确定", "文件", "編輯", "儲存", "取消", "Privacy and security settings for this account"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTightlySpacedLines reads three lines of Chinese set
 // 18 points apart at 14 points, so each line's crop holds the bottom of the
 // line above and the top of the one below, which once garbled the middle one.

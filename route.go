@@ -88,6 +88,24 @@ const (
 	pageWidth  = 64
 )
 
+// cjkHintMargin is how far the router must lead for CJK on some line of a
+// page, of any width, for the page's short lines to get a CJK read
+// (cjkLabel). Each of 70 pages of Chinese labels had such a line, and 5 of
+// 174 English pages, so English pages do not pay for the read.
+const cjkHintMargin = 10
+
+// cjkHinted reports whether the router leads for CJK by cjkHintMargin on any
+// of the lines of a page.
+func cjkHinted(lines []prepared) bool {
+	for _, l := range lines {
+		r := l.route
+		if len(r.labels) > 1 && r.labels[0] == "cjk" && r.scores[0]-r.scores[1] >= cjkHintMargin {
+			return true
+		}
+	}
+	return false
+}
+
 // pageFamilies returns the families the lines of one page are written in,
 // each with how many of its lines the router picked it for confidently.
 func pageFamilies(lines []prepared) map[string]int {
@@ -104,9 +122,9 @@ func pageFamilies(lines []prepared) map[string]int {
 // pick returns the recognizers to read a line w prepared pixels wide that
 // the router saw as r: the router's family, then the runner-up when it comes
 // within secondReadMargin, then the page's main family when the runner-up
-// comes within mainReadMargin. A family not on page reads with the model New
-// was given instead, and a nil page holds every family. It returns nil when
-// the router finds no text in the line.
+// comes within mainReadMargin or the line is under pageWidth. A family not on
+// page reads with the model New was given instead, and a nil page holds every
+// family. It returns nil when the router finds no text in the line.
 func (e *Engine) pick(r route, w int, page map[string]int) []*nn.Model {
 	if e.router == nil {
 		return []*nn.Model{e.model.net}
@@ -119,9 +137,14 @@ func (e *Engine) pick(r route, w int, page map[string]int) []*nn.Model {
 	}
 	margin := r.scores[0] - r.scores[1]
 	// A line the router is unsure of, as a heading in a display weight it
-	// rarely saw, also reads with the family most of the page is in.
+	// rarely saw, also reads with the family most of the page is in. So does
+	// a line under pageWidth the router gives another family, as a two
+	// character Chinese label it can lead by 10 for Western.
 	withMain := func(nets []*nn.Model) []*nn.Model {
-		if main := mainFamily(page); margin < mainReadMargin && w >= pageWidth && main != "" {
+		main := mainFamily(page)
+		unsure := margin < mainReadMargin && w >= pageWidth
+		short := w < pageWidth && r.labels[0] != main
+		if main != "" && (unsure || short) {
 			if n := e.recognizer(main); !slices.Contains(nets, n) {
 				nets = append(nets, n)
 			}

@@ -95,6 +95,44 @@ nats per step is read by both recognizers and the surer read kept. Rejected:
 a second read whenever confidence is low, since a recognizer reading a script
 it never trained on can still be sure of its characters.
 
+**Short lines also read with the page's main family (2026-12-15).** The
+router gave two to four character Chinese labels such as 确定, 檔案 and
+总计 to Western, Indic or Southeast Asian by up to 10 nats per step, and
+they read as Latin noise like t8%. A line under two em that the router gives
+a family other than the page's main one now also reads with the main family,
+and the surer read wins. A short line the router's own family reads as
+nothing stays empty, or icons became strays. Of 264 of the Mac's two to four
+character Chinese interface strings set one to a row, Simplified went from
+204 / 208 to 219 / 224 and Traditional from 245 / 247 to 247 / 249.
+Right-to-left sets rose 0.8 to 1.1 points, held-out Southeast Asian and
+Indic 0.4 to 0.5, CJK 0.1 to 0.2, and Western, code and layout sets stayed
+the same.
+On the held-out websites recall of Vision accurate went 89.6 / 89.6% to
+89.8 / 89.7% and DOM accuracy 81.2 / 81.6% to 81.4 / 81.8%, with strays 719
+/ 591 to 720 / 597.
+
+**A CJK read for short labels on pages with CJK (2026-12-15).** Chinese
+labels between English lines never put CJK on the page, so they fell back to
+Western whatever the router said. A short line Western reads without a CJK
+character, or that reads as nothing, now also reads with CJK, and that read
+stands when it is two or more Han, kana or Hangul characters at a mean
+probability of 0.7. Chinese labels read at 0.7 to 1.0, and of 4,629 short
+lines on English pages the few CJK reads as CJK came under 0.66. Eight
+Chinese labels between English sentences went from none read to six, and
+the interface strings above to 220 / 225 and 247 / 249, what CJK alone
+reads. Every evaluation set read the same. Reading every short line of an
+English page with CJK cost 5 to 7 ms a page, so the read runs only on a page
+where the router leads for CJK by 10 on some line, as each of 70 pages of
+Chinese labels did and 5 of 174 English pages.
+
+**Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
+fine-tunes from the shipped router, with 120,000 lines of one or two words
+from every family, recovered at most 10 of the 17 Simplified labels routing
+lost, broke a routing test in two rounds, and cost held-out Indic 1.1 to 2.5
+points in every round, a control without the short lines included. The
+data behind the shipped router was not recorded, so the rounds used a
+rebuilt mix.
+
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that
 mail apps draw as text.
