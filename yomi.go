@@ -241,7 +241,7 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.
-// hinted lets cjkLabel read a short line too.
+// hinted lets cjkLabel read any short line, not only one read as noise.
 func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page map[string]int, hinted bool) []Word {
 	if p.x == nil {
 		return nil
@@ -275,10 +275,8 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 			net, steps = e.model.net, st
 		}
 	}
-	if hinted {
-		if n, st := e.cjkLabel(p, net, steps, s); n != nil {
-			net, steps = n, st
-		}
+	if n, st := e.cjkLabel(p, net, steps, hinted, s); n != nil {
+		net, steps = n, st
 	}
 	if net == nil {
 		return nil
@@ -307,12 +305,19 @@ const cjkLabelSure = 0.7
 // family's recognizer read stays, since the CJK recognizer can read a short
 // Hindi word as Han. The CJK read stands when it is two or more characters,
 // all Han, kana or Hangul, at cjkLabelSure. It returns nil otherwise.
-func (e *Engine) cjkLabel(p prepared, net *nn.Model, steps []nn.Step, s *nn.Scratch) (*nn.Model, []nn.Step) {
+//
+// On a page with no CJK hint it reads only a line the base model read as
+// noise (not plainLatin). That is 801 of 4,629 short lines on English pages,
+// and 702 of 761 Chinese labels.
+func (e *Engine) cjkLabel(p prepared, net *nn.Model, steps []nn.Step, hinted bool, s *nn.Scratch) (*nn.Model, []nn.Step) {
 	m, ok := e.byFamily["cjk"]
 	if e.router == nil || !ok || p.w >= pageWidth || net != nil && net != e.model.net {
 		return nil, nil
 	}
 	if net != nil && cjkChars(steps, []rune(net.Alphabet)) > 0 {
+		return nil, nil
+	}
+	if !hinted && (net == nil || plainLatin(steps, []rune(net.Alphabet))) {
 		return nil, nil
 	}
 	st := m.net.Steps(p.x, p.w, s)
@@ -321,6 +326,22 @@ func (e *Engine) cjkLabel(p prepared, net *nn.Model, steps []nn.Step, s *nn.Scra
 		return m.net, st
 	}
 	return nil, nil
+}
+
+// plainLatin reports whether steps read only ASCII letters, digits and
+// spaces, at a mean character probability of 0.8 or more.
+func plainLatin(steps []nn.Step, alpha []rune) bool {
+	prev := 0
+	for _, st := range steps {
+		if st.Class != prev && st.Class != 0 {
+			r := alpha[st.Class-1]
+			if r > unicode.MaxASCII || !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != ' ' {
+				return false
+			}
+		}
+		prev = st.Class
+	}
+	return sureness(steps) >= 0.8
 }
 
 // cjkChars counts the Han, kana and Hangul characters steps read.

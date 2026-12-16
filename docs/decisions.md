@@ -125,6 +125,18 @@ English page with CJK cost 5 to 7 ms a page, so the read runs only on a page
 where the router leads for CJK by 10 on some line, as each of 70 pages of
 Chinese labels did and 5 of 174 English pages.
 
+**A lone Chinese label on an English page reads with CJK too (2026-12-16).**
+A page with one short label has no line the router leads for CJK by 10, so
+the read above never ran, and 80 English pages with one label each read 14
+to 17 of 40 a locale. Without that lead the CJK read now runs on a short line
+Western reads as noise, any character but an ASCII letter, digit or space, or
+a mean probability under 0.8 (an empty read stays empty, as most icons read
+that way). That is 801 of the 4,629 short lines on English pages, and 702 of
+761 Chinese labels. The 80 pages read 29 to 30 of 40, against 30 to 31 for
+CJK alone, and every evaluation set and both website sets read the same.
+English pages read 2 to 7 more short lines with CJK, and timed taking
+turns on each page they read in the same time, within 2 ms.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing

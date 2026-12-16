@@ -328,6 +328,22 @@ func TestEngine_Read_ReadsChineseLabelsOnAnEnglishPage(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsALoneChineseLabelOnAnEnglishPage reads one Traditional
+// Chinese label under six English lines. The router leads for CJK on no line
+// of the page, and 結束 once read as 6ж.
+func TestEngine_Read_ReadsALoneChineseLabelOnAnEnglishPage(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/chinese-label-alone-english-page@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"結束", "Help", "Edit", "Show all"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTightlySpacedLines reads three lines of Chinese set
 // 18 points apart at 14 points, so each line's crop holds the bottom of the
 // line above and the top of the one below, which once garbled the middle one.
