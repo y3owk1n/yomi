@@ -317,6 +317,18 @@ websites at 2x. Rejected: reading every such line as capitals (Thai lines are
 one height too, and a held-out Thai page went to Latin), and matching Han to
 1.2 capital heights on the page (Western interface text lost 0.03).
 
+**Not adopted: a faint line in place of its pieces (2026-12-16).** Dim
+grey Chinese on a dark window, as 详细信息 in Font Book, edges at the first
+pass's threshold only in parts, and the line found is a strip of its glyphs
+that reads as Korean noise. The faint pass finds the whole line but adds
+only lines the first pass missed. Letting it replace first pass lines that
+lie inside it, at most four fifths its height and on one row, read 详姻信息
+and cut character errors on the Simplified windows from 9 to 5, but cost a
+Traditional label. It replaced many more lines than expected, and Heiti TC
+fell 2.2 / 2.4 points, Apple LiGothic, Li Song and LiHei 0.9 to 1.8,
+Western interface text 0.2 and layout 0.2 / 0.3. Without the one row test
+it merged four toolbar items into one box.
+
 ## Preparing lines
 
 **The background is the busiest band of lumas (2026-11-22).** The median of
