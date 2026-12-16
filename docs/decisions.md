@@ -221,6 +221,24 @@ with the edge map cut bold headings through the middle of their letters,
 whose strokes the edge map draws hollow, and cost held-out websites a point
 at 1x. The pass costs the line finder about half a millisecond a page.
 
+**An icon at the start of a line is dropped (2026-12-16).** The macOS
+sidebar sets a blue icon beside each label, and the icon read with it, as
+）最近項目, or the router went unsure and 下載項目 beside its download arrow
+read as Cyrillic noise. A line's first members, touching one another, now
+leave the line when they are at least 10 px tall, 1.15 times the height of
+the rest, about as wide as tall (0.75 to 1.35), no wider than the rest, 0.4
+of their height before it and 40 luma from its ink. Sidebar icons sit 0.41
+to 0.8 of their height before their label, and a Korean word space 0.31.
+Without the colour test an Urdu word as tall and wide as an icon, at the left
+end of its line, went too, and held-out right-to-left lost 0.1. On 22
+windows of eleven Mac apps in Traditional and Simplified Chinese, 98 and 94
+of 113 labels read exactly, up from 92 and 95 (the one lost in Simplified
+is a mixed line, Macintosh HD 宗卷, the router now sends to Western whole).
+Every evaluation set reads the same, layout extras fall from 48 / 57 to 43 /
+52 and website strays by 4 to 9 a set. Held-out recall holds, and the DOM
+score at 2x falls from 81.8 to 81.7%, mostly a Simplified 减 read as 減 on
+one page once its icon went.
+
 ## Preparing lines
 
 **The background is the busiest band of lumas (2026-11-22).** The median of

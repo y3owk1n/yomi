@@ -328,6 +328,23 @@ func TestEngine_Read_ReadsChineseLabelsOnAnEnglishPage(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsSidebarLabelsWithoutTheirIcons reads the sidebar of a
+// macOS open panel in Traditional Chinese, a blue icon beside each label. The
+// icons once read with their labels, as ）最近項目, and 下載項目 beside its
+// download arrow as Cyrillic noise.
+func TestEngine_Read_ReadsSidebarLabelsWithoutTheirIcons(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/sidebar-icons-zh-tw@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"最近項目", "應用程式", "桌面", "文件", "下載項目"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsALoneChineseLabelOnAnEnglishPage reads one Traditional
 // Chinese label under six English lines. The router leads for CJK on no line
 // of the page, and 結束 once read as 6ж.

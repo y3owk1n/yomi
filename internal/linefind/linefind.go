@@ -1209,6 +1209,10 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		}
 	}
 
+	for i := range lines {
+		lines[i] = dropIcon(lines[i], l, w)
+	}
+
 	// x-height per line. A line with blobs of two heights on its baseline
 	// (lowercase and ascenders or capitals) knows its x-height: the lower
 	// quartile. A line of one height (no ascenders, or all capitals) is
@@ -1291,6 +1295,85 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	stacked(lines, fused)
 	return out, fused
 }
+
+// dropIcon takes an icon off the start of a line, as the symbol beside each
+// item of a sidebar. Its ink read with the label, and a label of dense Han
+// characters, as 下載項目 beside a round download arrow, read as Cyrillic
+// noise. An icon is the line's first members, touching one another, at least
+// iconMinH tall and iconTaller times the height of the rest, about as wide as
+// tall, no wider than the rest, set iconGap of its height before it and drawn
+// in a colour of its own, iconInk from the rest's. A capital is no taller
+// than the ascenders after it, a word's first letter sits closer and a word
+// is the colour of the line, as an Urdu word as tall and wide as an icon at
+// the left end of its line.
+func dropIcon(ln line, l []uint8, w int) line {
+	ms := slices.Clone(ln.members)
+	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
+	icon := ms[0]
+	k := 1
+	for ; k < len(ms) && ms[k].x0 <= icon.x1+1; k++ {
+		icon = blob{icon.x0, min(icon.y0, ms[k].y0), max(icon.x1, ms[k].x1), max(icon.y1, ms[k].y1)}
+	}
+	if k == len(ms) {
+		return ln
+	}
+	rest := ms[k]
+	for _, m := range ms[k+1:] {
+		rest = blob{rest.x0, min(rest.y0, m.y0), max(rest.x1, m.x1), max(rest.y1, m.y1)}
+	}
+	square := icon.w()*4 >= icon.h()*3 && icon.w()*20 <= icon.h()*27
+	if icon.h() < iconMinH || rest.w() < icon.w() || float64(icon.h()) < iconTaller*float64(rest.h()) || !square || float64(rest.x0-icon.x1-1) < iconGap*float64(icon.h()) {
+		return ln
+	}
+	if absInt(peak(l, w, icon)-peak(l, w, rest)) < iconInk {
+		return ln
+	}
+	out := line{x0: rest.x0, y0: ln.y0, x1: ln.x1, y1: ln.y1, members: ms[k:]}
+	if ln.y0 == icon.y0 {
+		out.y0 = rest.y0
+	}
+	if ln.y1 == icon.y1 {
+		out.y1 = rest.y1
+	}
+	for _, m := range out.members {
+		out.sy0, out.sy1, out.n = out.sy0+m.y0, out.sy1+m.y1, out.n+1
+	}
+	return out
+}
+
+// peak returns the luma in b farthest from its median, the ink's own colour
+// where the median is the background.
+func peak(l []uint8, w int, b blob) int {
+	var hist [256]int
+	for y := b.y0; y <= b.y1; y++ {
+		for _, v := range l[y*w+b.x0 : y*w+b.x1+1] {
+			hist[v]++
+		}
+	}
+	med, n := 0, 0
+	for ; n*2 < b.w()*b.h(); med++ {
+		n += hist[med]
+	}
+	far := med
+	for v, c := range hist {
+		if c > 0 && absInt(v-med) > absInt(far-med) {
+			far = v
+		}
+	}
+	return far
+}
+
+// iconMinH, iconTaller, iconGap and iconInk bound dropIcon. The download arrow
+// beside 下載項目 is 17 px tall, 1.3 times the label's height, 0.5 of its own
+// height before it and blue, 100 luma from black text and 150 from white.
+// Sidebar icons sit 0.41 to 0.8 of their height before their label, and a
+// Korean word space 0.31.
+const (
+	iconMinH   = 10
+	iconTaller = 1.15
+	iconGap    = 0.4
+	iconInk    = 40
+)
 
 // stackedTallest is the shortest tallest member a line stacked on a fused
 // line needs to be refound with it. Body text at 16 px stays under it.
