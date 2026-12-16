@@ -250,6 +250,16 @@ medial, and without the matching neighbour shapes in photos were cut.
 Asking two neighbours per piece kept Thai glyphs whole but lost a third of
 the gain, and no read on the Thai sets changed either way.
 
+**Not adopted: cutting rows where the ink dips locally (2026-12-16).** Apple
+LiGothic sets three-row paragraphs whose short last row pulls the median
+row down, so the seam between the first two rows is not under half of it.
+Taking a row under half the fullest row within a piece's height cut that
+seam, but also cut through glyphs, and took LiSong Pro from 92.8 / 94.2% to
+91.7 / 92.9% for 0.1 in Apple LiGothic. Kept to blobs three rows tall, it
+gained Apple LiGothic 0.1 at 2x and cost LiSong Pro 0.1 to 0.3. Most of
+what Apple LiGothic misses is its narrow Latin, as t, r and i, which the CJK
+recognizer drops.
+
 **An icon at the start of a line is dropped (2026-12-16).** The macOS
 sidebar sets a blue icon beside each label, and the icon read with it, as
 ）最近項目, or the router went unsure and 下載項目 beside its download arrow
