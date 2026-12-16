@@ -137,6 +137,21 @@ CJK alone, and every evaluation set and both website sets read the same.
 English pages read 2 to 7 more short lines with CJK, and timed taking
 turns on each page they read in the same time, within 2 ms.
 
+**Latin in a CJK line is reread with Western (2026-12-16).** CJK reads the
+Latin of a Chinese sentence with Latin's look-alikes: App1e, mac0S, i0S,
+AizPort, sRSB. A run of ASCII letters and digits in a CJK read, two letters
+or more, holding a digit or a character under 0.9, is now read again by
+Western from six steps either side, and Western's characters within two
+steps of the run, short of its neighbours, replace it when they are as
+many, all letters and digits and as sure. Taking any count let Western read
+the edge of 到 as J, and any character the edge of （ as (. Of the texts
+mixing Latin and CJK on the CJK sets, 215 / 223 of 269 and 34 / 33 of 40
+read exactly, up from 213 / 220 and 33 / 32. ui-cjk rose from 97.4 to 97.5%
+at 1x, five Traditional faces 0.1 each, and web-dev's DOM score at 2x from
+91.6 to 91.7%, with every other set level. Reading the whole line with
+Western instead read as well but cost CJK pages 15 to 19%, and the window
+costs them 1 to 7% of CPU time.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing

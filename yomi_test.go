@@ -328,6 +328,19 @@ func TestEngine_Read_ReadsChineseLabelsOnAnEnglishPage(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsLatinInAChineseLine reads Apple at the end of a
+// Simplified Chinese line, which the CJK recognizer once read as App1e.
+func TestEngine_Read_ReadsLatinInAChineseLine(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/latin-in-chinese@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	if want := "输入密码锁定此Apple"; !strings.Contains("\n"+got, "\n"+want+" \n") {
+		t.Errorf("did not read %q; read:\n%s", want, got)
+	}
+}
+
 // TestEngine_Read_ReadsSidebarLabelsWithoutTheirIcons reads the sidebar of a
 // macOS open panel in Traditional Chinese, a blue icon beside each label. The
 // icons once read with their labels, as ）最近項目, and 下載項目 beside its

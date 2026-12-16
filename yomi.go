@@ -32,7 +32,10 @@ import (
 )
 
 // Model is a loaded recognizer for one set of scripts.
-type Model struct{ net *nn.Model }
+type Model struct {
+	net   *nn.Model
+	alnum [128]int // the class of each ASCII letter and digit, 0 for none
+}
 
 // LoadModel reads a model (model.json and weights.bin) from fsys. Model
 // packages call it on their embedded files.
@@ -41,7 +44,18 @@ func LoadModel(fsys fs.FS) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Model{net}, nil
+	m := &Model{net: net}
+	for i, r := range []rune(net.Alphabet) {
+		if isAlnum(r) {
+			m.alnum[r] = i + 1
+		}
+	}
+	return m, nil
+}
+
+// isAlnum reports whether r is an ASCII letter or digit.
+func isAlnum(r rune) bool {
+	return r < 0x80 && (unicode.IsLetter(r) || unicode.IsDigit(r))
 }
 
 // Word is one word read off a frame. Box is in logical pixels (frame pixels
@@ -281,6 +295,9 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	if net == nil {
 		return nil
 	}
+	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {
+		steps = e.latinRuns(p, steps, m, s)
+	}
 	words := decode(steps, []rune(net.Alphabet), net.Stride, p.r.Sub(frame.Rect.Min), p.w, scale)
 	if net != e.model.net {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
@@ -327,6 +344,101 @@ func (e *Engine) cjkLabel(p prepared, net *nn.Model, steps []nn.Step, hinted boo
 	}
 	return nil, nil
 }
+
+// latinRuns rereads with the base model the runs of Latin the CJK recognizer
+// read in p, as Apple or macOS in a Chinese sentence, where it reads l as 1
+// and O as 0. A run is ASCII letters and digits, two letters or more, and is
+// reread when it holds a digit or a character under latinDoubt. The base
+// model's characters from two steps before the run's first to two after its
+// last, short of the characters around it, replace the run's when they are
+// as many, all ASCII letters and digits and as sure. A read of another length
+// or with other characters took in part of a character beside the run, as J
+// for the edge of 到 or ( for （.
+func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch) []nn.Step {
+	alpha := []rune(m.net.Alphabet)
+	var at []int // the step of each character read
+	prev := 0
+	for t, st := range steps {
+		if st.Class != prev && st.Class != 0 {
+			at = append(at, t)
+		}
+		prev = st.Class
+	}
+	char := func(i int) rune { return alpha[steps[at[i]].Class-1] }
+	base := e.model.net
+	bAlpha := []rune(base.Alphabet)
+	out := steps
+	for i := 0; i < len(at); {
+		if !isAlnum(char(i)) {
+			i++
+			continue
+		}
+		first, letters, doubt := i, 0, false
+		for ; i < len(at) && isAlnum(char(i)); i++ {
+			if unicode.IsLetter(char(i)) {
+				letters++
+			}
+			doubt = doubt || unicode.IsDigit(char(i)) || steps[at[i]].Prob < latinDoubt
+		}
+		last := i
+		if letters < 2 || !doubt || first == 0 && last == len(at) {
+			continue
+		}
+		lo, hi := max(0, at[first]-2), min(len(steps), at[last-1]+3)
+		if first > 0 {
+			lo = max(lo, at[first-1]+1)
+		}
+		if last < len(at) {
+			hi = min(hi, at[last])
+		}
+		// The base model reads the run with the characters on either side, for
+		// the context a whole line would give.
+		wlo, whi := max(0, lo-latinContext), min(len(steps), hi+latinContext)
+		cw := (whi - wlo) * base.Stride
+		sub := make([]float32, base.Height*cw)
+		for y := range base.Height {
+			copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+wlo*base.Stride:])
+		}
+		ws := base.Steps(sub, cw, s)[lo-wlo : hi-wlo]
+		if sureness(ws) < sureness(steps[lo:hi]) {
+			continue
+		}
+		run := make([]nn.Step, hi-lo)
+		n, prev := 0, 0
+		for k, st := range ws {
+			run[k].Prob = st.Prob
+			if st.Class != 0 {
+				r := bAlpha[st.Class-1]
+				if !isAlnum(r) || m.alnum[r] == 0 {
+					n = -1
+					break
+				}
+				run[k].Class = m.alnum[r]
+				if st.Class != prev {
+					n++
+				}
+			}
+			prev = st.Class
+		}
+		if n != last-first {
+			continue
+		}
+		if &out[0] == &steps[0] {
+			out = slices.Clone(steps)
+		}
+		copy(out[lo:hi], run)
+	}
+	return out
+}
+
+// latinDoubt and latinContext bound latinRuns. A run is reread when it holds
+// a digit or a character under latinDoubt, which kept 19 of the 20 runs the
+// reread changed on the CJK sets and skipped half the rest. The base model
+// reads latinContext steps past the run's ends.
+const (
+	latinDoubt   = 0.9
+	latinContext = 6
+)
 
 // plainLatin reports whether steps read only ASCII letters, digits and
 // spaces, at a mean character probability of 0.8 or more.
