@@ -162,6 +162,15 @@ rose from 97.523 to 97.550% at 1x, open CJK 0.02 / 0.01, two of the
 font sets 0.1 and web-dev's DOM score at 2x from 91.8 to 91.9%, with 2
 fewer strays at 1x and 6 more at 2x. Every other set read the same.
 
+**Spaces at the ends of a Latin reread are dropped (2026-12-16).** The
+reread's window starts past the space CJK read before the run, and Western
+can read that space a step later, inside the window. Its read then held a
+space and was thrown away, so 402.84 GB kept CJK's SB. Spaces at either end
+of Western's read are now dropped. Traditional rose from 102 to 103 of 104
+labels on the windows above, interface CJK from 97.712 to 97.735% at 2x and
+open CJK 0.02 / 0.01, and every other set and both website sets read the
+same.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing

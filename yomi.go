@@ -426,6 +426,14 @@ func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch)
 			copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+wlo*base.Stride:])
 		}
 		ws := base.Steps(sub, cw, s)[lo-wlo : hi-wlo]
+		// The window starts past the space the CJK recognizer read before the
+		// run, and the base model can read that space a step later, as before
+		// GB in 402.84 GB. A space at either end of its read is dropped.
+		k0 := slices.IndexFunc(ws, func(st nn.Step) bool { return st.Class != 0 && bAlpha[st.Class-1] != ' ' })
+		k1 := len(ws) - 1
+		for k1 > k0 && (ws[k1].Class == 0 || bAlpha[ws[k1].Class-1] == ' ') {
+			k1--
+		}
 		if sureness(ws) < sureness(steps[lo:hi]) {
 			continue
 		}
@@ -433,6 +441,10 @@ func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch)
 		n, prev := 0, 0
 		for k, st := range ws {
 			run[k].Prob = st.Prob
+			if k < k0 || k > k1 {
+				prev = 0
+				continue
+			}
 			if st.Class != 0 {
 				r := bAlpha[st.Class-1]
 				if !isAlnum(r) || m.alnum[r] == 0 {

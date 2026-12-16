@@ -396,6 +396,18 @@ func TestEngine_Read_KeepsChineseAfterLatin(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine reads 402.84 GB in a
+// Traditional Chinese Disk Utility window. Its GB once read as SB.
+func TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/disk-info-zh-tw@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "402.84 GB (可清除 15.65 GB)"; !strings.Contains("\n"+got, "\n"+want+" \n") {
+		t.Errorf("did not read %q; read:\n%s", want, got)
+	}
+}
+
 // TestEngine_Read_ReadsTouchingRowsOfTraditionalChinese reads labels that
 // wrap to a second row in Heiti TC, which sets them with no leading, so the
 // glyphs of one row run into those below. They once read as one line.
