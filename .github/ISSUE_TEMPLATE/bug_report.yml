@@ -1,0 +1,81 @@
+name: Bug report
+description: An error, a crash or wrong behaviour that is not a misread
+labels: ["bug"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              For text yomi read wrong, use the Misread form instead. Please check [existing issues](https://github.com/y3owk1n/yomi/issues?q=is%3Aissue) first.
+
+    - type: checkboxes
+      attributes:
+          label: Pre-flight checks
+          options:
+              - label: I have searched existing issues and this bug has not been reported yet
+                required: true
+
+    - type: input
+      attributes:
+          label: yomi version
+          description: The release or commit, as it appears in your go.mod or `go version -m $(which yomi)`.
+          placeholder: v0.1.0
+      validations:
+          required: true
+
+    - type: input
+      attributes:
+          label: Go version
+          description: Run `go version` and paste the output.
+          placeholder: go version go1.27.0 darwin/arm64
+      validations:
+          required: true
+
+    - type: dropdown
+      attributes:
+          label: Operating system
+          options:
+              - macOS
+              - Linux
+              - Windows
+              - Other
+      validations:
+          required: true
+
+    - type: dropdown
+      attributes:
+          label: Architecture
+          options:
+              - arm64
+              - amd64
+              - Other
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: What happened?
+          description: Include the full error or panic output.
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: What did you expect?
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: Steps to reproduce
+          description: The smallest Go program or `yomi` command that shows the bug. Attach any PNG it reads.
+          placeholder: |
+              1. go install github.com/y3owk1n/yomi/cmd/yomi@v0.1.0
+              2. yomi read -model auto -scale 2 shot.png
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: Additional context
+      validations:
+          required: false

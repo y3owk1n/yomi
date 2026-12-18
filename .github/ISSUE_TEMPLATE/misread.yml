@@ -1,0 +1,82 @@
+name: Misread
+description: yomi missed text on a screen or read it wrong
+labels: ["bug"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Most fixes in [docs/decisions.md](https://github.com/y3owk1n/yomi/blob/main/docs/decisions.md) started as one page that read wrong, so this report helps most. Please check [existing issues](https://github.com/y3owk1n/yomi/issues?q=is%3Aissue) first.
+
+    - type: checkboxes
+      attributes:
+          label: Pre-flight checks
+          options:
+              - label: I have searched existing issues and this misread has not been reported yet
+                required: true
+              - label: The capture holds nothing private, and it may become a test fixture in `testdata/`
+                required: true
+
+    - type: textarea
+      attributes:
+          label: Capture
+          description: |
+              Attach a PNG of the text, cropped to the lines that read wrong, at the resolution your screen drew it. On macOS, `screencapture -i -x shot.png` takes one. An issue is public. If the text is private, set the same words in a page or note in the same app and font, and capture that instead.
+      validations:
+          required: true
+
+    - type: input
+      attributes:
+          label: Scale
+          description: 2 for a Retina capture, 1 for a standard display, 1.25 or 1.5 for a display scaled between.
+          placeholder: "2"
+      validations:
+          required: true
+
+    - type: input
+      attributes:
+          label: Command
+          description: The command you read the capture with.
+          placeholder: yomi read -model auto -scale 2 shot.png
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: What yomi read
+          description: Paste the output as it is.
+          render: text
+      validations:
+          required: true
+
+    - type: textarea
+      attributes:
+          label: What it should read
+      validations:
+          required: true
+
+    - type: dropdown
+      attributes:
+          label: Kind of misread
+          description: A line yomi did not find is a line finder problem. A line it found but misspelled is the recognizer.
+          options:
+              - A line or word was missed
+              - A line was found but read as something else
+              - Not sure
+      validations:
+          required: true
+
+    - type: input
+      attributes:
+          label: App or site
+          description: Where the text came from, and its font if you know it.
+          placeholder: Safari, github.com
+      validations:
+          required: true
+
+    - type: input
+      attributes:
+          label: yomi version
+          description: The release or commit you read with, as it appears in your go.mod or `go version -m $(which yomi)`.
+          placeholder: v0.1.0
+      validations:
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Guide
+      url: https://github.com/y3owk1n/yomi/blob/main/docs/guide.md
+      about: The guide covers scale, results, single lines, concurrency and what yomi does not read.
+    - name: Contributing
+      url: https://github.com/y3owk1n/yomi/blob/main/CONTRIBUTING.md
+      about: CONTRIBUTING.md says how to report a misread, add fonts or words, train a model or change the engine.
