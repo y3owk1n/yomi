@@ -1,0 +1,12 @@
+version: 2
+updates:
+    # yomi's module has no dependencies, so gomod is left out.
+    - package-ecosystem: "github-actions"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+
+    - package-ecosystem: "uv"
+      directory: "/train"
+      schedule:
+          interval: "weekly"
