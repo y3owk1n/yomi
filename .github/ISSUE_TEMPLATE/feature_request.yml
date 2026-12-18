@@ -5,13 +5,13 @@ body:
     - type: markdown
       attributes:
           value: |
-              Please check [existing issues](https://github.com/y3owk1n/yomi/issues?q=is%3Aissue+label%3Aenhancement) first. The [guide](https://github.com/y3owk1n/yomi/blob/main/docs/guide.md) says what yomi does not read.
+              Please check [existing issues](https://github.com/y3owk1n/yomi/issues?q=is%3Aissue+label%3Aenhancement) and [discussions](https://github.com/y3owk1n/yomi/discussions) first. The [guide](https://github.com/y3owk1n/yomi/blob/main/docs/guide.md) says what yomi does not read.
 
     - type: checkboxes
       attributes:
           label: Pre-flight checks
           options:
-              - label: I have searched existing issues and this has not been requested yet
+              - label: I have searched existing issues and discussions and this has not been requested yet
                 required: true
 
     - type: dropdown
