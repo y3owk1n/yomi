@@ -10,7 +10,10 @@ permissions:
   contents: read
 
 jobs:
+  # The release pull request only moves the version and the changelog, and
+  # main runs every check once it merges.
   test:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +31,7 @@ jobs:
   # windows-latest, beside arm64. The other timings in docs/benchmarks.md
   # come from Apple Silicon.
   bench:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     strategy:
       fail-fast: false
       matrix:

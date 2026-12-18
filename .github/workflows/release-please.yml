@@ -12,8 +12,8 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      # A pull request opened with the workflow's own token runs no checks, so
-      # the release pull request takes a token of the user's when there is one.
+      # The repo does not let the workflow's own token open pull requests, so
+      # the release pull request takes a token of the user's.
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN || github.token }}
