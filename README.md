@@ -7,6 +7,7 @@ OCR for screens. Pure Go, models built in, every major script, the same words on
 [![Go Reference](https://pkg.go.dev/badge/github.com/y3owk1n/yomi.svg)](https://pkg.go.dev/github.com/y3owk1n/yomi)
 [![CI](https://img.shields.io/github/actions/workflow/status/y3owk1n/yomi/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/y3owk1n/yomi/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/y3owk1n/yomi?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/status-alpha-orange?style=flat-square)](#status)
 
 |  macOS  |  Linux  |  Windows  |
 | :-----: | :-----: | :-------: |
@@ -138,6 +139,18 @@ Neru reads with yomi for its hints and its vim mode. Anything that needs the
 text on screen and where it sits can do the same: keyboard navigation,
 screen search, automation where an app has no accessibility tree, or
 reading an interface in a language you do not know.
+
+## Status
+
+yomi is alpha. Releases are 0.x, and any of them may change:
+
+- the Go API
+- the models, so the same frame can read to different words after an upgrade
+- the flags of `cmd/yomi` and the JSON `yomi bench` writes
+
+A release that breaks the API moves the minor version, 0.1 to 0.2. Any
+release can ship a new model. Read the [CHANGELOG](CHANGELOG.md) before you
+upgrade.
 
 ## Documentation
 
