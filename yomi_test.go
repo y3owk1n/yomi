@@ -396,6 +396,22 @@ func TestEngine_Read_KeepsChineseAfterLatin(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAccentedLatinOnAChinesePage reads a dictionary entry
+// in dark mode, speaker icons in its lines and Chinese below. The CJK
+// recognizer has no æ, ö or û, and once read æ as @ or e and Björk as Bj6rk.
+func TestEngine_Read_ReadsAccentedLatinOnAChinesePage(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/accents-chinese-page@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"BrE ælts", "'ælts", "Björk", "Sigur Rós", "crème brûlée", "这种疾病会使人的大脑逐渐停止正常工作。"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine reads 402.84 GB in a
 // Traditional Chinese Disk Utility window. Its GB once read as SB.
 func TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine(t *testing.T) {
