@@ -171,6 +171,19 @@ labels on the windows above, interface CJK from 97.712 to 97.735% at 2x and
 open CJK 0.02 / 0.01, and every other set and both website sets read the
 same.
 
+**Accented Latin on a CJK page reads with Western (2026-12-22).** On a
+Chinese dictionary page, a line with æ was read by both Western and CJK. CJK
+has no æ, é or ö, but it was the surer of the two, so æ came out as @ and
+Björk as Bj6rk. When the router chose CJK alone, an icon read as Han also
+kept Western from reading the line. Western's read now replaces a mostly
+ASCII CJK read when Western reads a Latin letter CJK lacks at 0.95 or more.
+That letter must be beside another letter. Without that rule, one of 224
+rendered lines with no accent changed, because Western read an icon as ề.
+The CJK read stays when it holds a Han, kana or Hangul character at 0.98 or
+more. On rendered pages, icons read as Han came at 0.95 or less and real
+characters beside Latin at 1.0. Every evaluation set and both website sets
+scored the same. Café 店 still reads as Cafe 店, since Western cannot read 店.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing

@@ -290,11 +290,15 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 		net   *nn.Model
 		steps []nn.Step
 		sure  float64
+		base  []nn.Step // the base model's read, if any
 	)
 	tried := e.pick(p.route, p.w, page)
 	for i, n := range tried {
 		st := n.Steps(p.x, p.w, s)
 		v := sureness(st)
+		if n == e.model.net {
+			base = st
+		}
 		// A short line the router's family reads as nothing is an icon or a
 		// mark, and the page's main family would read it as characters. Only
 		// cjkLabel reads it further.
@@ -311,8 +315,19 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	// stays as it is, since the base recognizer reads the CJK as noise, as 宗卷
 	// after Macintosh HD, and latinRuns rereads its Latin.
 	if net != nil && net != e.model.net && !slices.Contains(tried, e.model.net) && mostlyASCII(steps, []rune(net.Alphabet)) && cjkChars(steps, []rune(net.Alphabet)) == 0 {
-		if st := e.model.net.Steps(p.x, p.w, s); sureness(st) >= sure {
-			net, steps = e.model.net, st
+		base = e.model.net.Steps(p.x, p.w, s)
+		if sureness(base) >= sure {
+			net, steps = e.model.net, base
+		}
+	}
+	// The CJK recognizer has no æ or é, and can be surer of the @ or 6 it reads
+	// instead than the base recognizer is of the right letter.
+	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net && mostlyASCII(steps, []rune(net.Alphabet)) && !sureCJK(steps, []rune(net.Alphabet)) {
+		if base == nil {
+			base = e.model.net.Steps(p.x, p.w, s)
+		}
+		if latinBeyond(base, []rune(e.model.net.Alphabet), []rune(net.Alphabet)) {
+			net, steps = e.model.net, base
 		}
 	}
 	if n, st := e.cjkLabel(p, net, steps, hinted, s); n != nil {
@@ -494,11 +509,52 @@ func plainLatin(steps []nn.Step, alpha []rune) bool {
 	return sureness(steps) >= 0.8
 }
 
+// strayCJK and beyondSure decide when the base model's read replaces a mostly
+// ASCII read from the CJK recognizer, for a letter such as æ. Icons read as
+// Han or Hangul came at 0.95 or less, and real characters beside Latin at 1.0.
+// The base model read æ and é at 0.98 or more.
+const (
+	strayCJK   = 0.98
+	beyondSure = 0.95
+)
+
+// sureCJK reports whether steps read a Han, kana or Hangul character at
+// strayCJK or more.
+func sureCJK(steps []nn.Step, alpha []rune) bool {
+	return slices.ContainsFunc(steps, func(st nn.Step) bool {
+		return st.Class != 0 && st.Prob >= strayCJK && isCJK(alpha[st.Class-1])
+	})
+}
+
+// latinBeyond reports whether steps read, at beyondSure or more, a Latin
+// letter missing from other, another recognizer's alphabet. The letter must be
+// beside another letter, since the base model can read a lone icon as ề.
+func latinBeyond(steps []nn.Step, alpha, other []rune) bool {
+	letter, beyond, prev := false, false, 0 // of the character before
+	for _, st := range steps {
+		if st.Class != prev && st.Class != 0 {
+			r := alpha[st.Class-1]
+			l := unicode.IsLetter(r)
+			b := st.Prob >= beyondSure && unicode.Is(unicode.Latin, r) && !slices.Contains(other, r)
+			if l && letter && (b || beyond) {
+				return true
+			}
+			letter, beyond = l, b
+		}
+		prev = st.Class
+	}
+	return false
+}
+
+func isCJK(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul)
+}
+
 // cjkChars counts the Han, kana and Hangul characters steps read.
 func cjkChars(steps []nn.Step, alpha []rune) int {
 	n, prev := 0, 0
 	for _, st := range steps {
-		if st.Class != prev && st.Class != 0 && unicode.In(alpha[st.Class-1], unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+		if st.Class != prev && st.Class != 0 && isCJK(alpha[st.Class-1]) {
 			n++
 		}
 		prev = st.Class
