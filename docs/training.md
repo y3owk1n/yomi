@@ -120,6 +120,13 @@ stay frozen through the fine-tune. Train on the family's own lines as well as
 whatever you add, or the model drifts on the scripts and styles you did not
 render. 3,000 steps take about 45 minutes on an M5.
 
+The phonetic model is the western one fine-tuned on `phonetic` lines and
+western's own. Its alphabet starts with western's, in the same order, so it
+trains on sets rendered for either family. The held-out fonts have no phonetic
+letters, so its validation score covers ordinary text only. Export `last.pt`,
+not `best.pt`. Score the phonetic letters on the pages of `evalgen.py
+data/eval-phonetic phonetic:en,zh,fr,de,es 4`.
+
 The router trains with `train_router.py OUTDIR --data data/router` on lines
 from every family, rendered by `prerender.py router`.
 

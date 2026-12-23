@@ -8,8 +8,9 @@
 //	    "words":[[text,x,y,w,h,confidence]...], "chars":[[[x,y,w,h]...]...]},
 //	    one box per character of each word, boxes in logical pixels
 //
-// NAME is a recognizer (latin, western, cjk, rtl, indic, sea, caucasian), or auto:
-// every recognizer, with the router choosing each line's.
+// NAME is a recognizer (latin, western, cjk, rtl, indic, sea, caucasian,
+// phonetic), or auto: every recognizer but phonetic, with the router choosing
+// each line's. auto+phonetic adds the phonetic one, for dictionaries.
 package main
 
 import (
@@ -30,6 +31,7 @@ import (
 	"github.com/y3owk1n/yomi/models/cjk"
 	"github.com/y3owk1n/yomi/models/indic"
 	"github.com/y3owk1n/yomi/models/latin"
+	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
 	"github.com/y3owk1n/yomi/models/sea"
@@ -39,12 +41,14 @@ import (
 var models = map[string]func() (*yomi.Model, error){
 	"latin": latin.Model, "western": western.Model, "cjk": cjk.Model,
 	"rtl": rtl.Model, "indic": indic.Model, "sea": sea.Model, "caucasian": caucasian.Model,
+	"phonetic": phonetic.Model,
 }
 
-// auto returns an engine with every recognizer and the router.
-func auto() (*yomi.Engine, error) {
+// auto returns an engine with the router, every recognizer but phonetic, and
+// those of extra.
+func auto(extra ...func() (*yomi.Model, error)) (*yomi.Engine, error) {
 	opts := []yomi.Option{}
-	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model} {
+	for _, load := range append([]func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model}, extra...) {
 		m, err := load()
 		if err != nil {
 			return nil, err
@@ -87,7 +91,7 @@ func main() {
 		fail(fmt.Errorf("usage: yomi read|bench"))
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
-	name := fs.String("model", "western", "recognizer: latin, western, cjk, rtl, indic, sea, caucasian, or auto for all of them")
+	name := fs.String("model", "western", "recognizer: latin, western, cjk, rtl, indic, sea, caucasian, phonetic, auto for all but phonetic, or auto+phonetic")
 	dir := fs.String("model-dir", "", "load the recognizer from this directory (model.json, weights.bin) instead")
 	scale := fs.Float64("scale", 1, "frame pixels per logical pixel (read)")
 	reps := fs.Int("reps", 3, "timed reads after the first (bench)")
@@ -132,8 +136,11 @@ func engine(name, dir string) (*yomi.Engine, error) {
 		}
 		return yomi.New(m), nil
 	}
-	if name == "auto" {
+	switch name {
+	case "auto":
 		return auto()
+	case "auto+phonetic":
+		return auto(phonetic.Model)
 	}
 	model, ok := models[name]
 	if !ok {

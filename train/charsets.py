@@ -30,6 +30,12 @@ UI_SIGNS = "‘’“”„‚–—…•·€£¥₽₺₹™©®°±×÷§¶�
 
 WESTERN = "".join(dict.fromkeys(ASCII + LATIN_1 + LATIN_EXT_A + LATIN_EXT_B + VIETNAMESE + CYRILLIC + GREEK + UI_SIGNS))
 
+# The phonetic letters dictionaries write pronunciations in, beyond the ones
+# in WESTERN (æ, ð, ŋ, θ, œ, ø). ɡ draws as g in many fonts, so g stands for
+# both. A rendered set stores each label as its place in the alphabet, so these
+# go after WESTERN's characters and the western family's sets train both.
+PHONETIC = WESTERN + "ɐɑɒɔɕəɚɛɜɝɣɥɨɪɫɬɯɲɹɾʀʁʂʃʉʊʌʎʏʐʑʒʔʰʲʳʷˈˌːᵊ"
+
 assert all(unicodedata.normalize("NFC", c) == c for c in WESTERN)
 
 

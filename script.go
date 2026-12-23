@@ -1,6 +1,7 @@
 package yomi
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -52,9 +53,24 @@ var lookalikes = [][3]rune{
 	{'Z', 0, 'Ζ'},
 }
 
-var lookalikeOf = func() map[rune][3]rune {
+// phoneticAlike lists the phonetic letters that draw like a Greek or Cyrillic
+// letter, in lookalikes' order. Only a line the phonetic recognizer read
+// settles them.
+var phoneticAlike = [][3]rune{
+	{'ɑ', 0, 'α'},
+	{'ɛ', 0, 'ε'},
+	{'ɜ', 'з', 0},
+}
+
+var (
+	lookalikeOf         = groupOf(lookalikes)
+	phoneticLookalikeOf = groupOf(slices.Concat(lookalikes, phoneticAlike))
+)
+
+// groupOf maps each letter to its group.
+func groupOf(groups [][3]rune) map[rune][3]rune {
 	m := map[rune][3]rune{}
-	for _, g := range lookalikes {
+	for _, g := range groups {
 		for _, r := range g {
 			if r != 0 {
 				m[r] = g
@@ -62,7 +78,7 @@ var lookalikeOf = func() map[rune][3]rune {
 		}
 	}
 	return m
-}()
+}
 
 func scriptOfLetter(r rune) (script, bool) {
 	if _, ambiguous := lookalikeOf[r]; ambiguous {
@@ -97,8 +113,9 @@ func dominant(text string) (script, bool) {
 }
 
 // settleScripts rewrites the lookalike letters of each word in the script of
-// the word's other letters, or of the line's when the word has none.
-func settleScripts(words []Word) {
+// the word's other letters, or of the line's when the word has none. alike is
+// lookalikeOf or phoneticLookalikeOf.
+func settleScripts(words []Word, alike map[rune][3]rune) {
 	var all []rune
 	for _, w := range words {
 		all = append(all, []rune(w.Text)...)
@@ -112,7 +129,7 @@ func settleScripts(words []Word) {
 		rs := []rune(words[i].Text)
 		changed := false
 		for j, r := range rs {
-			if g, ambiguous := lookalikeOf[r]; ambiguous && g[s] != 0 && g[s] != r {
+			if g, ambiguous := alike[r]; ambiguous && g[s] != 0 && g[s] != r {
 				rs[j], changed = g[s], true
 			}
 		}

@@ -55,6 +55,7 @@ packages it imports.
 | `models/sea` | Thai, Lao, Khmer, Myanmar | 0.5 MB |
 | `models/caucasian` | Georgian, Armenian, Ethiopic | 0.5 MB |
 | `models/router` | names each line's script family | 0.1 MB |
+| `models/phonetic` | everything in western, plus the phonetic letters of dictionary pronunciations | 0.5 MB |
 | `models/latin` | printable ASCII only | 0.6 MB |
 
 Every recognizer also reads ASCII, so a Russian or Thai interface with
@@ -83,6 +84,24 @@ an English page reads with the Western recognizer rather than the Chinese or
 Arabic one. A line in a family the engine has no recognizer for reads with
 the model passed to `New`, and a line the router finds no text in reads as
 nothing. Without a router, the model passed to `New` reads every line.
+
+**Dictionaries.** Add the phonetic recognizer to read pronunciations such as
+/ˈskedʒuːl/. It works with or without a router.
+
+```go
+yomi.WithModel(phoneticModel) // github.com/y3owk1n/yomi/models/phonetic
+```
+
+The engine rereads with it the Latin lines the other recognizers are unsure
+of. It keeps the new read when that has a phonetic letter such as ʃ or ə. The
+marks ˈ, ˌ and ː do not count, since the model can read a colon as ː. A line
+with no other phonetic sign stays as it was.
+
+On our dictionary pages the engine reads 77.6 / 79.7% of words (1x / 2x), up
+from 50.5 / 50.9%. English and French read at about 80%, German at about 60%
+and Spanish at about 50%. `ɡ` reads as `g`, and French nasal vowels, as in
+/bɔ̃/, do not read. The reread adds up to 10% CPU time on Western interface
+pages.
 
 Each `Model` function loads its weights once and returns the same
 `*yomi.Model` after that. The only error it can return is a corrupt embedded
@@ -180,7 +199,8 @@ results is screen content.
 
 ```sh
 go install github.com/y3owk1n/yomi/cmd/yomi@latest
-yomi read -model auto -scale 2 shot.png    # every recognizer, routed
+yomi read -model auto -scale 2 shot.png    # every recognizer but phonetic, routed
+yomi read -model auto+phonetic -scale 2 dictionary.png
 yomi read -model western -scale 1.5 shot.png
 yomi bench -model auto DIR                 # times and reads an evaluation set
 ```

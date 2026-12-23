@@ -9,6 +9,7 @@ Sources:
   open:fr,hi,...    Firefox's interface strings (openstrings.py) in the
                     held-out open fonts, for the open set render_pw.py renders
                     on any platform
+  phonetic:en,zh,.. dictionary entries with real pronunciations (phonetics.py)
 
 Usage: python evalgen.py OUTDIR SOURCE [PAGES_PER_LANG] [SEED]
 """
@@ -96,6 +97,21 @@ class HeldOut:
 
     def token(self, rng):
         return self.line_fn(rng, self.langs, self.charset, "heldout", 1)
+
+
+def entries(rng, lang, size, dark):
+    """A dictionary page: the entry lines of phonetics.py in two columns."""
+    from phonetics import lines
+    rows = lines(lang)
+    start = rng.randrange(0, len(rows), 2)
+    rows = rows[start:] + rows[:start]
+    # In zh a gloss follows its entry, so its columns split at the middle.
+    columns = (rows[:len(rows) // 2], rows[len(rows) // 2:]) if lang == "zh" else (rows[0::2], rows[1::2])
+    cols = "".join(f"<div style='position:absolute;top:14px;left:{x}px;width:600px'>"
+                   + "".join(f"<p style='white-space:nowrap'>{esc(t)}</p>" for t in col) + "</div>"
+                   for x, col in zip((20, 650), columns))
+    return (f"<!doctype html><html lang={lang}><head><meta charset=utf-8><style>{CSS} body{{font-size:{size}px}}</style>"
+            f"<script>{JS}</script></head><body class='{'dark' if dark else ''}'>{cols}</body></html>")
 
 
 JS = r"""
@@ -199,7 +215,10 @@ def main():
     rng = random.Random(int(sys.argv[4]) if len(sys.argv) > 4 else 20261122)
     kind, arg = source.split(":", 1)
     os.makedirs(out, exist_ok=True)
-    if kind in ("ui", "open"):
+    if kind == "phonetic":
+        langs = arg.split(",")
+        make = None
+    elif kind in ("ui", "open"):
         langs = arg.split(",")
         make = UIStrings if kind == "ui" else OpenStrings
     else:
@@ -209,13 +228,14 @@ def main():
     sizes = [11, 12, 13, 14, 16]
     names = []
     for lang in langs:
-        src = make(lang)
+        src = make(lang) if make else None
         css = open_css(out, lang) if kind == "open" else ""
         for i in range(per):
             size, dark = rng.choice(sizes), i % 2 == 1
             name = f"{lang}-{i}-{size}px{'-dark' if dark else ''}"
+            html = page(rng, src, lang.split("_")[0], size, dark, css) if make else entries(rng, lang, size, dark)
             with open(os.path.join(out, name + ".html"), "w") as f:
-                f.write(page(rng, src, lang.split("_")[0], size, dark, css))
+                f.write(html)
             names.append(name)
     with open(os.path.join(out, "pages.txt"), "w") as f:
         f.write("\n".join(names) + "\n")

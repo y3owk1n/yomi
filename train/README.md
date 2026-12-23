@@ -42,6 +42,7 @@ repository.
 | `fetch_evals.py` | Downloads the open evaluation set into `data/` | `fetch_evals.py` |
 | `openstrings.py` | Collects Firefox's interface strings for the open set | `openstrings.py L10NDIR OUT.json` |
 | `uistrings.py` | Collects the Mac's own interface strings (macOS) | `uistrings.py OUT.json` |
+| `phonetics.py` | Dictionary entries with real pronunciations, for evaluation only | module |
 | `evalgen.py` | Writes evaluation pages | `evalgen.py OUTDIR SOURCE [PAGES_PER_LANG] [SEED]` |
 | `render_pw.py` | Renders pages in headless Chromium, any platform | `render_pw.py DIR` |
 | `render.swift` | Renders pages in WebKit (macOS) | `./render DIR` |

@@ -98,6 +98,7 @@ and what yomi does not read.
 | `models/sea` | Thai, Lao, Khmer, Myanmar | 0.5 MB |
 | `models/caucasian` | Georgian, Armenian, Ethiopic | 0.5 MB |
 | `models/router` | names each line's script family | 0.1 MB |
+| `models/phonetic` | everything in western, plus the phonetic letters of dictionary pronunciations | 0.5 MB |
 | `models/latin` | printable ASCII only | 0.6 MB |
 
 Every recognizer also reads ASCII, so an interface that mixes English into

@@ -184,6 +184,37 @@ more. On rendered pages, icons read as Han came at 0.95 or less and real
 characters beside Latin at 1.0. Every evaluation set and both website sets
 scored the same. Café 店 still reads as Cafe 店, since Western cannot read 店.
 
+**Phonetic letters read with a model of their own (2026-12-23).** Western has
+no ə, ʃ or ˈ, so ˈskedʒuːl read as !skedgunl. `models/phonetic` is Western
+fine-tuned with 41 more letters. It trained on 100,000 lines of made-up
+syllables and on Western's own lines. In Western's place it read 87 / 88% of
+the words on dictionary pages with real pronunciations, up from 50.5 / 50.9%.
+It also lost ordinary text. The Mac interface set fell from 95.4 / 95.8 to
+95.0 / 95.2% and code from 99.0 / 98.9 to 98.7 / 98.8%. Averaging the two
+models' weights cut accuracy on phonetic lines from 0.90 to 0.61. So Western
+stays as it was, and an app that reads dictionaries adds the phonetic model.
+
+The phonetic model rereads a line of Latin read under 0.97. Its read stands
+when it has a phonetic letter at 0.95 or more beside another letter, the rule
+Western's æ follows on a CJK page. The marks ˈ, ˌ and ː do not count, since
+the model read the colon of an https: as ː. With the reread, the dictionary
+pages read 77.6 / 79.7%.
+
+| Pages | 1x / 2x |
+| :---- | ------: |
+| English | 79.7 / 82.6% |
+| English with Chinese | 82.1 / 82.6% |
+| French | 78.6 / 80.4% |
+| German | 59.8 / 65.2% |
+| Spanish | 47.2 / 50.0% |
+
+Of 852 other frames, 3 changed, each in a word already misread. With the bar
+at 0.9, words on two held-out sites changed, as Le to Lɕ. Requiring the
+phonetic read to be as sure as the read it replaces cost 2 points on the
+dictionary pages and changed no other set. The reread adds up to 10% CPU time
+on Western interface pages. ɡ reads as g, since many fonts draw them the same.
+The nasal vowels of French need a combining mark, and the model has none.
+
 **Not adopted: a router fine-tuned on short lines (2026-12-15).** Four
 fine-tunes from the shipped router, with 120,000 lines of one or two words
 from every family, recovered at most 10 of the 17 Simplified labels routing
