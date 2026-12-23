@@ -112,6 +112,24 @@ Burmese and Lao menus still read poorly, at 48 of 144 and 16 of 128 labels. With
 the Southeast Asian recognizer reading every line, Burmese reaches 70, so the
 router costs it 22. Lao reaches only 18, so its recognizer is at fault.
 
+**Not adopted: other ways to name the script of a short menu (2026-12-23).** Of 103
+menus with no line clear enough, in scripts other than Western, the rule above names
+the right one on 76. It names a wrong one on 5 of 318 small Western windows of
+numbers, shortcuts, symbols and short words. Two other rules were tried on both.
+
+Adding up the router's score for every family, not only each line's lead, named 82
+menus right with no margin and 43 windows wrong. With a margin of 4 it named
+74 or fewer right. Reading every line with the two likeliest recognizers and taking
+the surer one named 81 right and 20 windows wrong when it had to be surer by 0.2, and
+88 right and 48 wrong by 0.1. A recognizer can be sure of a symbol it never trained
+on.
+
+Burmese loses the most. Its router is unsure of short words even in Noto Sans
+Myanmar, which it trained on. There 31 of 116 labels read exactly, and 65 with the
+Southeast Asian recognizer reading every line. Hindi loses almost nothing on real
+labels. Most of its loss in the menus was a danda after a Latin word, as unsecured।,
+which the random words made.
+
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
 a second read whenever confidence is low, since a recognizer reading a script
