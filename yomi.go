@@ -65,8 +65,8 @@ func isAlnum(r rune) bool {
 // Arabic or Hebrew word reads as written, not as drawn. Chars holds one box
 // per character of Text, in Text's order. Each spans from halfway to the
 // character drawn before it to halfway to the one drawn after, and the first
-// and last reach the ends of their ink, so the boxes tile Box. Confidence is 0 to 1, the lowest probability the recognizer gave
-// any of the word's characters.
+// and last reach the ends of their ink, so the boxes tile Box. Confidence is 0
+// to 1, the lowest probability the recognizer gave any of the word's characters.
 type Word struct {
 	Text       string
 	Box        image.Rectangle
@@ -624,10 +624,7 @@ func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch)
 // after them. The mark stands when it follows the letter the line ended on.
 func endMark(p prepared, steps []nn.Step, net *nn.Model, s *nn.Scratch) []nn.Step {
 	alpha := []rune(net.Alphabet)
-	last := len(steps) - 1
-	for last >= 0 && steps[last].Class == 0 {
-		last--
-	}
+	last := lastRead(steps)
 	if last < 0 || !unicode.IsLetter(alpha[steps[last].Class-1]) || !endsLow(p.x, p.w) {
 		return steps
 	}
@@ -638,10 +635,7 @@ func endMark(p prepared, steps []nn.Step, net *nn.Model, s *nn.Scratch) []nn.Ste
 		copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+lo*net.Stride:(y+1)*p.w])
 	}
 	ws := net.Steps(sub, cw, s)
-	mark := len(ws) - 1
-	for mark >= 0 && ws[mark].Class == 0 {
-		mark--
-	}
+	mark := lastRead(ws)
 	if mark < 1 || !strings.ContainsRune(".,。、", alpha[ws[mark].Class-1]) {
 		return steps
 	}
@@ -659,6 +653,15 @@ func endMark(p prepared, steps []nn.Step, net *nn.Model, s *nn.Scratch) []nn.Ste
 
 // endContext is how many steps endMark reads again.
 const endContext = 10
+
+// lastRead returns the last step of steps that is not blank, or -1.
+func lastRead(steps []nn.Step) int {
+	last := len(steps) - 1
+	for last >= 0 && steps[last].Class == 0 {
+		last--
+	}
+	return last
+}
 
 // endsLow reports whether the last run of inked columns of ink, w columns wide,
 // has nothing in the upper half, as a full stop or comma has.
@@ -925,7 +928,7 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 					flush(j)
 				}
 				space = false
-				if len(words) == 0 && len(cur) == 0 && start == 0 {
+				if start == 0 && len(cur) == 0 {
 					start = inkStart(blank, j*stride)
 				}
 				if len(cur) == 0 {
@@ -946,8 +949,8 @@ const (
 	// blankInk is the most ink of a blank column, as a share of a full
 	// column's.
 	blankInk = 0.02
-	// glyphGap is the widest blank between a line's last character and the
-	// comma after it, in columns.
+	// glyphGap is the widest blank inside a character's ink, or between it and
+	// the comma after it, in columns.
 	glyphGap = 2
 	// glyphReach is how far the ink of a word's first or last character goes on
 	// from its step, in columns. Ink that goes on further is the fill or border
