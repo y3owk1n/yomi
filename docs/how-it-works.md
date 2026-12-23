@@ -163,10 +163,20 @@ chosen at run time, and in plain Go otherwise.
 ## Words
 
 Decoding is greedy CTC. A word ends at a space or at a gap wider than 0.75
-of the line's height. Each character's box reaches halfway to the
-characters drawn on either side, so the boxes tile the word. A word's
-confidence is its least sure character's probability, and a lone character
-under 0.5 is dropped, since that is nearly always an icon read as a letter.
+of the line's height. Each character's box reaches halfway to the characters
+drawn on either side, so the boxes tile the word. The network can read a
+comma while it is still over the character before it, so a word does not end
+where its last character was read. It ends at the widest blank before the
+next word, or on a line's last word at the end of the ink. A row of ink
+across the whole crop, as a table's line is, does not count as ink there. A
+word's confidence is its least sure character's probability, and a lone
+character under 0.5 is dropped, since that is nearly always an icon read as
+a letter.
+
+The Western and CJK recognizers often leave out a full stop or comma with
+nothing after it. When a line reads as ending in a letter but its ink ends in
+a small low mark, yomi reads its last ten steps again with a blank step after
+them. It adds the mark if the second read has the same letter before it.
 
 Some fixes happen after decoding:
 

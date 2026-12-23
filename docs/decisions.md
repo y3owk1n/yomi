@@ -82,6 +82,58 @@ line reads 2.2 to 3.2 times as fast as in plain Go. amd64 has half arm64's vecto
 registers, so its pointwise tile is four by two instead of four by four,
 which reads 1.22 times as fast there and would slow arm64.
 
+**A word's box ends at its ink (2026-12-23).** A word's box ended at the step its
+last character was read at. The network often reads a comma or full stop while it is
+still over a wide character before it, so the comma's box sat on that character. A
+word now ends at the widest run of blank columns before the next word's first step,
+and that word starts at the end of the run. A line's first and last words reach the
+ends of their ink. No box moves more than 12 columns of the 32 row crop from its
+step, or a label in a button would reach the button's border.
+
+It was measured on text in 14 languages against the browser's own character
+positions. Of 1,783 / 1,787 commas and full stops at 1x / 2x, the middle of the box
+was off the mark on 207 / 207, and now is on 41 / 45. Of about 14,000 letters it was
+off on 191 / 180, and now is on 144 / 123. The real captures gained 32 characters.
+The held-out websites won 22 words and lost 3 at each scale, with 52 / 43 more
+strays on about 12,300. The other sets won 12 words and lost 18 over both scales,
+and the development websites won 26 and lost 5. No text reads differently, and CPU
+time did not change.
+
+A table cell's lines above and below are in the crop of its text, so no column was
+blank and the box of a lone letter sat too far right. yomi now ignores a row of ink
+that spans the whole crop when it looks for blank columns. Where the ink still runs
+on past the 12 columns, as in a button, a line's first character starts four columns
+before its step. In bordered tables of Hindi letters the middle of the boxes went
+from 6 to 8 px off to 0.2 to 2.1 px. The real captures hit 1,067 of 1,079 clickable
+labels, up from 1,065. The rendered sets won 3 words and the held-out websites 2,
+and none was lost.
+
+Rejected: ending a word at the first gap wider than two columns. Indic lines shrink
+more, so a space can be that narrow, and open Indic text lost 498 / 419 words.
+Moving the edge between two characters to a blank column near halfway put letters
+about a quarter closer to their true middle at 2x, but lost about three times as many
+words on the rendered sets.
+
+**A line's last full stop is read again (2026-12-23).** yomi dropped the full stop
+that ends a Korean sentence. The mark was inside the crop, but it was the last thing
+in it. With a word after it, 331 of 336 stops read, and at the end of a line 275. A
+line whose read ends in a letter and whose ink ends in a run of columns with nothing
+in the upper half now has its last ten steps read again with a blank step after them.
+The mark stands when the reread has the same letter before it. That reads 325 of the
+336. The rendered sets won 7 words and lost 1, the held-out websites won 3 and lost
+none, the real captures gained 2 characters, and the CPU time of four of them rose 0
+to 2%. Rereading every line that ends in a letter read 331 but cost 8 to 25%.
+
+Rejected: a blank step after every line. It moved the read of the whole line and not
+only its end. The Indic, Southeast Asian, right-to-left and Caucasian recognizers
+lost more words than they won. With only Western and CJK it won 271 words and lost
+135 on the rendered sets, but the held-out websites won 55 and lost 56, and a real
+Chinese Wikipedia window lost 11 characters, among them the whole title 光學字元辨識.
+
+The stops and commas still missed on Korean pages are in the middle of a line or
+before a footnote such as [3]. Training text sets two thirds of its Korean full stops
+after a space, which Korean never does, and has no footnotes.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons
@@ -108,8 +160,27 @@ read as へ and a lone ✓ as nothing. With the limit, 5 of 324 small windows of
 numbers, shortcuts, symbols and short Western words changed. They gained 3 labels
 and lost none. Two now read a ☰ icon as 三, and one reads two 🔍 icons as և.
 
-Burmese and Lao menus still read poorly. The router gives most of their short
-words to other families.
+Burmese and Lao menus still read poorly, at 48 of 144 and 16 of 128 labels. With
+the Southeast Asian recognizer reading every line, Burmese reaches 70, so the
+router costs it 22. Lao reaches only 18, so most of its loss is in the recognizer.
+
+**Not adopted: other ways to name the script of a short menu (2026-12-23).** Of 103
+menus with no line clear enough, in scripts other than Western, the rule above names
+the right one on 76. It names a wrong one on 5 of 318 small Western windows of
+numbers, shortcuts, symbols and short words. Two other rules were tried on both.
+
+Adding up the router's score for every family, not only each line's lead, named 82
+menus right with no margin and 43 windows wrong. With a margin of 4 it named
+74 or fewer right. Reading every line with the two likeliest recognizers and taking
+the surer one named 81 right and 20 windows wrong when it had to be surer by 0.2, and
+88 right and 48 wrong by 0.1. A recognizer can be sure of a symbol it never trained
+on.
+
+Burmese loses the most. Its router is unsure of short words even in Noto Sans
+Myanmar, which it trained on. There 31 of 116 labels read exactly, and 65 with the
+Southeast Asian recognizer reading every line. Hindi loses almost nothing on real
+labels. Most of its loss in the menus was a danda after a Latin word, as unsecured।,
+which the random words made.
 
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
@@ -691,6 +762,20 @@ words, and the real windows read worse (Traditional labels 98 to 96 of 104,
 Simplified 94 to 93 of 105). 桌面 became 氣面 in four apps, and of the
 look-alikes it aimed at only 稿 was fixed.
 
+**Not adopted: Korean sentence endings (2026-12-23).** Two thirds of the Korean full
+stops in training follow a space, which Korean never writes, and under 1 in 200
+Korean lines end in a tight one. A round of 3,000 steps added 150,000 Korean lines
+with the marks set tight, a third of them ending as a sentence. On rendered Korean
+lines that hold a full stop it read the stop in 665 of 672, up from 656. The shipped
+model misses 13 stops and commas on the Korean Wikipedia window, and the new one read
+4 of them. It lost one clickable label there.
+
+Korean words did not gain. Interface text won 9 and lost 8 over both scales, and
+open-font text won 11 and lost 15. Chinese interface text won 52 and lost 66. The
+Chinese Wikipedia window fell from 525 to 515 of 615 characters, and its title
+光學字元辨識 read as 光學字元辦識. The real windows together lost 10 characters and gained 33
+strays.
+
 **Not adopted: Arabic interface fonts (2026-11-26).** A fine-tune on Arabic
 interface sans left Arabic interface text flat and did not fix ح read as ج
 in Safari's Arabic font.
@@ -771,6 +856,9 @@ same pixels.
 
 - Arabic trails Vision by 4 to 8 points on the open set.
 - Short Persian labels still misread often, as دانلود does at some sizes.
+- Lao in Lao Sangam MN, the font macOS draws it in, loses its narrow letters,
+  mostly າ. Of 68 labels at 14 px, 8 read exactly there and 54 in Noto Serif Lao,
+  which training never saw. Training has Lao in four open families only.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
