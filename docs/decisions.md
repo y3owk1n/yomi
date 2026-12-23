@@ -403,6 +403,24 @@ spread over 8 levels, which text beside a line failed. It now leaves out
 every line's ink and needs four fifths of the rest within 8 levels.
 apple.com rose from 74.5 to 84.2%.
 
+**Text as bright as its background (2026-12-24).** The blue links over the grey globe
+on Wikipedia's front pages have the globe's luma, so the finder could not see them. A
+third pass, alongside the first two, finds lines in the frame's tint, which is how much
+bluer than red each pixel is. A line is kept when the tint around it is plain, it is at
+least 1.5 times as wide as tall, and lines about as tall found in luma cover less than
+half of it. It is read from its tint. Words that the luma read already covers half of
+are left out.
+
+The real captures gained 48 characters, and 1,071 of 1,079 clickable labels are hit, up
+from 1,067, with no more strays. The held-out websites won 2 words at each scale and
+lost none, and their strays rose by 57 / 56 on about 12,400. The rendered sets won 1
+word and lost 1. On one core it costs 4 to 6% more CPU. Green text on a grey of its own
+luma is still not seen, since its blue and red are near equal.
+
+Rejected: leaving out a tinted line that any luma line touches, since the scraps of a
+picture touch nearly every line on it. Nothing was gained. Keeping a word the luma read
+also has made doubled words such as cchhiillddhhoooodd.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4
@@ -681,7 +699,8 @@ applies to fractional frames only.
 from its ground in colour more than in brightness, such as blue on grey,
 is invisible in luma. Reading each frame a second time with each pixel at its
 brightest channel gained 0.1 to 0.4 points of recall for 35% more CPU, and the
-gain came from reading lines twice, not from colour.
+gain came from reading lines twice, not from colour. The finder now looks for such
+lines alone, as Finding lines says.
 
 ## Training
 

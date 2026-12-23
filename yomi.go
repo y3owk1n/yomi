@@ -124,7 +124,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		return nil, err
 	}
 	scale = max(1, scale)
-	boxes := linefind.Find(frame, scale, linefind.DefaultParams())
+	boxes, tinted := linefind.Find(frame, scale, linefind.DefaultParams())
 	order := make([]int, len(boxes))
 	for i := range order {
 		order[i] = i
@@ -160,6 +160,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	if mainFamily(page) == "cjk" {
 		lines = e.joinStacked(ctx, frame, boxes, lines, scale, page)
 	}
+	lines = append(lines, e.readTinted(ctx, frame, tinted, lines, scale, page, hinted)...)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -178,6 +179,49 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	settleYehKaf(out)
 	return out, nil
+}
+
+// readTinted reads the lines of tinted from their tint, and leaves out the words
+// that lines, read from luma, already cover half of.
+func (e *Engine) readTinted(ctx context.Context, frame *image.RGBA, tinted []linefind.Box, lines []Line, scale float64, page map[string]int, hinted bool) []Line {
+	order := make([]int, len(tinted))
+	for i := range order {
+		order[i] = i
+	}
+	out := make([]Line, len(tinted))
+	e.each(ctx, order, func(i int) {
+		b := tinted[i]
+		px := func(v int) int { return int(float64(v) * scale) }
+		r := image.Rect(px(b.Crop.Min.X), px(b.Crop.Min.Y), px(b.Crop.Max.X), px(b.Crop.Max.Y)).Add(frame.Rect.Min).Intersect(frame.Rect)
+		crop := linefind.Tint(frame, r)
+		whole := []linefind.Box{{Crop: b.Crop.Sub(b.Crop.Min), Ink: b.Ink.Sub(b.Crop.Min)}}
+		words := e.readPrepared(crop, nil, 0, e.prepare(crop, whole, 0, whole[0].Crop, scale), scale, page, hinted)
+		for j := range words {
+			words[j].Box = words[j].Box.Add(b.Crop.Min)
+			for k := range words[j].Chars {
+				words[j].Chars[k] = words[j].Chars[k].Add(b.Crop.Min)
+			}
+		}
+		fitInk(words, b.Ink)
+		out[i] = Line{Box: b.Crop, Words: slices.DeleteFunc(words, func(w Word) bool { return covered(w.Box, lines) })}
+	})
+	return out
+}
+
+// covered reports whether the words of lines cover half of box.
+func covered(box image.Rectangle, lines []Line) bool {
+	n := 0
+	for _, l := range lines {
+		if !l.Box.Overlaps(box) {
+			continue
+		}
+		for _, w := range l.Words {
+			if o := w.Box.Intersect(box); o.Dy()*2 >= min(w.Box.Dy(), box.Dy()) {
+				n += o.Dx()
+			}
+		}
+	}
+	return n*2 > box.Dx()
 }
 
 // fitInk gives words and their characters the top and bottom of ink, the

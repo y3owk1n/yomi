@@ -69,6 +69,12 @@ plain: four fifths of the ring around it, leaving out every line's ink,
 within 8 levels of the ring's commonest luma. A photograph's texture fails
 that test.
 
+**Tinted text.** A third pass looks at how much bluer than red each pixel is,
+at an edge of 45 levels, and finds coloured text as bright as its background,
+as a blue link on a grey picture is. A line stands where the tint around it is
+plain and the luma passes found less than half of it. It is read from its
+tint, and a word the luma read already covers half of is left out.
+
 **Fused rows.** In bold text set without spaces, as in Thai headlines, the
 flat tops of the glyphs can be taken for background, which turns the gaps
 between letters into ink and joins a whole row into one blob. A line with a

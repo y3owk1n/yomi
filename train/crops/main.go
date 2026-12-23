@@ -39,7 +39,8 @@ func main() {
 		img := image.NewRGBA(src.Bounds())
 		draw.Draw(img, img.Rect, src, image.Point{}, draw.Src)
 		var boxes [][8]int
-		for _, b := range linefind.Find(img, scale, linefind.DefaultParams()) {
+		lines, _ := linefind.Find(img, scale, linefind.DefaultParams())
+		for _, b := range lines {
 			c, k := b.Crop, b.Ink
 			boxes = append(boxes, [8]int{c.Min.X, c.Min.Y, c.Max.X, c.Max.Y, k.Min.X, k.Min.Y, k.Max.X, k.Max.Y})
 		}

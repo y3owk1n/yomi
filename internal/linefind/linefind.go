@@ -18,6 +18,7 @@ import (
 type Params struct {
 	Edge      int     // how far ink differs from the background beside it
 	LowEdge   int     // the same, for lines on a plain background found in a second pass
+	TintEdge  int     // how far coloured ink's tint differs from the background beside it
 	QuietRing int     // how far a plain background's luma may spread around its line
 	RunMax    int     // horizontal ink runs at least this long are rules, not glyphs
 	RunMaxV   int     // vertical ink runs at least this long are borders, not glyphs
@@ -31,6 +32,7 @@ func DefaultParams() Params {
 	return Params{
 		Edge:      40,
 		LowEdge:   15,
+		TintEdge:  45,
 		QuietRing: 8,
 		RunMax:    24,
 		RunMaxV:   16,
@@ -151,6 +153,47 @@ func lumaScaled(img *image.RGBA, scale float64) ([]uint8, int, int) {
 		}
 	})
 	return out, w, h
+}
+
+// tint is how much bluer than red p is, from 0 to 255, with a grey at 128.
+func tint(p []uint8) uint8 { return uint8((255 + int(p[2]) - int(p[0]) + 1) / 2) }
+
+// tint1x returns the frame's tint at one pixel per logical pixel, each the
+// mean of one frame pixel from every frame row it covers.
+func tint1x(img *image.RGBA, scale float64, w, h int) []uint8 {
+	out := make([]uint8, w*h)
+	bands(h, func(y0, y1 int) {
+		sum := make([]int, w)
+		for y := y0; y < y1; y++ {
+			clear(sum)
+			r0 := int(float64(y) * scale)
+			r1 := max(r0+1, int(float64(y+1)*scale))
+			for r := r0; r < r1; r++ {
+				row := img.Pix[r*img.Stride:]
+				for x := range sum {
+					sum[x] += int(tint(row[int(float64(x)*scale+float64(r-r0))*4:]))
+				}
+			}
+			for x, v := range sum {
+				out[y*w+x] = uint8(v / (r1 - r0))
+			}
+		}
+	})
+	return out
+}
+
+// Tint returns the region r of img, in frame pixels, with each pixel's tint
+// as its grey.
+func Tint(img *image.RGBA, r image.Rectangle) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	for y := range r.Dy() {
+		src, dst := img.Pix[img.PixOffset(r.Min.X, r.Min.Y+y):], out.Pix[y*out.Stride:]
+		for x := range r.Dx() {
+			v := tint(src[x*4:])
+			dst[x*4], dst[x*4+1], dst[x*4+2], dst[x*4+3] = v, v, v, 255
+		}
+	}
+	return out
 }
 
 func absInt(a int) int {
@@ -923,9 +966,48 @@ type Box struct {
 	Crop, Ink, Han image.Rectangle
 }
 
-// Find returns the lines in img.
-func Find(img *image.RGBA, scale float64, p Params) []Box {
+// Find returns the lines in img, and the coloured lines that differ from their
+// background in tint and not in luma, as a blue link on a grey picture does.
+func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
 	l, w, h := luma1x(img, scale)
+	var wg sync.WaitGroup
+	wg.Go(func() { tinted = findTinted(tint1x(img, scale, w, h), w, h, p) })
+	lines = findLuma(l, w, h, p)
+	wg.Wait()
+	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) })
+}
+
+// tintAspect is the least width of a tinted line in heights. A narrower one is
+// nearly always an icon.
+const tintAspect = 1.5
+
+// findTinted returns the lines of t, a frame's tint, on a plain background.
+func findTinted(t []uint8, w, h int, p Params) []Box {
+	p.Edge = p.TintEdge
+	out, _ := find(t, w, h, p, false, false)
+	var inks []image.Rectangle
+	for _, b := range out {
+		inks = append(inks, b.Ink)
+	}
+	return slices.DeleteFunc(out, func(b Box) bool {
+		return float64(b.Ink.Dx()) < tintAspect*float64(b.Ink.Dy()) || !quiet(t, w, h, b.Ink, inks, p.QuietRing)
+	})
+}
+
+// found reports whether lines about as tall as ink cover half of it. The
+// scraps a picture leaves around a tinted line are shorter or taller.
+func found(ink image.Rectangle, lines []Box) bool {
+	n := 0
+	for _, b := range lines {
+		if o := b.Ink.Intersect(ink); o.Dy()*2 >= ink.Dy() && b.Ink.Dy() <= ink.Dy()*2 {
+			n += o.Dx()
+		}
+	}
+	return n*2 >= ink.Dx()
+}
+
+// findLuma returns the lines of l, a frame's luma.
+func findLuma(l []uint8, w, h int, p Params) []Box {
 	if p.LowEdge >= p.Edge {
 		out, _ := find(l, w, h, p, false, true)
 		return out
