@@ -153,6 +153,36 @@ func TestEngine_Read_WordBoxesCoverTheirText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_BoxesPunctuationAfterAWideCharacter checks that the box of
+// each comma and full stop in a Korean line covers the middle of the mark. The
+// boxes once ended inside the syllable before it.
+func TestEngine_Read_BoxesPunctuationAfterAWideCharacter(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/commas-korean@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marks := []int{54, 88, 135, 169, 229} // where the browser drew them
+	for _, l := range lines {
+		for _, w := range l.Words {
+			for i, r := range []rune(w.Text) {
+				if r != ',' && r != '.' {
+					continue
+				}
+				if len(marks) == 0 {
+					t.Fatalf("read a mark too many in %q", w.Text)
+				}
+				if c := w.Chars[i]; marks[0] < c.Min.X || marks[0] >= c.Max.X {
+					t.Errorf("box of %q in %q spans %d to %d, want it to cover %d", r, w.Text, c.Min.X, c.Max.X, marks[0])
+				}
+				marks = marks[1:]
+			}
+		}
+	}
+	if len(marks) > 0 {
+		t.Errorf("did not read the marks at %v", marks)
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

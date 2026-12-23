@@ -163,8 +163,11 @@ chosen at run time, and in plain Go otherwise.
 ## Words
 
 Decoding is greedy CTC. A word ends at a space or at a gap wider than 0.75
-of the line's height. Each character's box reaches halfway to the
-characters drawn on either side, so the boxes tile the word. A word's
+of the line's height. Each character's box reaches halfway to the characters
+drawn on either side, so the boxes tile the word. The network can read a
+comma while it is still over the character before it, so a word does not end
+where its last character was read. It ends at the widest blank before the
+next word, or on a line's last word at the end of the ink. A word's
 confidence is its least sure character's probability, and a lone character
 under 0.5 is dropped, since that is nearly always an icon read as a letter.
 

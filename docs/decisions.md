@@ -82,6 +82,28 @@ line reads 2.2 to 3.2 times as fast as in plain Go. amd64 has half arm64's vecto
 registers, so its pointwise tile is four by two instead of four by four,
 which reads 1.22 times as fast there and would slow arm64.
 
+**A word's box ends at its ink (2026-12-23).** A word's box ended at the step its
+last character was read at. The network often reads a comma or full stop while it is
+still over a wide character before it, so the comma's box sat on that character. A
+word now ends at the widest run of blank columns before the next word's first step,
+and that word starts at the end of the run. A line's first and last words reach the
+ends of their ink. No box moves more than 12 columns of the 32 row crop from its
+step, or a label in a button would reach the button's border.
+
+It was measured on text in 14 languages against the browser's own character
+positions. At 1x / 2x the middle of 207 / 207 of 1,783 / 1,787 commas and full stops
+was outside the character, and now of 41 / 45. For letters it went from 191 / 180 to
+144 / 123 of about 14,000. The real captures gained 32 characters. The held-out
+websites won 22 words and lost 3 at each scale, with 52 / 43 more strays on about
+12,300. The other sets won 12 words and lost 18 over both scales, and the development
+websites won 26 and lost 5. No text reads differently, and CPU time did not change.
+
+Rejected: ending a word at the first gap wider than two columns. Indic lines shrink
+more, so a space can be that narrow, and open Indic text lost 498 / 419 words.
+Moving the edge between two characters to a blank column near halfway put letters
+about a quarter closer to their true middle at 2x, but lost about three times as many
+words on the rendered sets.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons

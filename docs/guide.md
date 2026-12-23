@@ -139,8 +139,8 @@ right as they sit on screen.
 - `Word.Box` spans the word from its first character to its last, and from
   the top to the bottom of its line's ink, as an app's own text bounds do.
 - `Word.Chars` holds one box per character of `Text`, in `Text`'s order.
-  Each reaches halfway to its neighbours, so together they tile `Box`. A
-  cursor between two characters goes at their shared edge.
+  Each reaches halfway to its neighbours, and the first and last reach the
+  ends of their ink, so together they tile `Box`. A cursor between two characters goes at their shared edge.
 - `Word.Confidence` is 0 to 1, the lowest probability the recognizer gave
   any of the word's characters. A lone character under 0.5 is dropped before
   you see it, since that is nearly always an icon read as a letter.

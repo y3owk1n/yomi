@@ -63,8 +63,8 @@ func isAlnum(r rune) bool {
 // from top to bottom, as an app's own text bounds do. Text is in logical order, so an
 // Arabic or Hebrew word reads as written, not as drawn. Chars holds one box
 // per character of Text, in Text's order. Each spans from halfway to the
-// character drawn before it to halfway to the one drawn after, so the boxes
-// tile Box. Confidence is 0 to 1, the lowest probability the recognizer gave
+// character drawn before it to halfway to the one drawn after, and the first
+// and last reach the ends of their ink, so the boxes tile Box. Confidence is 0 to 1, the lowest probability the recognizer gave
 // any of the word's characters.
 type Word struct {
 	Text       string
@@ -453,7 +453,7 @@ func (e *Engine) readNoUrdu(frame *image.RGBA, boxes []linefind.Box, i int, p pr
 // words returns the words of steps, net's read of p, with their lookalikes
 // settled.
 func (e *Engine) words(frame *image.RGBA, p prepared, scale float64, net *nn.Model, steps []nn.Step) []Word {
-	words := decode(steps, []rune(net.Alphabet), net.Stride, p.r.Sub(frame.Rect.Min), p.w, scale)
+	words := decode(steps, []rune(net.Alphabet), net.Stride, p.x, p.r.Sub(frame.Rect.Min), p.w, scale)
 	if net != e.model.net {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
 	}
@@ -779,18 +779,19 @@ func widePitch(steps []nn.Step, alpha []rune) float64 {
 }
 
 // decode is greedy CTC: the best class per step, repeats and blanks dropped,
-// spaces splitting words. A word's box spans its first to last character's
-// step, and each character's box meets its neighbours' halfway between steps.
-// It drops a lone character read below loneFloor, since that is nearly always
-// an icon, such as a checkbox read as O or a search glass read as Q, and
+// spaces splitting words. A word's box spans the ink of its first to last
+// character, and each character's box meets its neighbours' halfway between
+// steps. It drops a lone character read below loneFloor, since that is nearly
+// always an icon, such as a checkbox read as O or a search glass read as Q, and
 // breaks a word at a gap wider than gapBreak, or pitchBreak between wide
 // characters.
-func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int, scale float64) []Word {
+func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Rectangle, w int, scale float64) []Word {
 	sx := float64(r.Dx()) / float64(w)
-	// x is the frame column where step t starts, in logical pixels.
-	x := func(t float64) int {
-		return int(math.Round((float64(r.Min.X) + t*float64(stride)*sx) / scale))
+	// x is the frame column of column c of ink, in logical pixels.
+	x := func(c float64) int {
+		return int(math.Round((float64(r.Min.X) + c*sx) / scale))
 	}
+	blank := blankColumns(ink, w)
 	y0, y1 := int(float64(r.Min.Y)/scale), int(float64(r.Max.Y)/scale)
 	var (
 		words []Word
@@ -798,6 +799,8 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		at    []int // the step each character of cur was read at
 		conf  float32
 		prev  int
+		space bool // a space follows cur
+		start int  // the column cur starts at
 	)
 	h := float64(r.Dy()) / (float64(stride) * sx) // the line's height in steps
 	wideGap := shortBreak * h
@@ -814,17 +817,29 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		}
 		return wideGap
 	}
-	flush := func() {
-		if len(cur) == 0 || len(cur) == 1 && conf < loneFloor {
+	// flush ends the word cur. The next character is read at step next.
+	flush := func(next int) {
+		if len(cur) == 0 {
+			return
+		}
+		from, end, begin := start, (at[len(at)-1]+1)*stride, next*stride
+		if next < len(steps) {
+			to, on := widestBlank(blank, end, begin)
+			end, begin = min(to, end+glyphReach), max(on, begin-glyphReach)
+		} else {
+			end = inkEnd(blank, end)
+		}
+		start = begin
+		if len(cur) == 1 && conf < loneFloor {
 			cur, at = nil, nil
 			return
 		}
 		chars := make([]image.Rectangle, len(cur))
-		left := x(float64(at[0]))
+		left := x(float64(from))
 		for i := range cur {
-			right := x(float64(at[i] + 1))
+			right := x(float64(end))
 			if i+1 < len(cur) {
-				right = x(float64(at[i]+at[i+1]+1) / 2)
+				right = x(float64((at[i]+at[i+1]+1)*stride) / 2)
 			}
 			chars[i] = image.Rect(left, y0, max(right, left+1), y1)
 			left = chars[i].Max.X
@@ -842,10 +857,14 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		if best != prev && best != 0 {
 			ch := alpha[best-1]
 			if ch == ' ' {
-				flush()
+				space = true
 			} else {
-				if len(cur) > 0 && float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch) {
-					flush()
+				if len(cur) > 0 && (space || float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch)) {
+					flush(j)
+				}
+				space = false
+				if len(words) == 0 && len(cur) == 0 && start == 0 {
+					start = inkStart(blank, j*stride)
 				}
 				if len(cur) == 0 {
 					conf = st.Prob
@@ -857,6 +876,83 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		}
 		prev = best
 	}
-	flush()
+	flush(len(steps))
 	return words
+}
+
+const (
+	// blankInk is the most ink of a blank column, as a share of a full
+	// column's.
+	blankInk = 0.02
+	// glyphGap is the widest blank between a line's last character and the
+	// comma after it, in columns.
+	glyphGap = 2
+	// glyphReach is how far the ink of a word's first or last character goes on
+	// from its step, in columns. Ink that goes on further is the fill or border
+	// of a button.
+	glyphReach = 12
+)
+
+// blankColumns reports which of the w columns of ink are blank.
+func blankColumns(ink []float32, w int) []bool {
+	sums := make([]float32, w)
+	for i, v := range ink {
+		sums[i%w] += v
+	}
+	blank := make([]bool, w)
+	for x, v := range sums {
+		blank[x] = v <= blankInk*float32(len(ink)/w)
+	}
+	return blank
+}
+
+// widestBlank returns the widest blank run between columns a and b, the gap
+// between two words, or a and b when there is none. The recognizer can read a
+// word's last character over its first strokes, and a comma over the character
+// before it, so the word ends at the gap and not at the last step.
+func widestBlank(blank []bool, a, b int) (int, int) {
+	from, to := a, a
+	for c := a; c < min(b, len(blank)); c++ {
+		start := c
+		for c < min(b, len(blank)) && blank[c] {
+			c++
+		}
+		if c-start > to-from {
+			from, to = start, c
+		}
+	}
+	if from == to {
+		return a, b
+	}
+	return from, to
+}
+
+// inkEnd returns where the ink that goes on from column x ends, or x when it
+// goes on past glyphReach.
+func inkEnd(blank []bool, x int) int {
+	end := x
+	for c := x; c < len(blank) && c-end <= glyphGap; c++ {
+		if !blank[c] {
+			end = c + 1
+		}
+	}
+	if end-x > glyphReach {
+		return x
+	}
+	return end
+}
+
+// inkStart returns where the ink that leads up to column x starts, or x when
+// it starts past glyphReach.
+func inkStart(blank []bool, x int) int {
+	start := x
+	for c := x - 1; c >= 0 && start-c-1 <= glyphGap; c-- {
+		if !blank[c] {
+			start = c
+		}
+	}
+	if x-start > glyphReach {
+		return x
+	}
+	return start
 }
