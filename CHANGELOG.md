@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.1](https://github.com/y3owk1n/yomi/compare/v0.1.0...v0.1.1) (2026-12-23)
+
+
+### Features
+
+* read dictionary pronunciations with an optional phonetic model ([#8](https://github.com/y3owk1n/yomi/issues/8)) ([9301607](https://github.com/y3owk1n/yomi/commit/9301607ba59670652d5dff3516c0bbbc48da9b65))
+
+
+### Bug Fixes
+
+* box characters where they are drawn and read the stop that ends a line ([#13](https://github.com/y3owk1n/yomi/issues/13)) ([1dda593](https://github.com/y3owk1n/yomi/commit/1dda593c57199c7f1797df0555c81c004dcb1bbe))
+* read accented Latin on a CJK page with the Western model ([#6](https://github.com/y3owk1n/yomi/issues/6)) ([6fc8c7f](https://github.com/y3owk1n/yomi/commit/6fc8c7ffb6b09e0fb4b0c5fa6c62cd3f4780b63d))
+* read Chinese, Japanese and Korean labels, dates and quotes correctly ([#9](https://github.com/y3owk1n/yomi/issues/9)) ([30061e9](https://github.com/y3owk1n/yomi/commit/30061e9d0d210e6100b90872220036d280885bc3))
+* read coloured links on pictures and footnote marks ([#14](https://github.com/y3owk1n/yomi/issues/14)) ([3af27c8](https://github.com/y3owk1n/yomi/commit/3af27c82b246699d4a4e966e46bff510284a23cb))
+* read large CJK headings and short Arabic, Persian and Hebrew labels correctly ([#10](https://github.com/y3owk1n/yomi/issues/10)) ([5e25bab](https://github.com/y3owk1n/yomi/commit/5e25bab9de63431f2487152fceac2dfdf857fc76))
+* read short Arabic and Persian labels correctly and without Urdu letters ([#11](https://github.com/y3owk1n/yomi/issues/11)) ([d7142c3](https://github.com/y3owk1n/yomi/commit/d7142c3bd80922b7dcd4caccc12ebb2989c9c3d4))
+* read small menus in their own script and Arabic, Persian and Urdu more accurately ([#12](https://github.com/y3owk1n/yomi/issues/12)) ([90d6c05](https://github.com/y3owk1n/yomi/commit/90d6c05e1d2b2f4b2e32f03bfb056f0322d374dd))
+
 ## 0.1.0 (2026-12-18)
 
 
