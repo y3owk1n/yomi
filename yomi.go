@@ -357,6 +357,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	if net.Family == phoneticFamily {
 		alike = phoneticLookalikeOf
 	}
+	settleDigits(words)
 	settleScripts(words, alike)
 	for i := range words {
 		logicalOrder(&words[i])

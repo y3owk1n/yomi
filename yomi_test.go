@@ -412,6 +412,28 @@ func TestEngine_Read_ReadsAccentedLatinOnAChinesePage(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsTheDigitsOfTimesAndDates reads times and dates at six
+// sizes. A zero there once read as the letter o, as in o0:30 and 1O월. The o
+// of GPT-4o stays a letter.
+func TestEngine_Read_ReadsTheDigitsOfTimesAndDates(t *testing.T) {
+	expectEach(t, "testdata/fixtures/digit-lookalikes@2x.png", 6, []string{"09:30 開始", "00:30", "10월 31일", "GPT-4o"})
+}
+
+// expectEach reads the 2x frame at path and expects each phrase n times.
+func expectEach(t *testing.T, path string, n int, want []string) {
+	t.Helper()
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, path), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, w := range want {
+		if c := strings.Count(got, w); c != n {
+			t.Errorf("read %q %d times, want %d; read:\n%s", w, c, n, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsPronunciationsWithThePhoneticModel reads dictionary
 // entries with Chinese glosses. Without the phonetic model, ˈskedʒuːl reads as
 // !skedgunl. A clock time and a ratio keep their colons.

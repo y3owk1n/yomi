@@ -231,6 +231,19 @@ mail apps draw as text.
 read every set the same and doubled the stray words. The dimmed banner it
 aimed at read right once routing stopped sending it to other recognizers.
 
+## Settling look-alikes from their neighbours
+
+Characters that draw the same cannot be told apart from their pixels, so the
+characters beside them decide. Each rule was also run over 1.7 million correct
+interface strings in 51 languages. A rule that changed good text was narrowed
+or dropped.
+
+**Letters in a number are digits (2026-12-23).** Times and dates read as
+0з:з0, O9:30, 1O월 and 201l년. The letters o, O, з, l and I inside a number are
+now the digits they draw like. The o of GPT-4o and the l of 2l stay, since a
+number may end in those. On the development sites 7 words were fixed and none
+broken.
+
 ## Finding lines
 
 **Ink against flat runs, not a global threshold (2026-11-21).** Screen
