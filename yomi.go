@@ -88,6 +88,8 @@ type Engine struct {
 	router   *Model
 	workers  int
 	pool     sync.Pool
+	// noUrdu is the right-to-left recognizer without urduLetters, if any.
+	noUrdu *nn.Model
 }
 
 // Option configures an Engine.
@@ -105,6 +107,9 @@ func New(m *Model, opts ...Option) *Engine {
 	e.pool.New = func() any { return &nn.Scratch{} }
 	for _, o := range opts {
 		o(e)
+	}
+	if m, ok := e.byFamily["rtl"]; ok {
+		e.noUrdu = m.net.Without(urduLetters)
 	}
 	return e
 }
@@ -143,6 +148,14 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
+	if e.noUrdu != nil && arabicOrPersian(lines) {
+		e.each(ctx, order, func(i int) {
+			if slices.ContainsFunc(lines[i].Words, hasUrdu) {
+				lines[i].Words = e.readNoUrdu(frame, boxes, i, preps[i], scale)
+				fitInk(lines[i].Words, boxes[i].Ink)
+			}
+		})
+	}
 	if mainFamily(page) == "cjk" {
 		lines = e.joinStacked(ctx, frame, boxes, lines, scale, page)
 	}
@@ -288,33 +301,63 @@ const (
 	// only under tallWideDoubt.
 	tallWide      = 192
 	tallWideDoubt = 0.9
-	// tallCrop is the height of the second crop over that of the first.
+	// tallCrop is the height of the taller crop over that of the first.
 	tallCrop = 1.3
+	// rowMinH is the least ink height of a label that counts for its row.
+	rowMinH = 6
+	// rowGain is the least height of a row over that of a label it sizes a crop for.
+	rowGain = 1.2
 )
 
-// tallRead reads right-to-left line i again from a taller crop when net is
-// unsure of steps, and returns the surer read with the line it came from. The
+// tallRead reads right-to-left line i again from taller crops while net is
+// unsure of steps, and returns the surest read with the line it came from. The
 // finder sizes a crop by the height of the glyphs. The joined letters of a
 // short Arabic word are low for their font's line, so the crop is tighter than
-// the ones net trained on. net makes both reads, so their sureness compares.
+// the ones net trained on. net makes every read, so their sureness compares.
 func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, net *nn.Model, steps []nn.Step, s *nn.Scratch) (prepared, []nn.Step) {
+	doubt := tallDoubt
+	if p.w > tallWide {
+		doubt = tallWideDoubt
+	}
 	sure := sureness(steps)
-	if sure >= tallDoubt || p.w > tallWide && sure >= tallWideDoubt {
-		return p, steps
-	}
-	crop := boxes[i].Crop
-	more := (tallCrop - 1) * float64(crop.Dy())
-	// Split as the crop is, about 0.7 of it above the baseline.
-	crop.Min.Y -= int(0.7*more + 0.5)
-	crop.Max.Y += int(0.3*more + 0.5)
-	q := e.prepare(frame, boxes, i, crop, scale)
-	if q.x == nil {
-		return p, steps
-	}
-	if st := net.Steps(q.x, q.w, s); sureness(st) > sure {
-		return q, st
+	for _, crop := range tallCrops(boxes, i) {
+		if sure >= doubt {
+			break
+		}
+		q := e.prepare(frame, boxes, i, crop, scale)
+		if q.x == nil {
+			continue
+		}
+		if st := net.Steps(q.x, q.w, s); sureness(st) > sure {
+			p, steps, sure = q, st, sureness(st)
+		}
 	}
 	return p, steps
+}
+
+// tallCrops returns the taller crops of box i. The first is its own crop,
+// tallCrop times as tall. The second is padded around the ink of its row, as
+// the labels of a menu share a font and some have the tall letters the others
+// lack. It is left out when the row is under rowGain times as tall as the box.
+func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
+	crop := boxes[i].Crop
+	// Split as the crop is, about 0.7 of it above the baseline.
+	pad := func(y0, y1 int, more float64) image.Rectangle {
+		return image.Rect(crop.Min.X, y0-int(0.7*more+0.5), crop.Max.X, y1+int(0.3*more+0.5))
+	}
+	own := boxes[i].Ink
+	y0, y1 := own.Min.Y, own.Max.Y
+	for j, b := range boxes {
+		h, shared := b.Ink.Dy(), min(b.Ink.Max.Y, own.Max.Y)-max(b.Ink.Min.Y, own.Min.Y)
+		if j != i && h >= rowMinH && h <= 2*own.Dy() && own.Dy() <= 2*h && shared*3 >= 2*min(h, own.Dy()) {
+			y0, y1 = min(y0, b.Ink.Min.Y), max(y1, b.Ink.Max.Y)
+		}
+	}
+	crops := []image.Rectangle{pad(crop.Min.Y, crop.Max.Y, (tallCrop-1)*float64(crop.Dy()))}
+	if h := float64(y1 - y0); h >= rowGain*float64(own.Dy()) {
+		crops = append(crops, pad(y0, y1, h))
+	}
+	return crops
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.
@@ -392,6 +435,20 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {
 		steps = e.latinRuns(p, steps, m, s)
 	}
+	return e.words(frame, p, scale, net, steps)
+}
+
+// readNoUrdu reads right-to-left line i, prepared as p, without urduLetters.
+func (e *Engine) readNoUrdu(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64) []Word {
+	s := e.pool.Get().(*nn.Scratch)
+	defer e.pool.Put(s)
+	p, steps := e.tallRead(frame, boxes, i, p, scale, e.noUrdu, e.noUrdu.Steps(p.x, p.w, s), s)
+	return e.words(frame, p, scale, e.noUrdu, steps)
+}
+
+// words returns the words of steps, net's read of p, with their lookalikes
+// settled.
+func (e *Engine) words(frame *image.RGBA, p prepared, scale float64, net *nn.Model, steps []nn.Step) []Word {
 	words := decode(steps, []rune(net.Alphabet), net.Stride, p.r.Sub(frame.Rect.Min), p.w, scale)
 	if net != e.model.net {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })

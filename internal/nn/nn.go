@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"math"
 	"slices"
+	"strings"
 )
 
 // layer is one step of the network as export.py writes it: a convolution
@@ -46,6 +47,21 @@ type Model struct {
 	// precision, or float32 when empty.
 	DType  string `json:"dtype"`
 	Layers []layer
+	// skip holds the classes Steps never picks.
+	skip []int
+}
+
+// Without returns m reading every character but those of letters. The weights
+// are shared. m must not have a gated head.
+func (m *Model) Without(letters string) *Model {
+	n := *m
+	n.skip = nil
+	for i, r := range []rune(m.Alphabet) {
+		if strings.ContainsRune(letters, r) {
+			n.skip = append(n.skip, i+1)
+		}
+	}
+	return &n
 }
 
 // Load reads model.json and weights.bin from fsys.
@@ -177,6 +193,11 @@ func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
 		// in order, where a step's logits lie T apart.
 		x := m.run(in, w, s, len(m.Layers))
 		t, c := x.w, x.c
+		for _, k := range m.skip {
+			for j := range t {
+				x.data[k*t+j] = float32(math.Inf(-1))
+			}
+		}
 		steps := make([]Step, t)
 		top := slices.Clone(x.data[:t])
 		for k := 1; k < c; k++ {

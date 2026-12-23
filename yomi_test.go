@@ -444,10 +444,18 @@ func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
 
 // TestEngine_Read_ReadsShortArabicLabels reads an Arabic menu and a Persian one
 // in light, dark and bold. مشاهدة and بشنوید once read as other letters in all
-// three, from a crop too tight for a short word.
+// three, from a crop too tight for a short word. سياسة needs a crop sized by the
+// taller labels beside it.
 func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
-	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "رياضة", "الأخبار"})
+	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "سياسة", "رياضة", "الأخبار"})
 	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
+}
+
+// TestEngine_Read_KeepsUrduLettersToUrduPages reads an Arabic page, where بحث
+// once read as بحٹ, and an Urdu one, which has ٹ and ڈ of its own.
+func TestEngine_Read_KeepsUrduLettersToUrduPages(t *testing.T) {
+	expectEach(t, "testdata/fixtures/arabic-labels@2x.png", 3, []string{"بحث", "مشاهدة", "الأخبار"})
+	expectEach(t, "testdata/fixtures/urdu-labels@2x.png", 3, []string{"ڈاؤن", "محفوظ", "رابطہ"})
 }
 
 // TestEngine_Read_KeepsLargeCJKHeadingsWhole reads headings at 28, 32 and 36 px.

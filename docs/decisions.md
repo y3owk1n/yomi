@@ -448,6 +448,58 @@ where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
 
+**A third crop sized by the row (2026-12-23).** The labels of a menu share a
+font, and some have the tall letters the others lack. When a right-to-left line
+still reads with a sureness under the limit from the crop 1.3 times as tall, yomi
+reads it once more. This crop is padded around the ink of every label on the row,
+with 0.7 of that ink's height above and 0.3 below. The row must be at least 1.2
+times as tall as the label. yomi keeps the surest of the reads.
+
+In the Geeza Pro menus of the entry above, 95 of 135 Arabic labels read exactly,
+up from 89, and 46 of 105 Persian ones, up from 33. In menus of other words 101 of
+135 Arabic labels did, up from 96, and 61 of 105 Persian ones, up from 53. The
+held-out words won 6 at each scale and lost 1 / 0. Interface and open-font text
+won and lost two words or fewer at each scale. The real captures gained 2
+characters and no window lost any. The dev websites kept every word. Right-to-left
+windows take about 3% more CPU.
+
+Rejected: a row of any height, with 12 more Persian labels, where three labels on
+an Arabic Wikipedia page read worse. Their rows were at most 1.12 times as tall as
+the labels. A padding of 0.6 above, where بشنوید in the Persian menu read as other
+letters with a higher sureness. The row's crop before the taller one, where
+rendered text lost 18 words instead of 9, both without the 1.2 rule. A crop 1.5 or
+1.7 times as tall in place of 1.3, which read more menu labels. Over both scales
+of open-font text the 1.5 crop won 20 words and lost 36, and the 1.7 crop won 21
+and lost 54.
+
+**Urdu letters only on Urdu pages (2026-12-23).** EasyOCR ignores the characters
+outside the languages it is given, and Tesseract's Arabic and Persian models do
+not have the letters of Urdu. The right-to-left recognizer reads all three
+languages with one alphabet, so بحث on an Arabic page could read as بحٹ. When a
+page has at least 30 words in Arabic script and fewer than one in twelve has a
+letter of ٹڈڑںھہۂۃےۓ, the lines with such a letter are read again without them.
+
+Rendered text won 15 words over the interface, open and held-out sets at both
+scales and lost none. Their 6 Urdu pages did not change at either scale. The real
+captures gained 3 characters, on the Arabic Wikipedia and BBC Persian windows, and
+CPU time did not change. The menus above have about 30 words each, and 309 of
+their 480 labels read exactly, up from 303.
+
+The limits were set on menus and on pages of random Urdu words. On those of 30
+words or more, at least 12% of the words on an Urdu page read with such a letter,
+and at most 7% on an Arabic or Persian one. On the real captures it was 2%. The
+rule was then run on 180 new Urdu pages of 30 to 60 words. None of the 90 in Geeza
+Pro changed. 3 of the 90 in Noto Nastaliq did. The 180 pages have 8,148 words, and
+3 that had read right were lost.
+
+An Urdu word on an Arabic page loses its Urdu letters. ReadLine reads one line
+without its page, so it blocks no letters.
+
+Rejected: only ں, ے and ہ as evidence, on pages from 20 words, where 5 of 100 Urdu
+pages changed. From 40 words 2 still did. Leaving the blocked letters in the
+softmax, so that more lines are read from a taller crop, with 2 more characters on
+the real captures and one rendered word lost.
+
 **Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
 the strokes of a Han, kana or Hangul glyph are far enough apart that the finder
 takes the upper and lower parts of one row for two lines. Both read as noise.
