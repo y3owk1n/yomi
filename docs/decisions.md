@@ -114,6 +114,28 @@ Moving the edge between two characters to a blank column near halfway put letter
 about a quarter closer to their true middle at 2x, but lost about three times as many
 words on the rendered sets.
 
+**Footnote marks are read on their own (2026-12-24).** A raised [3] stands small and
+high in its line's crop. yomi read 2 of the 45 characters of such marks on the real
+captures, and often misread the full stop before one. The finder now looks for a run
+of glyphs that starts and ends at a bracket's height, with its bottom 2 px or more
+above the text beside it. yomi blanks the mark's brackets and reads it from a crop
+of its own, with the Western recognizer limited to digits. When every digit reads at
+0.9 or more, the mark becomes a word and is blanked in the line's crop.
+
+That reads 42 of the 45 characters, and the real captures gained 47. The rule was
+made on those windows, so it was also run on new renders of 1,792 marks in eight
+languages, four fonts and four sizes. It reads 54% of them, up from 3%, and 12 reads
+were wrong or extra. Where a bracket touches a digit or the next mark, the run is
+read with every letter allowed, and stands only when the read is exactly marks, as
+[12][88]. Many of those are still missed. CPU time rises by about 1% on a page with
+seven marks.
+
+Rejected: reading touching marks with digits and brackets alone. The recognizer then
+read runs of plain letters as digits, and the real captures lost 269 characters.
+Trying every run beside a descender for touching marks cost 30% more CPU on Korean
+Wikipedia, so such a run must also end above the baseline and start above the top of
+the text beside it.
+
 **A line's last full stop is read again (2026-12-23).** yomi dropped the full stop
 that ends a Korean sentence. The mark was inside the crop, but it was the last thing
 in it. With a word after it, 331 of 336 stops read, and at the end of a line 275. A
@@ -130,9 +152,9 @@ lost more words than they won. With only Western and CJK it won 271 words and lo
 135 on the rendered sets, but the held-out websites won 55 and lost 56, and a real
 Chinese Wikipedia window lost 11 characters, among them the whole title 光學字元辨識.
 
-The stops and commas still missed on Korean pages are in the middle of a line or
-before a footnote such as [3]. Training text sets two thirds of its Korean full stops
-after a space, which Korean never does, and has no footnotes.
+The stops and commas still missed on Korean pages are in the middle of a line.
+Training text sets two thirds of its Korean full stops after a space, which Korean
+never does.
 
 ## Routing
 
@@ -402,6 +424,25 @@ websites 1.5 points. The plain-ground test first required the whole ring to
 spread over 8 levels, which text beside a line failed. It now leaves out
 every line's ink and needs four fifths of the rest within 8 levels.
 apple.com rose from 74.5 to 84.2%.
+
+**Text as bright as its background (2026-12-24).** The blue links over the grey globe
+on Wikipedia's front pages have the globe's luma, so the finder did not find them. A
+third pass, alongside the first two, finds lines in the frame's tint, which is how much
+bluer than red each pixel is. The pass keeps a line that is at least 1.5 times as wide
+as tall and has plain tint around it. It drops a line when luma lines of about its
+height cover half of it. yomi reads the line from its tint, and leaves out each word
+that the luma read covers half of.
+
+The real captures gained 48 characters, and 1,071 of 1,079 clickable labels are hit, up
+from 1,067, with no more strays. The held-out websites won 2 words at each scale and
+lost none, and their strays rose by 57 / 56 on about 12,400. The rendered sets won 1
+word and lost 1. On one core it costs 4 to 6% more CPU. Green text on a grey of its own
+luma is still not seen, since its blue and red are near equal.
+
+Rejected: leaving out a tinted line that any luma line touches. The luma passes find
+pieces of a picture as lines, and those touch the text over it, so no label was gained.
+Also rejected: keeping a word that the luma read has too. It made doubled words such as
+cchhiillddhhoooodd.
 
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
@@ -681,7 +722,8 @@ applies to fractional frames only.
 from its ground in colour more than in brightness, such as blue on grey,
 is invisible in luma. Reading each frame a second time with each pixel at its
 brightest channel gained 0.1 to 0.4 points of recall for 35% more CPU, and the
-gain came from reading lines twice, not from colour.
+gain came from reading lines twice, not from colour. The finder now looks for such
+lines alone, as Finding lines says.
 
 ## Training
 

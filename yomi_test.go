@@ -223,6 +223,42 @@ func TestEngine_Read_ReadsAStopAtTheEndOfALine(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsTextAsBrightAsItsBackground checks that blue links on a
+// grey of the same brightness are read, where they are drawn.
+func TestEngine_Read_ReadsTextAsBrightAsItsBackground(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/tinted@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]int{"Community": 26, "portal": 26, "Recent": 54, "changes": 54, "Main": 82, "page": 82} // the middle of each row
+	for _, l := range lines {
+		for _, w := range l.Words {
+			if y, ok := rows[w.Text]; ok && (w.Box.Min.Y > y || w.Box.Max.Y < y) {
+				t.Errorf("%q spans rows %d to %d, want it to cover %d", w.Text, w.Box.Min.Y, w.Box.Max.Y, y)
+			}
+			delete(rows, w.Text)
+		}
+	}
+	if len(rows) > 0 {
+		t.Errorf("did not read %v; read:\n%s", rows, text(lines))
+	}
+}
+
+// TestEngine_Read_ReadsFootnoteMarks checks that raised marks such as [3] read
+// as words of their own where they stand, and leave the text beside them whole.
+func TestEngine_Read_ReadsFootnoteMarks(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/footnotes@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"letters. [1]", "1914, [27] then", "읽었다. [3]"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q not read; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

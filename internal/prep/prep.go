@@ -21,18 +21,19 @@ const (
 // the crop is at least twice Height, then bilinear (half-pixel centres, edge
 // clamp) to Height rows.
 func Prepare(img *image.RGBA, r image.Rectangle, height int) ([]float32, int) {
-	return PrepareBlanked(img, r, height, image.Rectangle{}, nil, false)
+	return PrepareBlanked(img, r, height, image.Rectangle{}, nil, nil, false)
 }
 
 // PrepareBlanked is Prepare with the pixels in blank, other lines' marks
 // that reach into r, set to the background before the ink map is made,
-// except those in keep, the line's own marks. The polarity and contrast
-// still come from the whole crop. resampled says the frame was scaled from
-// another resolution, as a fractional display scale is, which train/prep.py
-// never sees. A tight line spacing puts the bottom of the line above
-// and the top of the one below inside a line's crop, and the recognizer,
-// trained on crops no other word reached into, misreads the line for them.
-func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.Rectangle, blank []image.Rectangle, resampled bool) ([]float32, int) {
+// except those in keep, the line's own marks. Every pixel in cut is set to it
+// too. The polarity and contrast still come from the whole crop. resampled
+// says the frame was scaled from another resolution, as a fractional display
+// scale is, which train/prep.py never sees. A tight line spacing puts the
+// bottom of the line above and the top of the one below inside a line's crop,
+// and the recognizer, trained on crops no other word reached into, misreads
+// the line for them.
+func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.Rectangle, blank, cut []image.Rectangle, resampled bool) ([]float32, int) {
 	r = r.Intersect(img.Rect)
 	h, w := r.Dy(), r.Dx()
 	if h < 2 || w < 2 {
@@ -83,7 +84,7 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	if bg-lo >= hi-bg {
 		far, sign = lo, 1
 	}
-	for _, b := range blank {
+	erase := func(b, keep image.Rectangle) {
 		b = b.Intersect(r)
 		for y := b.Min.Y; y < b.Max.Y; y++ {
 			for x := b.Min.X; x < b.Max.X; x++ {
@@ -94,6 +95,12 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 				g[i] = uint8(bg)
 			}
 		}
+	}
+	for _, b := range blank {
+		erase(b, keep)
+	}
+	for _, b := range cut {
+		erase(b, image.Rectangle{})
 	}
 	// The background under each pixel is the crop opened, for ink lighter
 	// than the background, or closed, for darker, by a rectangle half the

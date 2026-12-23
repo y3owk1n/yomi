@@ -18,6 +18,7 @@ import (
 type Params struct {
 	Edge      int     // how far ink differs from the background beside it
 	LowEdge   int     // the same, for lines on a plain background found in a second pass
+	TintEdge  int     // how far coloured ink's tint differs from the background beside it
 	QuietRing int     // how far a plain background's luma may spread around its line
 	RunMax    int     // horizontal ink runs at least this long are rules, not glyphs
 	RunMaxV   int     // vertical ink runs at least this long are borders, not glyphs
@@ -31,6 +32,7 @@ func DefaultParams() Params {
 	return Params{
 		Edge:      40,
 		LowEdge:   15,
+		TintEdge:  45,
 		QuietRing: 8,
 		RunMax:    24,
 		RunMaxV:   16,
@@ -151,6 +153,47 @@ func lumaScaled(img *image.RGBA, scale float64) ([]uint8, int, int) {
 		}
 	})
 	return out, w, h
+}
+
+// tint is how much bluer than red p is, from 0 to 255, with a grey at 128.
+func tint(p []uint8) uint8 { return uint8((255 + int(p[2]) - int(p[0]) + 1) / 2) }
+
+// tint1x returns the frame's tint at one pixel per logical pixel, each the
+// mean of one frame pixel from every frame row it covers.
+func tint1x(img *image.RGBA, scale float64, w, h int) []uint8 {
+	out := make([]uint8, w*h)
+	bands(h, func(y0, y1 int) {
+		sum := make([]int, w)
+		for y := y0; y < y1; y++ {
+			clear(sum)
+			r0 := int(float64(y) * scale)
+			r1 := max(r0+1, int(float64(y+1)*scale))
+			for r := r0; r < r1; r++ {
+				row := img.Pix[r*img.Stride:]
+				for x := range sum {
+					sum[x] += int(tint(row[int(float64(x)*scale+float64(r-r0))*4:]))
+				}
+			}
+			for x, v := range sum {
+				out[y*w+x] = uint8(v / (r1 - r0))
+			}
+		}
+	})
+	return out
+}
+
+// Tint returns the region r of img, in frame pixels, with each pixel's tint
+// as its grey.
+func Tint(img *image.RGBA, r image.Rectangle) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	for y := range r.Dy() {
+		src, dst := img.Pix[img.PixOffset(r.Min.X, r.Min.Y+y):], out.Pix[y*out.Stride:]
+		for x := range r.Dx() {
+			v := tint(src[x*4:])
+			dst[x*4], dst[x*4+1], dst[x*4+2], dst[x*4+3] = v, v, v, 255
+		}
+	}
+	return out
 }
 
 func absInt(a int) int {
@@ -918,14 +961,62 @@ const hanXH = 0.7
 // Box is a line found in a frame, in logical pixels. Crop is the region the
 // recognizer reads, padded around the text the way it trained. Ink bounds the
 // line's marks. Han is the crop for a line of one height that Crop pads as
-// lowercase, were its glyphs Han, and empty for any other line.
+// lowercase, were its glyphs Han, and empty for any other line. Notes are the
+// footnote marks in the line.
 type Box struct {
 	Crop, Ink, Han image.Rectangle
+	Notes          []Note
 }
 
-// Find returns the lines in img.
-func Find(img *image.RGBA, scale float64, p Params) []Box {
+// Note is a raised footnote mark in a line, as [3]. Ink bounds the mark, and
+// Digits what stands between its brackets. Digits is empty where a bracket
+// touches its digits or the next mark, and Ink may then hold several marks.
+type Note struct {
+	Ink, Digits image.Rectangle
+}
+
+// Find returns the lines in img, and the coloured lines that differ from their
+// background in tint and not in luma, as a blue link on a grey picture does.
+func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
 	l, w, h := luma1x(img, scale)
+	var wg sync.WaitGroup
+	wg.Go(func() { tinted = findTinted(tint1x(img, scale, w, h), w, h, p) })
+	lines = findLuma(l, w, h, p)
+	wg.Wait()
+	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) })
+}
+
+// tintAspect is the least width of a tinted line in heights. A narrower one is
+// nearly always an icon.
+const tintAspect = 1.5
+
+// findTinted returns the lines of t, a frame's tint, on a plain background.
+func findTinted(t []uint8, w, h int, p Params) []Box {
+	p.Edge = p.TintEdge
+	out, _ := find(t, w, h, p, false, false)
+	var inks []image.Rectangle
+	for _, b := range out {
+		inks = append(inks, b.Ink)
+	}
+	return slices.DeleteFunc(out, func(b Box) bool {
+		return float64(b.Ink.Dx()) < tintAspect*float64(b.Ink.Dy()) || !quiet(t, w, h, b.Ink, inks, p.QuietRing)
+	})
+}
+
+// found reports whether lines about as tall as ink cover half of it. The
+// scraps a picture leaves around a tinted line are shorter or taller.
+func found(ink image.Rectangle, lines []Box) bool {
+	n := 0
+	for _, b := range lines {
+		if o := b.Ink.Intersect(ink); o.Dy()*2 >= ink.Dy() && b.Ink.Dy() <= ink.Dy()*2 {
+			n += o.Dx()
+		}
+	}
+	return n*2 >= ink.Dx()
+}
+
+// findLuma returns the lines of l, a frame's luma.
+func findLuma(l []uint8, w, h int, p Params) []Box {
 	if p.LowEdge >= p.Edge {
 		out, _ := find(l, w, h, p, false, true)
 		return out
@@ -1337,10 +1428,84 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 			bot := max(ln.y1+2, bases[i]+1+int(belowXH*hx+0.5))
 			b.Han = image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
 		}
+		b.Notes = notes(ln.members, bases[i])
 		out = append(out, b)
 	}
 	stacked(lines, fused)
 	return out, fused
+}
+
+// noteRise is how far a footnote mark ends above the text beside it, and
+// noteMinH the least height of its brackets.
+const (
+	noteRise = 2
+	noteMinH = 9
+)
+
+// notes returns the footnote marks among members, the glyphs of a line whose
+// baseline is at base. Marks are a run of glyphs that starts and ends at the
+// height of a bracket, all of it noteRise above the text beside it. Brackets
+// of the text's own size end below it.
+func notes(members []blob, base int) []Note {
+	ms := slices.Clone(members)
+	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
+	var out []Note
+	for i := 0; i < len(ms); i++ {
+		l := ms[i]
+		low, top := base, ms[i].y0+1 // the lowest and highest ink beside the run
+		if i > 0 {
+			low, top = max(low, ms[i-1].y1), ms[i-1].y0
+		}
+		if l.h() < noteMinH || l.y1+noteRise > low && i > 0 {
+			continue
+		}
+		j := i + 1
+		for j < len(ms) && ms[j].x0-ms[j-1].x1 <= l.h()/2 && ms[j].y0 >= l.y0-1 && ms[j].y1 <= l.y1+1 && ms[j].h()*2 >= l.h() {
+			j++
+		}
+		if j < len(ms) {
+			low, top = max(low, ms[j].y1), min(top, ms[j].y0)
+		}
+		r := ms[j-1]
+		if l.y1+noteRise <= low && absInt(r.y0-l.y0) <= 1 && absInt(r.y1-l.y1) <= 1 && r.x1-l.x0+1 >= l.h()*3/4 {
+			ns := marks(ms[i:j])
+			// Words beside a descender pass for touching marks, so those must
+			// also clear the baseline and rise above the text beside them.
+			if !ns[0].Digits.Empty() || l.y1+noteRise <= base && l.y0 < top {
+				out = append(out, ns...)
+			}
+		}
+		i = j - 1
+	}
+	return out
+}
+
+// marks splits run, the glyphs of one or more footnote marks, into the marks,
+// or returns it as one where a bracket touches a digit or another bracket.
+func marks(run []blob) []Note {
+	bracket := func(b blob) bool { return b.w()*5 <= b.h()*2 && absInt(b.y1-run[0].y1) <= 1 }
+	bounds := func(bs []blob) image.Rectangle {
+		r := image.Rectangle{}
+		for _, b := range bs {
+			r = r.Union(image.Rect(b.x0, b.y0, b.x1+1, b.y1+1))
+		}
+		return r
+	}
+	whole := []Note{{Ink: bounds(run)}}
+	var out []Note
+	for i := 0; i < len(run); {
+		j := i + 1
+		for j < len(run) && run[j].y1 < run[i].y1 {
+			j++
+		}
+		if j == i+1 || j == len(run) || !bracket(run[i]) || !bracket(run[j]) {
+			return whole
+		}
+		ink := bounds(run[i : j+1])
+		out = append(out, Note{ink, image.Rect(run[i].x1+1, ink.Min.Y, run[j].x0, ink.Max.Y)})
+		i = j + 1
+	}
+	return out
 }
 
 // dropIcon takes an icon off the start of a line, as the symbol beside each

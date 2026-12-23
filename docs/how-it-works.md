@@ -69,6 +69,12 @@ plain: four fifths of the ring around it, leaving out every line's ink,
 within 8 levels of the ring's commonest luma. A photograph's texture fails
 that test.
 
+**Tinted text.** A third pass looks at how much bluer than red each pixel is,
+at an edge of 45 levels, and finds coloured text as bright as its background,
+as a blue link on a grey picture is. It keeps a line where the tint around it
+is plain and the luma passes found less than half of it. yomi reads the line
+from its tint, and leaves out a word that the luma read covers half of.
+
 **Fused rows.** In bold text set without spaces, as in Thai headlines, the
 flat tops of the glyphs can be taken for background, which turns the gaps
 between letters into ink and joins a whole row into one blob. A line with a
@@ -177,6 +183,10 @@ The Western and CJK recognizers often leave out a full stop or comma with
 nothing after it. When a line reads as ending in a letter but its ink ends in
 a small low mark, yomi reads its last ten steps again with a blank step after
 them. It adds the mark if the second read has the same letter before it.
+
+yomi reads a raised footnote mark such as [3] from a crop of its own, as
+digits between two brackets, and blanks it in its line's crop. The mark is a
+word of its own, at its place in the line.
 
 Some fixes happen after decoding:
 
