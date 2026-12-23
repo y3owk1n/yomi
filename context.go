@@ -24,38 +24,28 @@ var digitOf = map[rune]rune{
 func settleDigits(words []Word) {
 	for i := range words {
 		rs := []rune(words[i].Text)
-		changed := false
 		for a := 0; a < len(rs); a++ {
 			b := a
 			for b < len(rs) && (isDigit(rs[b]) || digitOf[rs[b]] != 0 || strings.ContainsRune(":.,/", rs[b])) {
 				b++
 			}
-			if b > a && settleNumber(rs, a, b) {
-				changed = true
-			}
+			settleNumber(rs, a, b)
 			a = b
 		}
-		if changed {
-			words[i].Text = string(rs)
-		}
+		words[i].Text = string(rs)
 	}
 }
 
-// settleNumber settles the run rs[a:b] and reports whether it changed.
-func settleNumber(rs []rune, a, b int) bool {
+// settleNumber settles the run rs[a:b].
+func settleNumber(rs []rune, a, b int) {
 	letter := func(r rune) bool { return unicode.In(r, unicode.Latin, unicode.Cyrillic, unicode.Greek) }
 	if a > 0 && letter(rs[a-1]) || b < len(rs) && letter(rs[b]) {
-		return false
+		return
 	}
-	digits, time := false, false
-	for _, r := range rs[a:b] {
-		digits = digits || isDigit(r)
-		time = time || r == ':'
+	if !slices.ContainsFunc(rs[a:b], isDigit) {
+		return
 	}
-	if !digits {
-		return false
-	}
-	changed := false
+	time := slices.Contains(rs[a:b], ':')
 	for k := a; k < b; k++ {
 		after := k > a && isDigit(rs[k-1])
 		before := k+1 < b && (isDigit(rs[k+1]) || digitOf[rs[k+1]] != 0)
@@ -71,10 +61,9 @@ func settleNumber(rs []rune, a, b int) bool {
 			ok = after && (before || k+1 == b && b < len(rs) && strings.ContainsRune("年月日时時分년월일시분", rs[b]))
 		}
 		if ok {
-			rs[k], changed = digitOf[rs[k]], true
+			rs[k] = digitOf[rs[k]]
 		}
 	}
-	return changed
 }
 
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
@@ -91,7 +80,6 @@ func settleKana(words []Word) {
 	kata := func(r rune) bool { return unicode.Is(unicode.Katakana, r) || r == 'ー' }
 	for i := range words {
 		rs := []rune(words[i].Text)
-		changed := false
 		for k, r := range rs {
 			var p, n rune
 			if k > 0 {
@@ -104,31 +92,25 @@ func settleKana(words []Word) {
 				continue
 			}
 			han := unicode.Is(unicode.Han, p)
-			to := r
 			switch {
 			case r == 'ヘ':
-				to = 'へ'
+				rs[k] = 'へ'
 			case r == 'ー' && unicode.Is(unicode.Hiragana, p):
 				if strings.ContainsRune("度致般緒覧定", n) {
-					to = '一'
+					rs[k] = '一'
 				}
 			case r == 'ー' && !kata(p) && (han || unicode.Is(unicode.Han, n)):
-				to = '一'
+				rs[k] = '一'
 			case (r == 'カ' || r == '力') && strings.ContainsRune("国國月所年条", n) &&
 				(isDigit(p) || strings.ContainsRune("一二三四五六七八九十百数何", p)):
-				to = 'カ'
+				rs[k] = 'カ'
 			case r == 'カ' && han:
-				to = '力'
+				rs[k] = '力'
 			case r == 'エ' && han:
-				to = '工'
-			}
-			if to != r {
-				rs[k], changed = to, true
+				rs[k] = '工'
 			}
 		}
-		if changed {
-			words[i].Text = string(rs)
-		}
+		words[i].Text = string(rs)
 	}
 }
 
@@ -142,19 +124,16 @@ func settleQuotes(words []Word) {
 	open := false
 	for i := range words {
 		rs := []rune(words[i].Text)
-		changed := false
 		for k, r := range rs {
 			switch {
 			case r == '”':
 				open = false
 			case open && (r == '"' || r == '“' && k > 0):
-				rs[k], open, changed = '”', false, true
+				rs[k], open = '”', false
 			case r == '“':
 				open = true
 			}
 		}
-		if changed {
-			words[i].Text = string(rs)
-		}
+		words[i].Text = string(rs)
 	}
 }

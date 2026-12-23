@@ -657,12 +657,12 @@ func widePitch(steps []nn.Step, alpha []rune) float64 {
 	last, prev := -1, 0
 	for j, st := range steps {
 		if st.Class != prev && st.Class != 0 {
-			if !isWide(alpha[st.Class-1]) {
-				last = -1
-			} else {
-				if last >= 0 {
-					gaps = append(gaps, j-last)
-				}
+			wide := isWide(alpha[st.Class-1])
+			if wide && last >= 0 {
+				gaps = append(gaps, j-last)
+			}
+			last = -1
+			if wide {
 				last = j
 			}
 		}
@@ -696,11 +696,20 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		conf  float32
 		prev  int
 	)
-	// Gaps past which a word breaks, in steps.
-	h := float64(r.Dy()) / (float64(stride) * sx)
+	h := float64(r.Dy()) / (float64(stride) * sx) // the line's height in steps
 	wideGap := shortBreak * h
 	if pitch := widePitch(steps, alpha); pitch > 0 {
 		wideGap = max(pitchFloor*h, pitchBreak*pitch)
+	}
+	// maxGap is the gap in steps past which a word breaks between a and b.
+	maxGap := func(a, b rune) float64 {
+		if !isWide(a) || !isWide(b) {
+			return gapBreak * h
+		}
+		if unicode.Is(unicode.Hangul, b) {
+			return max(wideGap, gapBreak*h)
+		}
+		return wideGap
 	}
 	flush := func() {
 		if len(cur) == 0 || len(cur) == 1 && conf < loneFloor {
@@ -732,17 +741,8 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 			if ch == ' ' {
 				flush()
 			} else {
-				if len(cur) > 0 {
-					gap := gapBreak * h
-					if isWide(cur[len(cur)-1]) && isWide(ch) {
-						gap = wideGap
-						if unicode.Is(unicode.Hangul, ch) {
-							gap = max(gap, gapBreak*h)
-						}
-					}
-					if float64(j-at[len(at)-1]) > gap {
-						flush()
-					}
+				if len(cur) > 0 && float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch) {
+					flush()
 				}
 				if len(cur) == 0 {
 					conf = st.Prob
