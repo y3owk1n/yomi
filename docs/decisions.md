@@ -425,6 +425,69 @@ fell 2.2 / 2.4 points, Apple LiGothic, Li Song and LiHei 0.9 to 1.8,
 Western interface text 0.2 and layout 0.2 / 0.3. Without the one row test
 it merged four toolbar items into one box.
 
+**A taller second crop for right-to-left lines (2026-12-23).** The finder sizes
+a crop by the height of the glyphs. The joined letters of a short Arabic word
+are low for their font's line, so the crop was tighter than the ones the
+recognizer trained on. مشاهدة and بشنوید in a menu read as other letters. When
+the right-to-left recognizer reads a line with a sureness under 0.97, it now
+reads it again from a crop 1.3 times as tall, and the surer read stays. The same
+recognizer makes both reads, so their sureness compares. It does not compare
+across recognizers. A line over 192 prepared pixels costs more, so it is read
+again only under 0.9.
+
+At 1x / 2x Arabic and Hebrew interface text rose from 94.3 / 94.6% to 95.0 /
+95.0% of characters, open-font text from 93.9 / 94.2% to 94.2 / 94.4% and the
+held-out words from 89.8 / 90.2% to 90.6 / 90.9%. In menus rendered in Geeza Pro
+at 14 to 18 px, 89 of 135 Arabic labels read exactly, up from 76, and 33 of 105
+Persian ones, up from 13. The four right-to-left windows of the real captures
+gained 30 characters. They take 3 to 15% more CPU.
+
+Rejected: the taller crop for every line, where interface text at 1.5 times won
+67 / 48 words and lost 143 / 158. The same second read for the other scripts,
+where open Indic text lost 0.4 points and interface CJK, Western and Southeast
+Asian text did not gain. No second read over 192 pixels, where interface text
+rose only 0.2 points.
+
+**Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
+the strokes of a Han, kana or Hangul glyph are far enough apart that the finder
+takes the upper and lower parts of one row for two lines. Both read as noise.
+Their boxes alone do not tell them from two rows of small text, and the shrunken
+frame below failed for that reason. The recognizer does tell them apart.
+
+On a page mainly in CJK, yomi takes each line read with a confidence under 0.9
+and the boxes that touch or nearly touch it, up to 56 px tall. When the router
+leads for CJK on them by the margin of a Han crop, they are read again as one
+row. The row stands when it is mostly CJK, has at least one character for every
+two heights of its width, reaches 0.7 and is surer than its pieces.
+
+Of 960 headings in four faces at 14 to 40 px, 815 read exactly, up from 656. The
+gain is at 28 px and over. Of 960 headings in phrases the rule was not tuned on,
+830 did, up from 717. The real captures gained 15 characters. The Simplified
+Chinese Mac windows went from 7 character errors to 2, and the Traditional ones
+stayed at 3. Open CJK rose 0.02 points and interface CJK stayed. Of eleven
+Traditional faces five gained up to 0.02 points and none lost any. With this
+change and the taller crop, the dev websites won a word at each scale and lost
+none, with 16 / 22 more strays. The held-out websites won 9 and lost 2 at each.
+They were run once, on a build before the CPU limits. Chinese and Korean windows
+take 6 to 9% more CPU, and two pages full of thumbnails 17 to 20%.
+
+Rejected: any page with a CJK hint, where photos made two Arabic pages and a
+Persian one take 35 to 90% more CPU. A confidence of 0.9, with 10 fewer headings,
+or 0.5, with one word lost on the dev websites. No floor on characters, where two
+rows on Yahoo Japan became one sure 習. Only groups with a piece read as CJK, with
+27 fewer headings. Joining small pieces side by side, where a Korean row of 13 px
+words lost one.
+
+**Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
+The headline of a bold Hindi word is as long and even as a rule, so the row
+pass clears it, and the line can lose the marks above it. Finding such bars
+again and joining the pieces they touch gained 13 characters on the real
+captures, all in Hindi, Arabic and Persian. On rendered buttons Hindi labels
+rose from 62 to 65 of 70 while Bengali ones fell from 27 to 25 of 40, and the
+Indic sets stayed flat. That is too little for 160 lines of code. Marking the
+bars as ink instead makes each word one tall blob, whose crop is too large. It
+lost 0.1 points of open Indic text.
+
 **Not adopted: a second pass on a smaller frame for large type (2026-12-23).**
 Detectors with an image pyramid find large type on a shrunken frame. Finding
 lines again at half and quarter size picked up headlines over 48 px, but it

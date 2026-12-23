@@ -442,6 +442,20 @@ func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
 		[]string{"显示简介 \n", "全部移除 \n", "設定 \n", "个人收藏 \n", "首页 分类 购物车 我的 \n", "検索する \n", "휴지통 비우기 \n"})
 }
 
+// TestEngine_Read_ReadsShortArabicLabels reads an Arabic menu and a Persian one
+// in light, dark and bold. مشاهدة and بشنوید once read as other letters in all
+// three, from a crop too tight for a short word.
+func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
+	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "رياضة", "الأخبار"})
+	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
+}
+
+// TestEngine_Read_KeepsLargeCJKHeadingsWhole reads headings at 28, 32 and 36 px.
+// The upper and lower strokes of one row once read as two lines of noise.
+func TestEngine_Read_KeepsLargeCJKHeadingsWhole(t *testing.T) {
+	expectEach(t, "testdata/fixtures/cjk-headings@2x.png", 3, []string{"最新消息", "産品介紹", "東京都渋谷区", "시작하기"})
+}
+
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()
