@@ -140,17 +140,17 @@ func settleScripts(words []Word, alike map[rune][3]rune) {
 }
 
 // urduLetters are the letters of the right-to-left recognizer that Arabic and
-// Persian do not use. It reads their dots as ٹ now and then.
+// Persian do not use. It misreads some of their dotted letters as ٹ.
 const urduLetters = "ٹڈڑںھہۂۃےۓ"
 
 func isArabicLetter(r rune) bool { return unicode.Is(unicode.Arabic, r) && unicode.IsLetter(r) }
 
 func hasUrdu(w Word) bool { return strings.ContainsAny(w.Text, urduLetters) }
 
-// arabicOrPersian reports whether lines are a page of Arabic or Persian. About
-// two words in five of an Urdu page have an Urdu letter, and nearly all read
-// with one in more than one in twelve. An Arabic or Persian page reads with one
-// in fewer. A page under 30 words can go either way, and counts as Urdu.
+// arabicOrPersian reports whether lines are a page of Arabic or Persian, where
+// fewer than one word in twelve reads with an Urdu letter. On an Urdu page about
+// two in five do, and fewer in Nastaliq. A page under 30 words has too few to
+// tell, and counts as Urdu.
 func arabicOrPersian(lines []Line) bool {
 	n, urdu := 0, 0
 	for _, l := range lines {

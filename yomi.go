@@ -305,7 +305,7 @@ const (
 	tallCrop = 1.3
 	// rowMinH is the least ink height of a label that counts for its row.
 	rowMinH = 6
-	// rowGain is how much taller than a label its row must be to size its crop.
+	// rowGain is the least height of a row over that of a label it sizes a crop for.
 	rowGain = 1.2
 )
 
@@ -338,7 +338,7 @@ func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prep
 // tallCrops returns the taller crops of box i. The first is its own crop,
 // tallCrop times as tall. The second is padded around the ink of its row, as
 // the labels of a menu share a font and some have the tall letters the others
-// lack. It is left out when the row is hardly taller than the box.
+// lack. It is left out when the row is under rowGain times as tall as the box.
 func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
 	crop := boxes[i].Crop
 	// Split as the crop is, about 0.7 of it above the baseline.
