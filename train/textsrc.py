@@ -133,6 +133,61 @@ def word_token(rng, words):
     return w
 
 
+# The parts of made-up syllables, so the model learns the letters and not a
+# word list. _OTHER has the sounds English lacks.
+_ONSETS = ("p b t d k g f v s z h m n l r w j θ ð ʃ ʒ tʃ dʒ pl bl kl gl fl sl pr br tr dr kr gr fr θr ʃr sp st sk str skr "
+           "kw tw sw sm sn").split()
+_VOWELS = "ə ə ə ɪ ɪ ɪ i iː e ɛ æ æ ʌ ɒ ɑː ɑ ɔː ɔ ʊ u uː ɜː ɝ ɚ eɪ aɪ ɔɪ aʊ əʊ oʊ ɪə eə ʊə i ᵊ".split()
+_CODAS = "p b t d k g f v s z m n n ŋ l r θ ð ʃ ʒ tʃ dʒ nt nd ŋk st ks lt ld mp ns əʳ ʳ ɹ ɫ ɾ ʔ".split()
+_OTHER = "ʁ ʀ ɲ ʎ ɣ β x ç χ ɥ y ʏ ø œ ɐ ɯ ɨ ʉ ɕ ʑ tɕ ʂ ʐ tʂ ɬ ɾ pʰ tʰ kʰ tʲ nʲ dʲ kʷ gʷ ʒ ɔ ɛ ts pf".split()
+
+
+def _pronunciation(rng):
+    n = rng.choice([1, 1, 2, 2, 2, 3, 3, 4])
+    stress = rng.randrange(n)
+    foreign = rng.random() < 0.2
+    dots = rng.random() < 0.15
+    out = []
+    for i in range(n):
+        s = ""
+        if n > 1 and i == stress or n == 1 and rng.random() < 0.15:
+            s = "ˈ"
+        elif n > 2 and rng.random() < 0.25:
+            s = "ˌ"
+        elif dots and i:
+            s = "."
+        if rng.random() < 0.85:
+            s += rng.choice(_OTHER if foreign and rng.random() < 0.6 else _ONSETS)
+        s += rng.choice(_VOWELS)
+        if rng.random() < 0.6:
+            s += rng.choice(_OTHER if foreign and rng.random() < 0.4 else _CODAS)
+        out.append(s)
+    return "".join(out)
+
+
+def phonetic_line(rng, langs, charset, split="train", n=None):
+    """One line of a dictionary entry: pronunciations bare, in slashes or in
+    brackets, with the headword, region labels and parts of speech around
+    them. A held-out line is ordinary text (see families.py)."""
+    if split != "train":
+        return line(rng, langs, charset, split, n)
+    names, weights = zip(*langs.items())
+    words = Words(rng.choices(names, weights)[0], split, charset)
+    left, right = rng.choice([("/", "/"), ("/", "/"), ("[", "]"), ("", ""), ("", ""), ("|", "|"), ("(", ")")])
+    regions = rng.choice([["BrE", "AmE"], ["UK", "US"], ["Brit.", "Amer."], ["British", "American"], [], [], []])
+    out = [word_token(rng, words) for _ in range(rng.choice([0, 0, 1, 1, 2]))]
+    for i in range(n or rng.choice([1, 1, 2, 2, 3])):
+        if regions:
+            out.append(regions[i % 2])
+        said = " ".join(_pronunciation(rng) for _ in range(rng.choice([1, 1, 1, 2])))
+        out.append(left + said + right + rng.choice(["", "", "", ",", ";"]))
+    if rng.random() < 0.3:
+        out.append(rng.choice(["noun", "verb", "adjective", "adverb", "n.", "v.", "adj.", "N-COUNT", "N-UNCOUNT", "★★★☆☆"]))
+    if rng.random() < 0.2:
+        out.append(word_token(rng, words))
+    return " ".join(out)
+
+
 _DANDA = {"hi", "mr", "ne", "bn", "pa"}
 
 

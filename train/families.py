@@ -2,10 +2,10 @@
 languages its training lines draw from and the font folders it renders in."""
 from functools import partial
 
-from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, RTL, SEA, WESTERN
+from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, PHONETIC, RTL, SEA, WESTERN
 from synth import Generator
 from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, WESTERN_LANGS, cjk_line,
-                     line, rtl_line)
+                     line, phonetic_line, rtl_line)
 
 # name: (charset, languages, line generator, {split: font folders})
 # Families in SHAPED render through HarfBuzz, and their labels run in visual
@@ -13,6 +13,10 @@ from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS
 FAMILIES = {
     "latin": (ASCII, {"en": 1}, line, {"train": ["train"], "heldout": ["heldout"]}),
     "western": (WESTERN, WESTERN_LANGS, line, {"train": ["train"], "heldout": ["heldout"]}),
+    # Dictionary pronunciations. The held-out fonts have no phonetic letters,
+    # so its held-out lines are ordinary text.
+    "phonetic": (PHONETIC, {"en": 6, "fr": 1, "de": 1, "es": 1}, phonetic_line,
+                 {"train": ["train"], "heldout": ["heldout"]}),
     "cjk": (CJK, CJK_LANGS, cjk_line, {"train": ["cjk-train", "cjk-hant"], "heldout": ["cjk-heldout"]}),
     # Traditional Chinese alone, in the Ming, older Hei, Kai, rounded and
     # Fangsong faces of Taiwan and Hong Kong screens, for fine-tuning the cjk
