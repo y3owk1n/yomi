@@ -140,10 +140,10 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	// Longest lines first, so no worker is left with a long one at the end.
 	sort.Slice(order, func(a, b int) bool { return boxes[order[a]].Crop.Dx() > boxes[order[b]].Crop.Dx() })
-	// Every line is prepared and routed before any is read, so the scripts
-	// the whole page is written in decide each line's recognizer.
 	marks := make([][]Word, len(boxes))
 	e.each(ctx, order, func(i int) { marks[i] = e.readNotes(frame, &boxes[i], scale) })
+	// Every line is prepared and routed before any is read, so the scripts
+	// the whole page is written in decide each line's recognizer.
 	preps := make([]prepared, len(boxes))
 	e.each(ctx, order, func(i int) { preps[i] = e.prepare(frame, boxes, i, boxes[i].Crop, scale) })
 	var page map[string]int
@@ -156,20 +156,14 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
-		words := e.readPrepared(frame, boxes, i, preps[i], scale, page, hinted)
-		for _, m := range marks[i] {
-			words = insertWord(words, m)
-		}
+		words := insertWords(e.readPrepared(frame, boxes, i, preps[i], scale, page, hinted), marks[i])
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
 	if e.noUrdu != nil && arabicOrPersian(lines) {
 		e.each(ctx, order, func(i int) {
 			if slices.ContainsFunc(lines[i].Words, hasUrdu) {
-				lines[i].Words = e.readNoUrdu(frame, boxes, i, preps[i], scale)
-				for _, m := range marks[i] {
-					lines[i].Words = insertWord(lines[i].Words, m)
-				}
+				lines[i].Words = insertWords(e.readNoUrdu(frame, boxes, i, preps[i], scale), marks[i])
 				fitInk(lines[i].Words, boxes[i].Ink)
 			}
 		})
@@ -208,9 +202,7 @@ func (e *Engine) readTinted(ctx context.Context, frame *image.RGBA, tinted []lin
 	out := make([]Line, len(tinted))
 	e.each(ctx, order, func(i int) {
 		b := tinted[i]
-		px := func(v int) int { return int(float64(v) * scale) }
-		r := image.Rect(px(b.Crop.Min.X), px(b.Crop.Min.Y), px(b.Crop.Max.X), px(b.Crop.Max.Y)).Add(frame.Rect.Min).Intersect(frame.Rect)
-		crop := linefind.Tint(frame, r)
+		crop := linefind.Tint(frame, framePixels(frame, b.Crop, scale).Intersect(frame.Rect))
 		whole := []linefind.Box{{Crop: b.Crop.Sub(b.Crop.Min), Ink: b.Ink.Sub(b.Crop.Min)}}
 		words := e.readPrepared(crop, nil, 0, e.prepare(crop, whole, 0, whole[0].Crop, scale), scale, page, hinted)
 		for j := range words {
@@ -296,6 +288,44 @@ type prepared struct {
 // neighbours blanked. A shorter box is a mark or a picture's detail, and
 // with the text around it gone the recognizer reads it as letters.
 const blankMinH = 9
+
+func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
+	px := func(b image.Rectangle) image.Rectangle { return framePixels(frame, b, scale) }
+	r := px(crop).Intersect(frame.Rect)
+	// The marks of the lines above and below that reach into the crop read
+	// as background. Only lines count: a box at least three fifths this
+	// line's height and as wide as it is tall, so a mark of the line's own,
+	// as a vowel sign set above it, stays. So does a box on the same row, as
+	// an arrow beside a caption.
+	ink := boxes[i].Ink
+	var blank []image.Rectangle
+	if ink.Dy() >= blankMinH {
+		for j, b := range boxes {
+			shared := min(b.Ink.Max.Y, ink.Max.Y) - max(b.Ink.Min.Y, ink.Min.Y)
+			line := b.Ink.Dy()*5 >= ink.Dy()*3 && b.Ink.Dx() >= ink.Dy()
+			if j != i && line && b.Ink.Overlaps(crop) && shared*3 < min(b.Ink.Dy(), ink.Dy()) {
+				blank = append(blank, px(b.Ink.Inset(-1)))
+			}
+		}
+	}
+	// The line's footnote marks are read on their own.
+	var cut []image.Rectangle
+	for _, n := range boxes[i].Notes {
+		cut = append(cut, px(n.Ink.Inset(-1)))
+	}
+	// Every model reads the same input: an ink map 32 rows tall.
+	x, w := prep.PrepareBlanked(frame, r, e.model.net.Height, px(ink), blank, cut, resampled(scale))
+	if x == nil || w < e.model.net.Stride {
+		return prepared{}
+	}
+	p := prepared{r: r, x: x, w: w}
+	if e.router != nil {
+		s := e.pool.Get().(*nn.Scratch)
+		p.route = e.routeLine(x, w, s)
+		e.pool.Put(s)
+	}
+	return p
+}
 
 // framePixels returns b, in logical pixels, in the pixels of frame.
 func framePixels(frame *image.RGBA, b image.Rectangle, scale float64) image.Rectangle {
@@ -398,6 +428,14 @@ func (e *Engine) readNote(frame *image.RGBA, n linefind.Note, pad int, scale flo
 	return words
 }
 
+// insertWords returns words, a line's, with each of marks where it stands.
+func insertWords(words, marks []Word) []Word {
+	for _, m := range marks {
+		words = insertWord(words, m)
+	}
+	return words
+}
+
 // insertWord returns words, a line's from left to right, with n where it
 // stands among them. A word that goes on past n is cut in two there.
 func insertWord(words []Word, n Word) []Word {
@@ -420,44 +458,6 @@ func insertWord(words []Word, n Word) []Word {
 		return slices.Replace(words, i, i+1, part(0, k), n, part(k, len(w.Chars)))
 	}
 	return append(words, n)
-}
-
-func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
-	px := func(b image.Rectangle) image.Rectangle { return framePixels(frame, b, scale) }
-	r := px(crop).Intersect(frame.Rect)
-	// The marks of the lines above and below that reach into the crop read
-	// as background. Only lines count: a box at least three fifths this
-	// line's height and as wide as it is tall, so a mark of the line's own,
-	// as a vowel sign set above it, stays. So does a box on the same row, as
-	// an arrow beside a caption.
-	ink := boxes[i].Ink
-	var blank []image.Rectangle
-	if ink.Dy() >= blankMinH {
-		for j, b := range boxes {
-			shared := min(b.Ink.Max.Y, ink.Max.Y) - max(b.Ink.Min.Y, ink.Min.Y)
-			line := b.Ink.Dy()*5 >= ink.Dy()*3 && b.Ink.Dx() >= ink.Dy()
-			if j != i && line && b.Ink.Overlaps(crop) && shared*3 < min(b.Ink.Dy(), ink.Dy()) {
-				blank = append(blank, px(b.Ink.Inset(-1)))
-			}
-		}
-	}
-	// The line's footnote marks are read on their own.
-	var cut []image.Rectangle
-	for _, n := range boxes[i].Notes {
-		cut = append(cut, px(n.Ink.Inset(-1)))
-	}
-	// Every model reads the same input: an ink map 32 rows tall.
-	x, w := prep.PrepareBlanked(frame, r, e.model.net.Height, px(ink), blank, cut, resampled(scale))
-	if x == nil || w < e.model.net.Stride {
-		return prepared{}
-	}
-	p := prepared{r: r, x: x, w: w}
-	if e.router != nil {
-		s := e.pool.Get().(*nn.Scratch)
-		p.route = e.routeLine(x, w, s)
-		e.pool.Put(s)
-	}
-	return p
 }
 
 // hanMargin is how far the router must lead for CJK on a line's Han crop

@@ -961,7 +961,8 @@ const hanXH = 0.7
 // Box is a line found in a frame, in logical pixels. Crop is the region the
 // recognizer reads, padded around the text the way it trained. Ink bounds the
 // line's marks. Han is the crop for a line of one height that Crop pads as
-// lowercase, were its glyphs Han, and empty for any other line.
+// lowercase, were its glyphs Han, and empty for any other line. Notes are the
+// footnote marks in the line.
 type Box struct {
 	Crop, Ink, Han image.Rectangle
 	Notes          []Note
