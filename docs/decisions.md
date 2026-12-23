@@ -752,6 +752,20 @@ words, and the real windows read worse (Traditional labels 98 to 96 of 104,
 Simplified 94 to 93 of 105). 桌面 became 氣面 in four apps, and of the
 look-alikes it aimed at only 稿 was fixed.
 
+**Not adopted: Korean sentence endings (2026-12-23).** Two thirds of the Korean full
+stops in training follow a space, which Korean never writes, and under 1 in 200
+Korean lines end in a tight one. A round of 3,000 steps added 150,000 Korean lines
+with the marks set tight, a third of them ending as a sentence. On rendered Korean
+lines that hold a full stop it read the stop in 665 of 672, up from 656. On the
+Korean Wikipedia window it read 4 of the 13 stops and commas that were missed, and
+one label fewer.
+
+Korean words did not gain. Interface text won 9 and lost 8 over both scales, and
+open-font text won 11 and lost 15. Chinese lost. Its interface text won 52 and lost
+66, and the Chinese Wikipedia window fell from 525 to 515 of 615 characters, with
+the page title 光學字元辨識 read as 光學字元辦識. The real windows together lost 10
+characters and gained 33 strays.
+
 **Not adopted: Arabic interface fonts (2026-11-26).** A fine-tune on Arabic
 interface sans left Arabic interface text flat and did not fix ح read as ج
 in Safari's Arabic font.
