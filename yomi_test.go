@@ -16,6 +16,7 @@ import (
 	"github.com/y3owk1n/yomi/models/cjk"
 	"github.com/y3owk1n/yomi/models/indic"
 	"github.com/y3owk1n/yomi/models/latin"
+	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
 	"github.com/y3owk1n/yomi/models/sea"
@@ -49,9 +50,8 @@ func engine(t *testing.T) *yomi.Engine {
 
 // routedEngine reads with every recognizer and the router, as a program
 // reading any script would.
-func routedEngine(tb testing.TB) *yomi.Engine {
+func routedEngine(tb testing.TB, opts ...yomi.Option) *yomi.Engine {
 	tb.Helper()
-	var opts []yomi.Option
 	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model} {
 		m, err := load()
 		if err != nil {
@@ -407,6 +407,32 @@ func TestEngine_Read_ReadsAccentedLatinOnAChinesePage(t *testing.T) {
 	got := text(lines)
 	for _, want := range []string{"BrE ælts", "'ælts", "Björk", "Sigur Rós", "crème brûlée", "这种疾病会使人的大脑逐渐停止正常工作。"} {
 		if !strings.Contains(got, want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
+// TestEngine_Read_ReadsPronunciationsWithThePhoneticModel reads dictionary
+// entries with Chinese glosses. Without the phonetic model, ˈskedʒuːl reads as
+// !skedgunl. A clock time and a ratio keep their colons.
+func TestEngine_Read_ReadsPronunciationsWithThePhoneticModel(t *testing.T) {
+	m, err := phonetic.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/phonetic-chinese-page@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{
+		"BrE ˈæltshaɪməz dɪziːz, AmE ˈɑltshaɪmərz dɪˌziz",
+		"UK [ˈʃedjuːl] US [ˈskedʒuːl]",
+		"thought /θɔːt/ noun",
+		"阿尔茨海默病",
+		"The time is 10:45 and the ratio is 3:2.",
+	} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
 			t.Errorf("did not read %q; read:\n%s", want, got)
 		}
 	}

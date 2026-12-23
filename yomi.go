@@ -320,14 +320,24 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 			net, steps = e.model.net, base
 		}
 	}
+	latin := net == e.model.net // whether steps read the line as Latin
 	// The CJK recognizer has no æ or é, and can be surer of the @ or 6 it reads
 	// instead than the base recognizer is of the right letter.
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net && mostlyASCII(steps, []rune(net.Alphabet)) && !sureCJK(steps, []rune(net.Alphabet)) {
+		latin = true
 		if base == nil {
 			base = e.model.net.Steps(p.x, p.w, s)
 		}
 		if latinBeyond(base, []rune(e.model.net.Alphabet), []rune(net.Alphabet)) {
 			net, steps = e.model.net, base
+		}
+	}
+	// The phonetic recognizer rereads a line of Latin read under phoneticDoubt.
+	// Its read stands when it has a phonetic letter.
+	if m, ok := e.byFamily[phoneticFamily]; ok && latin && net != m.net && sureness(steps) < phoneticDoubt {
+		st := m.net.Steps(p.x, p.w, s)
+		if latinBeyond(st, []rune(m.net.Alphabet), []rune(e.model.net.Alphabet)) {
+			net, steps = m.net, st
 		}
 	}
 	if n, st := e.cjkLabel(p, net, steps, hinted, s); n != nil {
@@ -343,12 +353,25 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	if net != e.model.net {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
 	}
-	settleScripts(words)
+	alike := lookalikeOf
+	if net.Family == phoneticFamily {
+		alike = phoneticLookalikeOf
+	}
+	settleScripts(words, alike)
 	for i := range words {
 		logicalOrder(&words[i])
 	}
 	return words
 }
+
+// phoneticFamily is the family of models/phonetic. The router has no class for
+// it. phoneticDoubt is the mean character probability under which the phonetic
+// recognizer rereads a line. The other recognizers read most pronunciations
+// under it.
+const (
+	phoneticFamily = "phonetic"
+	phoneticDoubt  = 0.97
+)
 
 // cjkLabelSure is the mean character probability at which cjkLabel takes
 // the CJK recognizer's read. Chinese labels read at 0.7 to 1.0. Of 4,629
