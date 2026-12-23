@@ -139,6 +139,31 @@ func settleScripts(words []Word, alike map[rune][3]rune) {
 	}
 }
 
+// urduLetters are the letters of the right-to-left recognizer that Arabic and
+// Persian do not use. It reads their dots as ٹ now and then.
+const urduLetters = "ٹڈڑںھہۂۃےۓ"
+
+func hasUrdu(w Word) bool { return strings.ContainsAny(w.Text, urduLetters) }
+
+// arabicOrPersian reports whether lines are a page of Arabic or Persian. About
+// two words in five of an Urdu page have an Urdu letter, and nearly all read
+// with one in more than one in twelve. An Arabic or Persian page reads with one
+// in fewer. A page under 30 words can go either way, and counts as Urdu.
+func arabicOrPersian(lines []Line) bool {
+	n, urdu := 0, 0
+	for _, l := range lines {
+		for _, w := range l.Words {
+			if strings.ContainsFunc(w.Text, func(r rune) bool { return unicode.Is(unicode.Arabic, r) && unicode.IsLetter(r) }) {
+				n++
+				if hasUrdu(w) {
+					urdu++
+				}
+			}
+		}
+	}
+	return n >= 30 && urdu*12 < n
+}
+
 // Arabic and Persian write yeh and kaf with different letters, ي and ی, ك and
 // ک, that draw alike at the start and in the middle of a word and differ only
 // at its end. A recognizer reads the end, so settleYehKaf settles the rest on

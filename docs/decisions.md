@@ -470,6 +470,33 @@ or 1.7 times as tall in place of 1.3, which read more menu labels. Over both
 scales of open-font text the 1.5 crop won 20 words and lost 36, and the 1.7 crop
 won 21 and lost 54.
 
+**Urdu letters only on Urdu pages (2026-12-23).** EasyOCR ignores the characters
+outside the languages it is given, and Tesseract's Arabic and Persian models do
+not have the letters of Urdu. The right-to-left recognizer reads all three
+languages with one alphabet, so بحث on an Arabic page could read as بحٹ. When a
+page has at least 30 words in Arabic script and fewer than one in twelve has a
+letter of ٹڈڑںھہۂۃےۓ, the lines with such a letter are read again without them.
+
+Rendered text won 15 words over the interface, open and held-out sets at both
+scales and lost none. Their 6 Urdu pages did not change at either scale. The real
+captures gained 3 characters, on the Arabic Wikipedia and BBC Persian windows, and
+CPU time is level. The menus above have about 30 words, and 309 of their 480
+labels read exactly, up from 303.
+
+The limits were set on menus and pages of random Urdu words. From 30 words up, at
+least 12% of the words on an Urdu page read with such a letter and at most 7% on
+an Arabic or Persian one, or 2% on the real captures. On 180 new Urdu pages of 30
+to 60 words, none of the 90 in Geeza Pro changed and 3 of the 90 in Noto Nastaliq
+did, which lost 3 right words of 8,148.
+
+An Urdu word on an Arabic page loses its Urdu letters. ReadLine has no page to
+judge by, and keeps them all.
+
+Rejected: only ں, ے and ہ as evidence, on pages from 20 words, where 5 of 100 Urdu
+pages changed. From 40 words 2 still did. Leaving the blocked letters in the
+softmax, so that more lines are read from a taller crop, with 2 more characters on
+the real captures and one rendered word lost.
+
 **Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
 the strokes of a Han, kana or Hangul glyph are far enough apart that the finder
 takes the upper and lower parts of one row for two lines. Both read as noise.

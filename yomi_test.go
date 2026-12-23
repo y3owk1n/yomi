@@ -451,6 +451,13 @@ func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
 	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
 }
 
+// TestEngine_Read_KeepsUrduLettersToUrduPages reads an Arabic page, where بحث
+// once read as بحٹ, and an Urdu one, which has ٹ and ڈ of its own.
+func TestEngine_Read_KeepsUrduLettersToUrduPages(t *testing.T) {
+	expectEach(t, "testdata/fixtures/arabic-labels@2x.png", 3, []string{"بحث", "مشاهدة", "الأخبار"})
+	expectEach(t, "testdata/fixtures/urdu-labels@2x.png", 3, []string{"ڈاؤن", "محفوظ", "رابطہ"})
+}
+
 // TestEngine_Read_KeepsLargeCJKHeadingsWhole reads headings at 28, 32 and 36 px.
 // The upper and lower strokes of one row once read as two lines of noise.
 func TestEngine_Read_KeepsLargeCJKHeadingsWhole(t *testing.T) {
