@@ -128,10 +128,10 @@ func pageFamilies(lines []prepared) map[string]int {
 	if len(page) > 0 {
 		return page
 	}
-	main, best := "", float64(pageMargin)
+	main := ""
 	for f, lead := range leads {
-		if lead > best || lead == best && (main == "" || f < main) {
-			main, best = f, lead
+		if lead >= pageMargin && lead > leads[main] {
+			main = f
 		}
 	}
 	if main != "" {

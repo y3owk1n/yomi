@@ -225,7 +225,7 @@ def blobs(on):
 
 def finder_pads(rng, a):
     """The padding (left, top, right, bottom) that gives coverage a the crop
-    the line finder cuts, sized by the ink of its letters as the end of
+    the line finder cuts, sized by the ink of its letters as find in
     linefind.go does. It is negative where the crop is inside a."""
     on = a > 0.3
     cols, found = np.nonzero(on.any(0))[0], blobs(on)
