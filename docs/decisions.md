@@ -90,12 +90,12 @@ recognizers, which read them as characters. A family now counts as on the
 page only once it leads a line two em wide by a clear margin. The layout
 scenes went from 58 stray words to 42 and 33, as few as Western alone gives.
 
-**Short lines name the script together (2026-12-23).** A menu of short words
+**A script from short lines alone (2026-12-23).** A menu of short words
 has no line two em wide, so its script never counted as on the page and every
 line read as Western. A Hebrew menu of Open, Close, Copy and Paste read as пл5,
-ID, плwn and ат. When no line is wide and clear enough, the leads of each
-family's lines are now added up. The family with the largest total is on the page
-if it comes to 12, the lead one wide line needs.
+ID, плwn and ат. When no line is wide and clear enough, yomi now adds up the leads
+of each family's lines. The family with the largest total is on the page if that
+total is at least 12, the lead one wide line needs.
 
 On 264 menus of three to eight lines in 22 languages, 892 of 1,353 labels read
 exactly, up from 847. On 264 menus of other words 891 of 1,346 did, up from 832,
@@ -103,10 +103,10 @@ and no menu read worse. Urdu, Amharic, Persian and Arabic gained the most. Seven
 of 90 Nastaliq pages had read as Latin and now read as Urdu. No evaluation set,
 website or real capture changed.
 
-Without the least total, windows of a few symbols went to other scripts. ⌃A read
-as へ and a lone ✓ as nothing. With it, 5 of 324 small windows of numbers,
-shortcuts, symbols and short Western words changed. They gained 3 labels and lost
-none, and two of them gained 三 for a ☰ icon.
+Without the limit of 12, some windows of a few symbols went to other scripts. ⌃A
+read as へ and a lone ✓ as nothing. With the limit, 5 of 324 small windows of
+numbers, shortcuts, symbols and short Western words changed. They gained 3 labels
+and lost none. Two now read a ☰ icon as 三, and one reads two 🔍 icons as և.
 
 Burmese and Lao menus still read poorly. The router gives most of their short
 words to other families.
@@ -697,8 +697,8 @@ in Safari's Arabic font.
 
 **Right-to-left lines in the finder's own crops (2026-12-23).** Training lines
 were cropped by their font's height plus a margin. The line finder sizes a crop
-by the ink, so a short word of low letters came in tighter than any training
-line. The `rtl-tight` family renders one to three words in the finder's crop.
+by the ink, so the crop of a short word of low letters was tighter than those of
+the training lines. The `rtl-tight` family renders one to three words in the finder's crop.
 
 The shipped model was fine-tuned on it in three rounds of 4,000 steps, beside the
 rtl and Urdu lines. The rounds added 200,000, 200,000 and 300,000 tight lines, the
@@ -707,21 +707,21 @@ rounds. The third alone read fewer words that end in د.
 
 At 1x / 2x interface text rose from 95.0 / 95.1% to 95.4 / 95.8% of characters,
 open-font text from 94.2 / 94.4% to 94.6 / 94.8% and the held-out words from 90.9
-/ 91.1% to 92.9 / 93.5%, most of it Urdu. By whole words, Arabic interface text
-rose from 84.2 / 86.6% to 87.0 / 88.6% and passed Vision. In Geeza Pro menus 350 of
-480 labels read exactly, up from 309. Those menus and a probe of 36 Persian words
-chose between the rounds. The four right-to-left windows of the real captures
+/ 91.1% to 92.9 / 93.5%. Most of the held-out gain is Urdu. By whole words, Arabic
+interface text rose from 84.2 / 86.6% to 87.0 / 88.6%, above Vision's 81.6 / 87.3%.
+In Geeza Pro menus 350 of 480 labels read exactly, up from 309. The rounds were
+compared on those menus and on 36 Persian words at six sizes. The four right-to-left windows of the real captures
 gained 10 characters. The held-out websites won and lost no word. CPU time is
 within 3%, and the weights are the same size.
 
-It costs some words the old model read. On open-font text it won 59 / 49 and lost
+Some words the old model read are lost. Open-font text won 59 / 49 words and lost
 36 / 34. Strays rose by up to 10 on each rendered set and by 16 / 18 on the
 held-out websites, which have about 12,300. The BBC Arabic window lost one
-character. دانلود in the Persian test menu read right in light, dark and bold, and
-now does in one of the three. Over six sizes it reads right 11 times in 18, up
-from 7. The test asks for it once.
+character. The Persian test menu has دانلود in light, dark and bold. The old model
+read all three, and the new one reads one, so the test now asks for one. Over six
+sizes the new model reads it 11 times in 18, up from 7.
 
-The tight lines make the gain. The same fine-tune without them won 26 open-font
+The gain comes from the tight lines. The first round without them won 26 open-font
 words, lost 67, and lost 27 characters on the real captures.
 
 A label whose own crop is at least 1.1 times as tall as its row's crop is now read
@@ -731,7 +731,8 @@ second round's weights that read 7 more menu labels and 7 more open-font words, 
 lost none. The old weights gained nothing from it in the menus.
 
 On the 180 Urdu pages of the Urdu letter rule, 4,782 of 8,148 words read right, up
-from 3,537. The rule now takes none of them for Arabic, where it took 3.
+from 3,537. The rule now removes the Urdu letters from none of the pages, down
+from 3.
 
 Rejected: the mean of the old weights and the second round's, at 60, 75 and 90%
 of the new. It lost fewer words and gained fewer.

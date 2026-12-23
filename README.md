@@ -113,7 +113,7 @@ Against Apple Vision's accurate mode, the best OCR macOS ships. 1x / 2x.
 | Interface text, 17 Western languages | **95.4% / 95.8%** | 86.3% / 86.3% |
 | Interface text, Chinese, Japanese, Korean (characters) | **97.3% / 97.6%** | 92.6% / 92.4% |
 | Interface text, Thai (characters) | **98.1% / 98.1%** | 93.3% / 92.6% |
-| Interface text, Hebrew | **86.1% / 86.5%** | 2.2% / 2.3% |
+| Interface text, Hebrew | **87.4% / 87.9%** | 2.2% / 2.3% |
 | Interface text, Arabic | **87.0% / 88.6%** | 81.6% / 87.3% |
 | Interface text, Hindi | 90.2% / 91.0% | **92.1% / 92.4%** |
 | 28 live captures of apps and web pages, 15 languages | **80.3%** | 67.1% |
