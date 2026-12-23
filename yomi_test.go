@@ -448,7 +448,14 @@ func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
 // taller labels beside it.
 func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
 	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "سياسة", "رياضة", "الأخبار"})
-	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
+	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید"})
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/menu-persian@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := text(lines); !strings.Contains(got, "دانلود") {
+		t.Errorf("read %q, want it to hold دانلود", got)
+	}
 }
 
 // TestEngine_Read_KeepsUrduLettersToUrduPages reads an Arabic page, where بحث

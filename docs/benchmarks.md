@@ -5,8 +5,10 @@ Vision, PaddleOCR, tesseract and Windows.Media.Ocr were run again on an idle
 host on 2026-12-13. Each read the same text in the same boxes as in its last
 run (yomi's on 2026-11-29, the others' on 2026-11-22), so only their timings
 changed. The live captures were taken again the same day from the same apps
-and pages, so their numbers moved with what the pages showed. Results read as
-1x / 2x.
+and pages, so their numbers moved with what the pages showed. yomi's Arabic,
+Hebrew, Persian and Urdu rows under macOS were run again on 2026-12-23, with new
+right-to-left weights. The Linux, Windows and fractional scale tables still show
+the old ones. Results read as 1x / 2x.
 
 ## The sets
 
@@ -37,8 +39,8 @@ sentence that wraps counts line by line.
 | :-- | :--- | :-------------- | :-------- |
 | Western, 17 languages | **95.4% / 95.8%** | 86.3% / 86.3% | 85.9% / 86.8% |
 | CJK | 97.3% / 97.6% | 92.6% / 92.4% | **98.4% / 98.8%** |
-| Arabic | **81.8%** / 84.5% | 81.6% / **87.3%** | 64.1% / 78.9% |
-| Hebrew | **86.1% / 86.5%** | 2.2% / 2.3% | no recognizer |
+| Arabic | **87.0% / 88.6%** | 81.6% / 87.3% | 64.1% / 78.9% |
+| Hebrew | **87.4% / 87.9%** | 2.2% / 2.3% | no recognizer |
 | Hindi | 90.2% / 91.0% | **92.1% / 92.4%** | 83.1% / 86.7% |
 | Thai | **98.1% / 98.1%** | 93.3% / 92.6% | 97.1% / 92.7% |
 | Lao, Khmer, Myanmar, held out, 1x | **83.9%, 91.0%, 87.8%** | 21.8%, 26.8%, 7.1% | no recognizer |
@@ -58,8 +60,8 @@ used, reads Western interface text at 37% / 57% and the other scripts at
 | :--- | :--- | :-------------- |
 | 17 Western languages | **98.2% / 98.5%** | 89.6% / 90.2% |
 | Chinese, Japanese, Korean | **98.4% / 98.6%** | 95.3% / 95.2% |
-| Arabic | 76.3% / 76.7% | **82.6% / 86.3%** |
-| Hebrew, Persian, Urdu, 1x | **91.9%, 68.8%, 79.0%** | 0.8%, 33.8%, 21.0% |
+| Arabic | 78.2% / 78.3% | **82.6% / 86.3%** |
+| Hebrew, Persian, Urdu, 1x | **93.2%, 71.4%, 82.9%** | 0.8%, 33.8%, 21.0% |
 | Hindi, Marathi, Nepali, 1x | **89.7%, 93.8%, 86.7%** | 89.2%, 92.9%, 85.5% |
 | Eight other Indic scripts | **48% to 83%** | 0% to 5% |
 | Thai | **97.9% / 98.4%** | 96.7% / 96.2% |
@@ -174,8 +176,7 @@ within 0.2 points of float32.
 
 ## Where yomi is behind
 
-- **Arabic** trails Vision by 2.8 points at 2x on interface text and by 6 to
-  10 on the open set, and Windows.Media.Ocr by 0.8 at 2x.
+- **Arabic** trails Vision by 4 to 8 points on the open set.
 - **App layouts on Windows at 1x** read in 27 ms a page, where
   Windows.Media.Ocr takes 23.
 - **Hindi** trails Vision by 1.4 to 1.9 points.

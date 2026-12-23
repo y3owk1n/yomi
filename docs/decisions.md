@@ -674,6 +674,47 @@ look-alikes it aimed at only 稿 was fixed.
 interface sans left Arabic interface text flat and did not fix ح read as ج
 in Safari's Arabic font.
 
+**Right-to-left lines in the finder's own crops (2026-12-23).** Training lines
+were cropped by their font's height plus a margin. The line finder sizes a crop
+by the ink, so a short word of low letters came in tighter than any training
+line. The `rtl-tight` family renders one to three words in the finder's crop.
+
+The shipped model was fine-tuned on it in three rounds of 4,000 steps, beside the
+rtl and Urdu lines. The rounds added 200,000, 200,000 and 300,000 tight lines, the
+last with more Persian. The weights that ship are the mean of the second and third
+rounds. The third alone read fewer words that end in د.
+
+At 1x / 2x interface text rose from 95.0 / 95.1% to 95.4 / 95.8% of characters,
+open-font text from 94.2 / 94.4% to 94.6 / 94.8% and the held-out words from 90.9
+/ 91.1% to 92.9 / 93.5%, most of it Urdu. By whole words, Arabic interface text
+rose from 84.2 / 86.6% to 87.0 / 88.6% and passed Vision. In Geeza Pro menus 350 of
+480 labels read exactly, up from 309. Those menus and a probe of 36 Persian words
+chose between the rounds. The four right-to-left windows of the real captures
+gained 10 characters. The held-out websites won and lost no word. CPU time is
+within 3%, and the weights are the same size.
+
+It costs some words the old model read. On open-font text it won 59 / 49 and lost
+36 / 34. Strays rose by up to 10 on each rendered set and by 16 / 18 on the
+held-out websites, which have about 12,300. The BBC Arabic window lost one
+character. دانلود in the Persian test menu read right in light, dark and bold, and
+now does in one of the three. Over six sizes it reads right 11 times in 18, up
+from 7. The test asks for it once.
+
+The tight lines make the gain. The same fine-tune without them won 26 open-font
+words, lost 67, and lost 27 characters on the real captures.
+
+A label whose own crop is at least 1.1 times as tall as its row's crop is now read
+from the row's crop too. The finder had taken the whole height of a bold دانلود
+for a lowercase letter and cut a crop almost three times as tall. With the
+second round's weights that read 7 more menu labels and 7 more open-font words, and
+lost none. The old weights gained nothing from it in the menus.
+
+On the 180 Urdu pages of the Urdu letter rule, 4,782 of 8,148 words read right, up
+from 3,537. The rule now takes none of them for Arabic, where it took 3.
+
+Rejected: the mean of the old weights and the second round's, at 60, 75 and 90%
+of the new. It lost fewer words and gained fewer.
+
 **Fine-tuning from the shipped models (2026-11-26).** The checkpoints behind
 the shipped models were never published. `train.py --init` now loads an
 exported model directly, rebuilding the network from its weights with the
@@ -706,8 +747,8 @@ same pixels.
 
 ## Open problems
 
-- Arabic trails Vision on interface text, by 2.8 points at 2x and more on the
-  open set. Two kinds of fine-tune have not moved it.
+- Arabic trails Vision by 4 to 8 points on the open set.
+- Short Persian labels still misread often, as دانلود does at some sizes.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than

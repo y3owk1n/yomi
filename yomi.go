@@ -307,6 +307,9 @@ const (
 	rowMinH = 6
 	// rowGain is the least height of a row over that of a label it sizes a crop for.
 	rowGain = 1.2
+	// looseCrop is how much taller than the row's crop a label's own is when the
+	// finder took a whole bold word for one lowercase letter.
+	looseCrop = 1.1
 )
 
 // tallRead reads right-to-left line i again from taller crops while net is
@@ -338,7 +341,8 @@ func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prep
 // tallCrops returns the taller crops of box i. The first is its own crop,
 // tallCrop times as tall. The second is padded around the ink of its row, as
 // the labels of a menu share a font and some have the tall letters the others
-// lack. It is left out when the row is under rowGain times as tall as the box.
+// lack. It is left out when the row is under rowGain times as tall as the box,
+// unless the box's own crop is at least looseCrop times as tall as the row's.
 func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
 	crop := boxes[i].Crop
 	// Split as the crop is, about 0.7 of it above the baseline.
@@ -354,7 +358,7 @@ func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
 		}
 	}
 	crops := []image.Rectangle{pad(crop.Min.Y, crop.Max.Y, (tallCrop-1)*float64(crop.Dy()))}
-	if h := float64(y1 - y0); h >= rowGain*float64(own.Dy()) {
+	if h := float64(y1 - y0); h >= rowGain*float64(own.Dy()) || float64(crop.Dy()) >= looseCrop*2*h {
 		crops = append(crops, pad(y0, y1, h))
 	}
 	return crops
