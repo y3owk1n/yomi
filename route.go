@@ -109,14 +109,33 @@ func cjkHinted(lines []prepared) bool {
 }
 
 // pageFamilies returns the families the lines of one page are written in,
-// each with how many of its lines the router picked it for confidently.
+// each with how many of its lines the router picked it for confidently. A menu
+// of short words may have no such line. It is in the family whose lines lead by
+// the most in total, when that comes to pageMargin.
 func pageFamilies(lines []prepared) map[string]int {
-	page := map[string]int{}
+	page, leads := map[string]int{}, map[string]float64{}
 	for _, l := range lines {
 		r := l.route
-		if len(r.labels) > 1 && l.w >= pageWidth && r.scores[0]-r.scores[1] >= pageMargin {
+		if len(r.labels) < 2 || r.labels[0] == "none" {
+			continue
+		}
+		lead := r.scores[0] - r.scores[1]
+		leads[r.labels[0]] += lead
+		if l.w >= pageWidth && lead >= pageMargin {
 			page[r.labels[0]]++
 		}
+	}
+	if len(page) > 0 {
+		return page
+	}
+	main, best := "", float64(pageMargin)
+	for f, lead := range leads {
+		if lead > best || lead == best && (main == "" || f < main) {
+			main, best = f, lead
+		}
+	}
+	if main != "" {
+		page[main] = 1
 	}
 	return page
 }

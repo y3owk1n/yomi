@@ -90,6 +90,27 @@ recognizers, which read them as characters. A family now counts as on the
 page only once it leads a line two em wide by a clear margin. The layout
 scenes went from 58 stray words to 42 and 33, as few as Western alone gives.
 
+**Short lines name the script together (2026-12-23).** A menu of short words
+has no line two em wide, so its script never counted as on the page and every
+line read as Western. A Hebrew menu of Open, Close, Copy and Paste read as пл5,
+ID, плwn and ат. When no line is wide and clear enough, the leads of each
+family's lines are now added up. The family with the largest total is on the page
+if it comes to 12, the lead one wide line needs.
+
+On 264 menus of three to eight lines in 22 languages, 892 of 1,353 labels read
+exactly, up from 847. On 264 menus of other words 891 of 1,346 did, up from 832,
+and no menu read worse. Urdu, Amharic, Persian and Arabic gained the most. Seven
+of 90 Nastaliq pages had read as Latin and now read as Urdu. No evaluation set,
+website or real capture changed.
+
+Without the least total, windows of a few symbols went to other scripts. ⌃A read
+as へ and a lone ✓ as nothing. With it, 5 of 324 small windows of numbers,
+shortcuts, symbols and short Western words changed. They gained 3 labels and lost
+none, and two of them gained 三 for a ☰ icon.
+
+Burmese and Lao menus still read poorly. The router gives most of their short
+words to other families.
+
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
 a second read whenever confidence is low, since a recognizer reading a script

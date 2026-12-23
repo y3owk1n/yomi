@@ -81,7 +81,8 @@ e := yomi.New(westernModel,
 `Read` routes every line of a frame before it reads any. A script counts as
 on the page only once a line of real length is written in it, so an icon on
 an English page reads with the Western recognizer rather than the Chinese or
-Arabic one. A line in a family the engine has no recognizer for reads with
+Arabic one. On a page without such a line, as a menu of short words, the short
+lines decide together. A line in a family the engine has no recognizer for reads with
 the model passed to `New`, and a line the router finds no text in reads as
 nothing. Without a router, the model passed to `New` reads every line.
 

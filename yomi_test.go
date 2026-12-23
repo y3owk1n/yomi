@@ -458,6 +458,14 @@ func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsMenusOfShortWords reads a Hebrew menu and an Arabic one.
+// No line of theirs is wide enough to name the page's script by itself, and
+// both once read as Latin letters.
+func TestEngine_Read_ReadsMenusOfShortWords(t *testing.T) {
+	expectEach(t, "testdata/fixtures/menu-hebrew-short@2x.png", 1, []string{"פתח", "סגור", "העתק", "הדבק"})
+	expectEach(t, "testdata/fixtures/menu-arabic-short@2x.png", 1, []string{"فتح", "حفظ", "نسخ", "لصق", "حذف"})
+}
+
 // TestEngine_Read_KeepsUrduLettersToUrduPages reads an Arabic page, where بحث
 // once read as بحٹ, and an Urdu one, which has ٹ and ڈ of its own.
 func TestEngine_Read_KeepsUrduLettersToUrduPages(t *testing.T) {
