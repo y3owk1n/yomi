@@ -634,12 +634,54 @@ const loneFloor = 0.5
 // split into syllables, and at 0.6 Western and right-to-left lose a point.
 const gapBreak = 0.75
 
+// Han, kana and Hangul are all about as wide as the line is tall, so gapBreak
+// falls inside their words. Between two of them a gap is judged against the
+// line's own pitch, its median step from one such character to the next, as
+// Tesseract judges a space against its row. A word breaks at pitchBreak times
+// the pitch, if that is over pitchFloor of the line's height. Korean writes its
+// spaces and the recognizer reads them, so there gapBreak is the floor. A line
+// with under two such steps has no pitch and breaks at shortBreak of the height.
+const (
+	pitchBreak = 1.3
+	pitchFloor = 0.6
+	shortBreak = 0.9
+)
+
+// isWide reports whether r is one of the characters set at an even pitch.
+func isWide(r rune) bool { return isCJK(r) || r == 'ー' }
+
+// widePitch returns the median distance in steps between wide characters read
+// side by side, or 0 when there are under two.
+func widePitch(steps []nn.Step, alpha []rune) float64 {
+	var gaps []int
+	last, prev := -1, 0
+	for j, st := range steps {
+		if st.Class != prev && st.Class != 0 {
+			if !isWide(alpha[st.Class-1]) {
+				last = -1
+			} else {
+				if last >= 0 {
+					gaps = append(gaps, j-last)
+				}
+				last = j
+			}
+		}
+		prev = st.Class
+	}
+	if len(gaps) < 2 {
+		return 0
+	}
+	slices.Sort(gaps)
+	return float64(gaps[(len(gaps)-1)/2])
+}
+
 // decode is greedy CTC: the best class per step, repeats and blanks dropped,
 // spaces splitting words. A word's box spans its first to last character's
 // step, and each character's box meets its neighbours' halfway between steps.
 // It drops a lone character read below loneFloor, since that is nearly always
 // an icon, such as a checkbox read as O or a search glass read as Q, and
-// breaks a word at a gap wider than gapBreak.
+// breaks a word at a gap wider than gapBreak, or pitchBreak between wide
+// characters.
 func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int, scale float64) []Word {
 	sx := float64(r.Dx()) / float64(w)
 	// x is the frame column where step t starts, in logical pixels.
@@ -654,6 +696,12 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 		conf  float32
 		prev  int
 	)
+	// Gaps past which a word breaks, in steps.
+	h := float64(r.Dy()) / (float64(stride) * sx)
+	wideGap := shortBreak * h
+	if pitch := widePitch(steps, alpha); pitch > 0 {
+		wideGap = max(pitchFloor*h, pitchBreak*pitch)
+	}
 	flush := func() {
 		if len(cur) == 0 || len(cur) == 1 && conf < loneFloor {
 			cur, at = nil, nil
@@ -684,8 +732,17 @@ func decode(steps []nn.Step, alpha []rune, stride int, r image.Rectangle, w int,
 			if ch == ' ' {
 				flush()
 			} else {
-				if len(cur) > 0 && float64(j-at[len(at)-1])*float64(stride)*sx > gapBreak*float64(r.Dy()) {
-					flush()
+				if len(cur) > 0 {
+					gap := gapBreak * h
+					if isWide(cur[len(cur)-1]) && isWide(ch) {
+						gap = wideGap
+						if unicode.Is(unicode.Hangul, ch) {
+							gap = max(gap, gapBreak*h)
+						}
+					}
+					if float64(j-at[len(at)-1]) > gap {
+						flush()
+					}
 				}
 				if len(cur) == 0 {
 					conf = st.Prob

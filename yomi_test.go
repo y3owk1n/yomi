@@ -434,6 +434,14 @@ func TestEngine_Read_ClosesChineseQuotes(t *testing.T) {
 		[]string{"磁盘迁移已完成。“继续”以抹掉", "打开“iCloud照片”设置", "“最近删除”中的照片"})
 }
 
+// TestEngine_Read_KeepsCJKLabelsWhole reads Chinese, Japanese and Korean labels
+// at six sizes, and a row of four with a small gap between them. 显示简介 once
+// came back as 显 示简 介, and 首页 分类 as one word.
+func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
+	expectEach(t, "testdata/fixtures/cjk-labels@2x.png", 6,
+		[]string{"显示简介 \n", "全部移除 \n", "設定 \n", "个人收藏 \n", "首页 分类 购物车 我的 \n", "検索する \n", "휴지통 비우기 \n"})
+}
+
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()

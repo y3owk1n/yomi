@@ -245,17 +245,41 @@ number may end in those. On the development sites 7 words were fixed and none
 broken.
 
 **Kana and Han that draw alike (2026-12-23).** In the Mac's Japanese font 入力
-read as 入カ at every size tried, and the particle へ as ヘ. The rules
-turn ヘ with no katakana after it into へ, カ and エ after a Han character into
-力 and 工, and ー beside a Han character into 一. After a number 力 becomes カ, as
-in 数カ月. 口 and ロ are left alone. A rule for them would break 口コミ or 米ロ,
-which are both common.
+often read as 入カ, and the particle へ as ヘ. The rules turn ヘ with no katakana
+after it into へ, カ and エ after a Han character into 力 and 工, and ー beside a
+Han character into 一. After a number 力 becomes カ, as in 数カ月. 口 and ロ are
+left alone. A rule for them would break 口コミ or 米ロ, which are both common.
 
 **An opening curly quote gets a closing one (2026-12-23).** Chinese lines read
-“继续" for “继续”. The quote after an opening “ is now ”. Two thirds of the
-129 words these three rules fixed were quotes. On interface text Chinese, Japanese and
-Korean characters went from 98.0% to 98.2%, and on the open set from 99.1% to
-99.2%. CPU time did not change.
+“继续" for “继续”. The quote after an opening “ is now ”, on lines with Chinese,
+Japanese or Korean in them. On every line the rule changed some 70 correct
+strings in other languages. Now it changes five, most of them mismatched in the
+source. About two thirds of the 126 words these three rules fixed were quotes.
+On interface text Chinese, Japanese and Korean characters went from 98.0% to
+98.2%, and on the open set from 99.1% to 99.2%. CPU time did not change.
+
+**Gaps between wide characters go by the line's own pitch (2026-12-23).** A
+word broke at a gap over 0.75 of the line's height. Han, kana and Hangul are
+nearly that wide, so a label such as 显示简介 could come back in pieces, each
+one a word of its own, and two labels set close together could come back as
+one. Between two such characters the gap is now judged against the line's
+median step from one to the next, an idea taken from how Tesseract finds
+spaces. A word breaks at 1.3 times that step. In Korean the old limit still
+applies when it is the wider one, since below it short labels split. The
+numbers were chosen on the interface, open and development sets, where close
+values scored about the same. The held-out sites were only a check. There
+phrases read whole and exact went from 2,346 to 2,458 of 3,592, split ones from
+230 to 163, and joined ones from 129 to 103. On the open set exact ones went
+from 3,951 to 4,132 of 5,332. The character scores ignore spaces, so none of
+them had shown this. Waiting for two more steps past the pitch split fewer
+words but joined more labels than before the change.
+
+**Not adopted: telling ブ from プ by the kana around them (2026-12-23).** ブ reads
+as プ, and バ as パ, far more often than the reverse. On training lines both
+directions err alike, so shifting the output bias would trade one for the
+other. A table of neighbouring kana from word frequencies picked the wrong one
+in 1.5% of correct interface text, so it would need the network's margin as
+well, and 12,000 entries.
 
 ## Finding lines
 
