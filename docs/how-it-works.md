@@ -175,8 +175,8 @@ a letter.
 
 The Western and CJK recognizers often leave out a full stop or comma with
 nothing after it. When a line reads as ending in a letter but its ink ends in
-a small low mark, its last ten steps are read again with a blank step after
-them, and a mark that follows the same letter is added.
+a small low mark, yomi reads its last ten steps again with a blank step after
+them. It adds the mark if the second read has the same letter before it.
 
 Some fixes happen after decoding:
 

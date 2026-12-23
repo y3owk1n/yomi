@@ -91,21 +91,22 @@ ends of their ink. No box moves more than 12 columns of the 32 row crop from its
 step, or a label in a button would reach the button's border.
 
 It was measured on text in 14 languages against the browser's own character
-positions. At 1x / 2x the middle of 207 / 207 of 1,783 / 1,787 commas and full stops
-was outside the character, and now of 41 / 45. For letters it went from 191 / 180 to
-144 / 123 of about 14,000. The real captures gained 32 characters. The held-out
-websites won 22 words and lost 3 at each scale, with 52 / 43 more strays on about
-12,300. The other sets won 12 words and lost 18 over both scales, and the development
-websites won 26 and lost 5. No text reads differently, and CPU time did not change.
+positions. Of 1,783 / 1,787 commas and full stops at 1x / 2x, the middle of the box
+was off the mark on 207 / 207, and now is on 41 / 45. Of about 14,000 letters it was
+off on 191 / 180, and now is on 144 / 123. The real captures gained 32 characters.
+The held-out websites won 22 words and lost 3 at each scale, with 52 / 43 more
+strays on about 12,300. The other sets won 12 words and lost 18 over both scales,
+and the development websites won 26 and lost 5. No text reads differently, and CPU
+time did not change.
 
 A table cell's lines above and below are in the crop of its text, so no column was
-blank and the box of a lone letter hung off its right side. A row of ink that spans
-the whole crop no longer counts when looking for blank columns. Where the ink still
-runs on past the 12 columns, as in a button, a line's first character starts four
-columns before its step. In bordered tables of Hindi letters the middle of the boxes
-went from 6 to 8 px off to 0.2 to 2.1 px. The real captures hit 1,067 of 1,079
-clickable labels, up from 1,065. The rendered sets won 3 words and the held-out
-websites 2, and none was lost.
+blank and the box of a lone letter sat too far right. yomi now ignores a row of ink
+that spans the whole crop when it looks for blank columns. Where the ink still runs
+on past the 12 columns, as in a button, a line's first character starts four columns
+before its step. In bordered tables of Hindi letters the middle of the boxes went
+from 6 to 8 px off to 0.2 to 2.1 px. The real captures hit 1,067 of 1,079 clickable
+labels, up from 1,065. The rendered sets won 3 words and the held-out websites 2,
+and none was lost.
 
 Rejected: ending a word at the first gap wider than two columns. Indic lines shrink
 more, so a space can be that narrow, and open Indic text lost 498 / 419 words.
@@ -161,7 +162,7 @@ and lost none. Two now read a ☰ icon as 三, and one reads two 🔍 icons as �
 
 Burmese and Lao menus still read poorly, at 48 of 144 and 16 of 128 labels. With
 the Southeast Asian recognizer reading every line, Burmese reaches 70, so the
-router costs it 22. Lao reaches only 18, so its recognizer is at fault.
+router costs it 22. Lao reaches only 18, so most of its loss is in the recognizer.
 
 **Not adopted: other ways to name the script of a short menu (2026-12-23).** Of 103
 menus with no line clear enough, in scripts other than Western, the rule above names
@@ -765,15 +766,15 @@ look-alikes it aimed at only 稿 was fixed.
 stops in training follow a space, which Korean never writes, and under 1 in 200
 Korean lines end in a tight one. A round of 3,000 steps added 150,000 Korean lines
 with the marks set tight, a third of them ending as a sentence. On rendered Korean
-lines that hold a full stop it read the stop in 665 of 672, up from 656. On the
-Korean Wikipedia window it read 4 of the 13 stops and commas that were missed, and
-one label fewer.
+lines that hold a full stop it read the stop in 665 of 672, up from 656. The shipped
+model misses 13 stops and commas on the Korean Wikipedia window, and the new one read
+4 of them. It lost one clickable label there.
 
 Korean words did not gain. Interface text won 9 and lost 8 over both scales, and
-open-font text won 11 and lost 15. Chinese lost. Its interface text won 52 and lost
-66, and the Chinese Wikipedia window fell from 525 to 515 of 615 characters, with
-the page title 光學字元辨識 read as 光學字元辦識. The real windows together lost 10
-characters and gained 33 strays.
+open-font text won 11 and lost 15. Chinese interface text won 52 and lost 66. The
+Chinese Wikipedia window fell from 525 to 515 of 615 characters, and its title
+光學字元辨識 read as 光學字元辦識. The real windows together lost 10 characters and gained 33
+strays.
 
 **Not adopted: Arabic interface fonts (2026-11-26).** A fine-tune on Arabic
 interface sans left Arabic interface text flat and did not fix ح read as ج
