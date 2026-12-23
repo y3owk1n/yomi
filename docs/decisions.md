@@ -108,8 +108,9 @@ read as へ and a lone ✓ as nothing. With the limit, 5 of 324 small windows of
 numbers, shortcuts, symbols and short Western words changed. They gained 3 labels
 and lost none. Two now read a ☰ icon as 三, and one reads two 🔍 icons as և.
 
-Burmese and Lao menus still read poorly. The router gives most of their short
-words to other families.
+Burmese and Lao menus still read poorly, at 48 of 144 and 16 of 128 labels. With
+the Southeast Asian recognizer reading every line, Burmese reaches 70, so the
+router costs it 22. Lao reaches only 18, so its recognizer is at fault.
 
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
@@ -771,6 +772,9 @@ same pixels.
 
 - Arabic trails Vision by 4 to 8 points on the open set.
 - Short Persian labels still misread often, as دانلود does at some sizes.
+- Lao in Lao Sangam MN, the font macOS draws it in, loses its narrow letters,
+  mostly າ. Of 68 labels at 14 px, 8 read exactly there and 54 in Noto Serif Lao,
+  which training never saw. Training has Lao in four open families only.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
