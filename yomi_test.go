@@ -183,6 +183,31 @@ func TestEngine_Read_BoxesPunctuationAfterAWideCharacter(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_BoxesLettersInATable checks that the boxes of single letters
+// in table cells sit on the letters, with the table's lines in the crop.
+func TestEngine_Read_BoxesLettersInATable(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/table-hindi@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	centres := map[string]int{"त": 38, "थ": 85, "न": 223, "प": 266, "ब": 360, "भ": 404} // where the browser drew them
+	for _, l := range lines {
+		for _, w := range l.Words {
+			want, ok := centres[w.Text]
+			if !ok {
+				continue
+			}
+			if got := (w.Box.Min.X + w.Box.Max.X) / 2; got < want-2 || got > want+2 {
+				t.Errorf("box of %q is centred on %d, want %d", w.Text, got, want)
+			}
+			delete(centres, w.Text)
+		}
+	}
+	if len(centres) > 0 {
+		t.Errorf("did not read the letters at %v", centres)
+	}
+}
+
 // TestEngine_Read_ReadsAStopAtTheEndOfALine checks that Korean sentences keep
 // the full stop that ends their line.
 func TestEngine_Read_ReadsAStopAtTheEndOfALine(t *testing.T) {

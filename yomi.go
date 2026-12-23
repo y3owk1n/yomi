@@ -953,13 +953,23 @@ const (
 	// from its step, in columns. Ink that goes on further is the fill or border
 	// of a button.
 	glyphReach = 12
+	// glyphLead is how far before its step a line's first character starts when
+	// the ink before it goes on past glyphReach, in columns.
+	glyphLead = 4
 )
 
-// blankColumns reports which of the w columns of ink are blank.
+// blankColumns reports which of the w columns of ink are blank. A row with ink
+// in every column is a line above or below the text, as in a table, and does
+// not count.
 func blankColumns(ink []float32, w int) []bool {
 	sums := make([]float32, w)
-	for i, v := range ink {
-		sums[i%w] += v
+	for row := range slices.Chunk(ink, w) {
+		if slices.Min(row) > blankInk {
+			continue
+		}
+		for x, v := range row {
+			sums[x] += v
+		}
 	}
 	blank := make([]bool, w)
 	for x, v := range sums {
@@ -1004,8 +1014,8 @@ func inkEnd(blank []bool, x int) int {
 	return end
 }
 
-// inkStart returns where the ink that leads up to column x starts, or x when
-// it starts past glyphReach.
+// inkStart returns where the ink that leads up to column x starts, or
+// glyphLead before x when it starts past glyphReach.
 func inkStart(blank []bool, x int) int {
 	start := x
 	for c := x - 1; c >= 0 && start-c-1 <= glyphGap; c-- {
@@ -1014,7 +1024,7 @@ func inkStart(blank []bool, x int) int {
 		}
 	}
 	if x-start > glyphReach {
-		return x
+		return x - glyphLead
 	}
 	return start
 }

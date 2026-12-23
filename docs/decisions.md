@@ -98,6 +98,15 @@ websites won 22 words and lost 3 at each scale, with 52 / 43 more strays on abou
 12,300. The other sets won 12 words and lost 18 over both scales, and the development
 websites won 26 and lost 5. No text reads differently, and CPU time did not change.
 
+A table cell's lines above and below are in the crop of its text, so no column was
+blank and the box of a lone letter hung off its right side. A row of ink that spans
+the whole crop no longer counts when looking for blank columns. Where the ink still
+runs on past the 12 columns, as in a button, a line's first character starts four
+columns before its step. In bordered tables of Hindi letters the middle of the boxes
+went from 6 to 8 px off to 0.2 to 2.1 px. The real captures hit 1,067 of 1,079
+clickable labels, up from 1,065. The rendered sets won 3 words and the held-out
+websites 2, and none was lost.
+
 Rejected: ending a word at the first gap wider than two columns. Indic lines shrink
 more, so a space can be that narrow, and open Indic text lost 498 / 419 words.
 Moving the edge between two characters to a blank column near halfway put letters
