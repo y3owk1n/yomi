@@ -116,11 +116,11 @@ words on the rendered sets.
 
 **Footnote marks are read on their own (2026-12-24).** A raised [3] stands small and
 high in its line's crop. yomi read 2 of the 45 characters of such marks on the real
-captures, and the mark often spoiled the full stop before it. The finder now marks a
-run of glyphs that starts and ends at a bracket's height and ends 2 px or more above
-the text beside it. Each mark is read from a crop of its own with its brackets blanked,
-by the Western recognizer with its digits alone, and is left out of the line's read. It
-stands when every digit reads at 0.9 or more.
+captures, and often misread the full stop before one. The finder now looks for a run
+of glyphs that starts and ends at a bracket's height, with its bottom 2 px or more
+above the text beside it. yomi blanks the mark's brackets and reads it from a crop
+of its own, with the Western recognizer limited to digits. When every digit reads at
+0.9 or more, the mark becomes a word and is blanked in the line's crop.
 
 That reads 42 of the 45 characters, and the real captures gained 47. The rule was
 made on those windows, so it was also run on new renders of 1,792 marks in eight
@@ -133,8 +133,8 @@ seven marks.
 Rejected: reading touching marks with digits and brackets alone. The recognizer then
 read runs of plain letters as digits, and the real captures lost 269 characters.
 Trying every run beside a descender for touching marks cost 30% more CPU on Korean
-Wikipedia, so such a run must also clear the baseline and rise above the text beside
-it.
+Wikipedia, so such a run must also end above the baseline and start above the top of
+the text beside it.
 
 **A line's last full stop is read again (2026-12-23).** yomi dropped the full stop
 that ends a Korean sentence. The mark was inside the crop, but it was the last thing
@@ -426,12 +426,12 @@ every line's ink and needs four fifths of the rest within 8 levels.
 apple.com rose from 74.5 to 84.2%.
 
 **Text as bright as its background (2026-12-24).** The blue links over the grey globe
-on Wikipedia's front pages have the globe's luma, so the finder could not see them. A
+on Wikipedia's front pages have the globe's luma, so the finder did not find them. A
 third pass, alongside the first two, finds lines in the frame's tint, which is how much
-bluer than red each pixel is. A line is kept when the tint around it is plain, it is at
-least 1.5 times as wide as tall, and lines about as tall found in luma cover less than
-half of it. It is read from its tint. Words that the luma read already covers half of
-are left out.
+bluer than red each pixel is. The pass keeps a line that is at least 1.5 times as wide
+as tall and has plain tint around it. It drops a line when luma lines of about its
+height cover half of it. yomi reads the line from its tint, and leaves out each word
+that the luma read covers half of.
 
 The real captures gained 48 characters, and 1,071 of 1,079 clickable labels are hit, up
 from 1,067, with no more strays. The held-out websites won 2 words at each scale and
@@ -439,9 +439,10 @@ lost none, and their strays rose by 57 / 56 on about 12,400. The rendered sets w
 word and lost 1. On one core it costs 4 to 6% more CPU. Green text on a grey of its own
 luma is still not seen, since its blue and red are near equal.
 
-Rejected: leaving out a tinted line that any luma line touches, since the scraps of a
-picture touch nearly every line on it. Nothing was gained. Keeping a word the luma read
-also has made doubled words such as cchhiillddhhoooodd.
+Rejected: leaving out a tinted line that any luma line touches. The luma passes find
+pieces of a picture as lines, and those touch the text over it, so no label was gained.
+Also rejected: keeping a word that the luma read has too. It made doubled words such as
+cchhiillddhhoooodd.
 
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
