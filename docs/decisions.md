@@ -448,6 +448,28 @@ where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
 
+**A third crop sized by the row (2026-12-23).** The labels of a menu share a
+font, and some have the tall letters the others lack. When the crop above still
+leaves a right-to-left line unsure, yomi reads it once more from a crop padded
+around the ink of every label on its row, 0.7 of that height above and 0.3 below.
+The row must be at least 1.2 times as tall as the label. The surest read stays.
+
+In the same menus 95 of 135 Arabic labels read exactly, up from 89, and 46 of 105
+Persian ones, up from 33. With other words 101 of 135 did, up from 96, and 61 of
+105, up from 53. The held-out words won 6 at each scale and lost 1 / 0.
+Interface and open-font text moved by two words or fewer. The real captures
+gained 2 characters and no window lost any. The dev websites kept every word.
+Right-to-left windows take about 3% more CPU.
+
+Rejected: a row of any height, with 12 more Persian labels, where three labels on
+an Arabic Wikipedia page read worse. Their rows were no more than 1.12 times as
+tall as they were. A padding of 0.6 above, where بشنوید in the Persian menu read
+as other letters but surer. The row's crop before the taller one, where rendered
+text lost 18 words instead of 9, both measured without the 1.2 rule. A crop 1.5
+or 1.7 times as tall in place of 1.3, which read more menu labels. Over both
+scales of open-font text the 1.5 crop won 20 words and lost 36, and the 1.7 crop
+won 21 and lost 54.
+
 **Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
 the strokes of a Han, kana or Hangul glyph are far enough apart that the finder
 takes the upper and lower parts of one row for two lines. Both read as noise.

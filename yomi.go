@@ -288,33 +288,65 @@ const (
 	// only under tallWideDoubt.
 	tallWide      = 192
 	tallWideDoubt = 0.9
-	// tallCrop is the height of the second crop over that of the first.
+	// tallCrop is the height of the taller crop over that of the first.
 	tallCrop = 1.3
+	// rowMinH is the least ink height of a label that counts for its row.
+	rowMinH = 6
+	// rowGain is how much taller than a label its row must be to size its crop.
+	rowGain = 1.2
 )
 
-// tallRead reads right-to-left line i again from a taller crop when net is
-// unsure of steps, and returns the surer read with the line it came from. The
+// tallRead reads right-to-left line i again from taller crops while net is
+// unsure of steps, and returns the surest read with the line it came from. The
 // finder sizes a crop by the height of the glyphs. The joined letters of a
 // short Arabic word are low for their font's line, so the crop is tighter than
-// the ones net trained on. net makes both reads, so their sureness compares.
+// the ones net trained on. net makes every read, so their sureness compares.
 func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, net *nn.Model, steps []nn.Step, s *nn.Scratch) (prepared, []nn.Step) {
+	doubt := tallDoubt
+	if p.w > tallWide {
+		doubt = tallWideDoubt
+	}
 	sure := sureness(steps)
-	if sure >= tallDoubt || p.w > tallWide && sure >= tallWideDoubt {
-		return p, steps
+	for _, crop := range tallCrops(boxes, i) {
+		if sure >= doubt {
+			break
+		}
+		q := e.prepare(frame, boxes, i, crop, scale)
+		if q.x == nil {
+			continue
+		}
+		if st := net.Steps(q.x, q.w, s); sureness(st) > sure {
+			p, steps, sure = q, st, sureness(st)
+		}
+	}
+	return p, steps
+}
+
+// tallCrops returns the taller crops of box i. The first is its own crop,
+// tallCrop times as tall. The second is padded around the ink of its row, as
+// the labels of a menu share a font and some have the tall letters the others
+// lack. It is left out when the row is hardly taller than the box.
+func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
+	// About 0.7 of a crop's padding is above the ink and 0.3 below.
+	pad := func(y0, y1 int, above, below float64) image.Rectangle {
+		c := boxes[i].Crop
+		return image.Rect(c.Min.X, y0-int(above+0.5), c.Max.X, y1+int(below+0.5))
+	}
+	own := boxes[i].Ink
+	y0, y1 := own.Min.Y, own.Max.Y
+	for j, b := range boxes {
+		h, shared := b.Ink.Dy(), min(b.Ink.Max.Y, own.Max.Y)-max(b.Ink.Min.Y, own.Min.Y)
+		if j != i && h >= rowMinH && h <= 2*own.Dy() && own.Dy() <= 2*h && shared*3 >= 2*min(h, own.Dy()) {
+			y0, y1 = min(y0, b.Ink.Min.Y), max(y1, b.Ink.Max.Y)
+		}
 	}
 	crop := boxes[i].Crop
 	more := (tallCrop - 1) * float64(crop.Dy())
-	// Split as the crop is, about 0.7 of it above the baseline.
-	crop.Min.Y -= int(0.7*more + 0.5)
-	crop.Max.Y += int(0.3*more + 0.5)
-	q := e.prepare(frame, boxes, i, crop, scale)
-	if q.x == nil {
-		return p, steps
+	crops := []image.Rectangle{pad(crop.Min.Y, crop.Max.Y, 0.7*more, 0.3*more)}
+	if h := float64(y1 - y0); h >= rowGain*float64(own.Dy()) {
+		crops = append(crops, pad(y0, y1, 0.7*h, 0.3*h))
 	}
-	if st := net.Steps(q.x, q.w, s); sureness(st) > sure {
-		return q, st
-	}
-	return p, steps
+	return crops
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.

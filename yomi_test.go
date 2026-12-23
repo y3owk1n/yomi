@@ -444,9 +444,10 @@ func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
 
 // TestEngine_Read_ReadsShortArabicLabels reads an Arabic menu and a Persian one
 // in light, dark and bold. مشاهدة and بشنوید once read as other letters in all
-// three, from a crop too tight for a short word.
+// three, from a crop too tight for a short word. سياسة needs a crop sized by the
+// taller labels beside it.
 func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
-	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "رياضة", "الأخبار"})
+	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "سياسة", "رياضة", "الأخبار"})
 	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
 }
 
