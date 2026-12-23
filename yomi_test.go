@@ -183,6 +183,21 @@ func TestEngine_Read_BoxesPunctuationAfterAWideCharacter(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAStopAtTheEndOfALine checks that Korean sentences keep
+// the full stop that ends their line.
+func TestEngine_Read_ReadsAStopAtTheEndOfALine(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/stops-korean@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, w := range []string{"말한다.", "분야이다.", "있다.", "참고하십시오."} {
+		if !strings.Contains(got, w) {
+			t.Errorf("%q not read; read:\n%s", w, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

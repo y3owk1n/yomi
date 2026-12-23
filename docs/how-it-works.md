@@ -171,6 +171,11 @@ next word, or on a line's last word at the end of the ink. A word's
 confidence is its least sure character's probability, and a lone character
 under 0.5 is dropped, since that is nearly always an icon read as a letter.
 
+The Western and CJK recognizers often leave out a full stop or comma with
+nothing after it. When a line reads as ending in a letter but its ink ends in
+a small low mark, its last ten steps are read again with a blank step after
+them, and a mark that follows the same letter is added.
+
 Some fixes happen after decoding:
 
 - Right-to-left words come back in logical order.

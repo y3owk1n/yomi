@@ -23,6 +23,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"unicode"
 
@@ -439,6 +440,9 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {
 		steps = e.latinRuns(p, steps, m, s)
 	}
+	if net.Family == "cjk" || net.Family == "western" {
+		steps = endMark(p, steps, net, s)
+	}
 	return e.words(frame, p, scale, net, steps)
 }
 
@@ -612,6 +616,64 @@ func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch)
 		copy(out[lo:hi], run)
 	}
 	return out
+}
+
+// endMark adds the full stop or comma that net missed at the end of steps, its
+// read of p. A mark with nothing after it is often left out, so when the line's
+// ink ends in one its last endContext steps are read again with a blank step
+// after them. The mark stands when it follows the letter the line ended on.
+func endMark(p prepared, steps []nn.Step, net *nn.Model, s *nn.Scratch) []nn.Step {
+	alpha := []rune(net.Alphabet)
+	last := len(steps) - 1
+	for last >= 0 && steps[last].Class == 0 {
+		last--
+	}
+	if last < 0 || !unicode.IsLetter(alpha[steps[last].Class-1]) || !endsLow(p.x, p.w) {
+		return steps
+	}
+	lo := max(0, len(steps)-endContext)
+	cw := (len(steps) - lo + 1) * net.Stride
+	sub := make([]float32, net.Height*cw)
+	for y := range net.Height {
+		copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+lo*net.Stride:(y+1)*p.w])
+	}
+	ws := net.Steps(sub, cw, s)
+	mark := len(ws) - 1
+	for mark >= 0 && ws[mark].Class == 0 {
+		mark--
+	}
+	if mark < 1 || !strings.ContainsRune(".,。、", alpha[ws[mark].Class-1]) {
+		return steps
+	}
+	k := mark - 1
+	for k >= 0 && (ws[k].Class == 0 || ws[k].Class == ws[mark].Class) {
+		k--
+	}
+	if k < 0 || ws[k].Class != steps[last].Class {
+		return steps
+	}
+	out := append(slices.Clone(steps), nn.Step{Prob: 1})
+	out[max(last+1, min(lo+mark, len(steps)))] = ws[mark]
+	return out
+}
+
+// endContext is how many steps endMark reads again.
+const endContext = 10
+
+// endsLow reports whether the last run of inked columns of ink, w columns wide,
+// has nothing in the upper half, as a full stop or comma has.
+func endsLow(ink []float32, w int) bool {
+	blank := blankColumns(ink, w)
+	end := w
+	for end > 0 && blank[end-1] {
+		end--
+	}
+	start := end
+	for start > 0 && !blank[start-1] {
+		start--
+	}
+	upper := blankColumns(ink[:len(ink)/2/w*w], w)
+	return start > 0 && !slices.Contains(upper[start:end], false)
 }
 
 // latinDoubt and latinContext bound latinRuns. A run is reread when it holds
@@ -789,7 +851,7 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 	sx := float64(r.Dx()) / float64(w)
 	// x is the frame column of column c of ink, in logical pixels.
 	x := func(c float64) int {
-		return int(math.Round((float64(r.Min.X) + c*sx) / scale))
+		return int(math.Round((float64(r.Min.X) + min(c, float64(w))*sx) / scale))
 	}
 	blank := blankColumns(ink, w)
 	y0, y1 := int(float64(r.Min.Y)/scale), int(float64(r.Max.Y)/scale)

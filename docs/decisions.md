@@ -104,6 +104,26 @@ Moving the edge between two characters to a blank column near halfway put letter
 about a quarter closer to their true middle at 2x, but lost about three times as many
 words on the rendered sets.
 
+**A line's last full stop is read again (2026-12-23).** yomi dropped the full stop
+that ends a Korean sentence. The mark was inside the crop, but it was the last thing
+in it. With a word after it, 331 of 336 stops read, and at the end of a line 275. A
+line whose read ends in a letter and whose ink ends in a run of columns with nothing
+in the upper half now has its last ten steps read again with a blank step after them.
+The mark stands when the reread has the same letter before it. That reads 325 of the
+336. The rendered sets won 7 words and lost 1, the held-out websites won 3 and lost
+none, the real captures gained 2 characters, and the CPU time of four of them rose 0
+to 2%. Rereading every line that ends in a letter read 331 but cost 8 to 25%.
+
+Rejected: a blank step after every line. It moved the read of the whole line and not
+only its end. The Indic, Southeast Asian, right-to-left and Caucasian recognizers
+lost more words than they won. With only Western and CJK it won 271 words and lost
+135 on the rendered sets, but the held-out websites won 55 and lost 56, and a real
+Chinese Wikipedia window lost 11 characters, among them the whole title 光學字元辨識.
+
+The stops and commas still missed on Korean pages are in the middle of a line or
+before a footnote such as [3]. Training text sets two thirds of its Korean full stops
+after a space, which Korean never does, and has no footnotes.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons
