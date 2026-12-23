@@ -143,6 +143,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
+	if hinted {
+		lines = e.joinStacked(ctx, frame, boxes, lines, scale, page)
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

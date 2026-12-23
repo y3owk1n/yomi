@@ -445,6 +445,25 @@ Rejected: the taller crop for every line (at 1.5 times, interface text won 67 /
 (open Indic text lost 0.4 points, and interface CJK, Western and Southeast
 Asian text did not gain).
 
+**Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
+the strokes of a Han, kana or Hangul glyph stand far enough apart that the
+finder takes the upper and lower parts of one row for two lines, and both read
+as noise. Geometry alone cannot tell them from two rows of small text, which is
+what sank the shrunken frame below. The read can. On a page with a CJK hint,
+the boxes that touch or nearly touch a line read with a confidence under 0.9
+are read again as one row, up to 56 px tall. The row stands when it is mostly
+CJK, has at least one character for every two heights of its width, reaches 0.7
+and is surer than its pieces. Of 960 headings in four faces from 14 to 40 px
+814 read exactly, up from 656, with the gain at 28 px and over. The real
+captures gained 15 characters and the Chinese Mac windows went from 7 character
+errors to 2 in Simplified, with Traditional the same. Open CJK rose 0.02
+points, interface CJK fell 0.02, the dev websites won 2 words and lost none
+with 7 / 9 more strays, and eleven Traditional faces moved by -0.12 to 0.04
+points with no fewer exact words. A Chinese Mac window takes about 9% longer. Rejected: a confidence of
+0.9 (10 fewer headings) or 0.5 (one word lost on the dev websites), no floor on
+characters (two rows on Yahoo Japan became one sure 習), and trying only groups
+with a piece read as CJK (27 fewer headings).
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the marks above it can fall out of the line. Finding such
