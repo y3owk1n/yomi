@@ -244,6 +244,13 @@ now the digits they draw like. The o of GPT-4o and the l of 2l stay, since a
 number may end in those. On the development sites 7 words were fixed and none
 broken.
 
+**Kana and Han that draw alike (2026-12-23).** In the Mac's Japanese font 入力
+read as 入カ at every size tried, and the particle へ as ヘ. The rules
+turn ヘ with no katakana after it into へ, カ and エ after a Han character into
+力 and 工, and ー beside a Han character into 一. After a number 力 becomes カ, as
+in 数カ月. 口 and ロ are left alone. A rule for them would break 口コミ or 米ロ,
+which are both common.
+
 ## Finding lines
 
 **Ink against flat runs, not a global threshold (2026-11-21).** Screen

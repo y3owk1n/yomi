@@ -419,6 +419,14 @@ func TestEngine_Read_ReadsTheDigitsOfTimesAndDates(t *testing.T) {
 	expectEach(t, "testdata/fixtures/digit-lookalikes@2x.png", 6, []string{"09:30 開始", "00:30", "10월 31일", "GPT-4o"})
 }
 
+// TestEngine_Read_SettlesKanaAndHanLookalikes reads Japanese phrases in light
+// and dark. へ, 力 and the カ of 数カ月 once read as ヘ, カ and 力, which draw
+// the same.
+func TestEngine_Read_SettlesKanaAndHanLookalikes(t *testing.T) {
+	expectEach(t, "testdata/fixtures/kana-lookalikes@2x.png", 3,
+		[]string{"前のページへ戻る", "パスワードを入力してください", "もう一度お試しください", "ヘルプとロゴ", "数カ月"})
+}
+
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()

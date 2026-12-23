@@ -77,3 +77,56 @@ func settleNumber(rs []rune, a, b int) bool {
 }
 
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
+
+// settleKana settles the kana and Han characters that draw alike:
+//   - ヘ with no katakana after it is the particle へ.
+//   - ー beside a Han character and after no kana is 一. After hiragana it is 一
+//     only in a common word, as in 一度, since すげー人 is written too.
+//   - カ and エ after a Han character and before no katakana are 力 and 工, as in
+//     入力. After a number and before a counter, 力 is カ, as in 数カ月.
+//
+// 口 and ロ stay as read, since 口コミ and 米ロ are both common.
+func settleKana(words []Word) {
+	kata := func(r rune) bool { return unicode.Is(unicode.Katakana, r) || r == 'ー' }
+	for i := range words {
+		rs := []rune(words[i].Text)
+		changed := false
+		for k, r := range rs {
+			var p, n rune
+			if k > 0 {
+				p = rs[k-1]
+			}
+			if k+1 < len(rs) {
+				n = rs[k+1]
+			}
+			if kata(n) {
+				continue
+			}
+			han := unicode.Is(unicode.Han, p)
+			to := r
+			switch {
+			case r == 'ヘ':
+				to = 'へ'
+			case r == 'ー' && unicode.Is(unicode.Hiragana, p):
+				if strings.ContainsRune("度致般緒覧定", n) {
+					to = '一'
+				}
+			case r == 'ー' && !kata(p) && (han || unicode.Is(unicode.Han, n)):
+				to = '一'
+			case (r == 'カ' || r == '力') && strings.ContainsRune("国國月所年条", n) &&
+				(isDigit(p) || strings.ContainsRune("一二三四五六七八九十百数何", p)):
+				to = 'カ'
+			case r == 'カ' && han:
+				to = '力'
+			case r == 'エ' && han:
+				to = '工'
+			}
+			if to != r {
+				rs[k], changed = to, true
+			}
+		}
+		if changed {
+			words[i].Text = string(rs)
+		}
+	}
+}
