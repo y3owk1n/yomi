@@ -4,7 +4,6 @@ import (
 	"context"
 	"image"
 	"slices"
-	"unicode"
 
 	"github.com/y3owk1n/yomi/internal/linefind"
 )
@@ -42,33 +41,11 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 	// The unsure pieces alone come first, since the row above may touch them.
 	// Then the sure ones too, as a piece can read as whole glyphs.
 	for _, limit := range []float64{stackDoubt, 2} {
-		var stacks []stack
-		var order []int
-		grouped := make([]bool, len(lines))
-		for i := range boxes {
-			if gone[i] || grouped[i] || sure[i] >= stackDoubt {
-				continue
-			}
-			in, ink := stackOf(boxes, i, func(j int) bool { return !gone[j] && sure[j] < limit })
-			// Pieces side by side are no taller together. Large type breaks up
-			// that way too, small type is words.
-			tallest := 0
-			for _, j := range in {
-				tallest = max(tallest, boxes[j].Ink.Dy())
-			}
-			if len(in) < 2 || tried[ink] || ink.Dy() < stackLarge && ink.Dy()*5 < tallest*6 {
-				continue
-			}
-			tried[ink] = true
-			for _, j := range in {
-				grouped[j] = true
-			}
-			// Padded as capitals, as a Han crop is.
-			h := float64(ink.Dy())
-			side := int(0.35*h + 0.5)
-			crop := image.Rect(ink.Min.X-side, ink.Max.Y-int(1.365*h+0.5), ink.Max.X+side, ink.Max.Y+int(0.6*h+0.5))
-			order = append(order, len(stacks))
-			stacks = append(stacks, stack{in: in, row: linefind.Box{Crop: crop, Ink: ink}})
+		stacks := findStacks(boxes, tried, func(j int) bool { return !gone[j] && sure[j] < stackDoubt },
+			func(j int) bool { return !gone[j] && sure[j] < limit })
+		order := make([]int, len(stacks))
+		for k := range order {
+			order[k] = k
 		}
 		e.each(ctx, order, func(k int) {
 			st := &stacks[k]
@@ -120,6 +97,39 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 	return kept
 }
 
+// findStacks returns the groups of boxes that may be one row. Each holds a box
+// seed allows and others ok allows, and covers an ink not in tried, which it
+// adds to.
+func findStacks(boxes []linefind.Box, tried map[image.Rectangle]bool, seed, ok func(int) bool) []stack {
+	var stacks []stack
+	grouped := make([]bool, len(boxes))
+	for i := range boxes {
+		if grouped[i] || !seed(i) {
+			continue
+		}
+		in, ink := stackOf(boxes, i, ok)
+		// Pieces side by side are no taller together. Large type breaks up
+		// that way too, small type is words.
+		tallest := 0
+		for _, j := range in {
+			tallest = max(tallest, boxes[j].Ink.Dy())
+		}
+		if len(in) < 2 || tried[ink] || ink.Dy() < stackLarge && ink.Dy()*5 < tallest*6 {
+			continue
+		}
+		tried[ink] = true
+		for _, j := range in {
+			grouped[j] = true
+		}
+		// Padded as capitals, as a Han crop is.
+		h := float64(ink.Dy())
+		side := int(0.35*h + 0.5)
+		crop := image.Rect(ink.Min.X-side, ink.Max.Y-int(1.365*h+0.5), ink.Max.X+side, ink.Max.Y+int(0.6*h+0.5))
+		stacks = append(stacks, stack{in: in, row: linefind.Box{Crop: crop, Ink: ink}})
+	}
+	return stacks
+}
+
 // stackOf returns the boxes that make one row with box i, of those ok allows,
 // and the ink they cover.
 func stackOf(boxes []linefind.Box, i int, ok func(int) bool) ([]int, image.Rectangle) {
@@ -149,7 +159,7 @@ func lineSureness(words []Word) (sure float64, n int, cjk bool) {
 		for _, r := range w.Text {
 			n++
 			sure += float64(w.Confidence)
-			if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+			if isCJK(r) {
 				c++
 			}
 		}

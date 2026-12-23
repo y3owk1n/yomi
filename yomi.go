@@ -143,7 +143,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
-	if hinted && mainFamily(page) == "cjk" {
+	if mainFamily(page) == "cjk" {
 		lines = e.joinStacked(ctx, frame, boxes, lines, scale, page)
 	}
 	if err := ctx.Err(); err != nil {
@@ -183,8 +183,7 @@ func fitInk(words []Word, ink image.Rectangle) {
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
-	boxes := []linefind.Box{{Crop: box, Ink: box}}
-	return e.readPrepared(frame, nil, 0, e.prepare(frame, boxes, 0, box, scale), scale, nil, true)
+	return e.readPrepared(frame, nil, 0, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, box, scale), scale, nil, true)
 }
 
 // each runs f for each index in order on the engine's workers, and stops
@@ -334,7 +333,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 		base  []nn.Step // the base model's read, if any
 	)
 	tried := e.pick(p.route, p.w, page)
-	for k, n := range tried {
+	for i, n := range tried {
 		st := n.Steps(p.x, p.w, s)
 		v := sureness(st)
 		if n == e.model.net {
@@ -343,7 +342,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 		// A short line the router's family reads as nothing is an icon or a
 		// mark, and the page's main family would read it as characters. Only
 		// cjkLabel reads it further.
-		if k == 0 && v == 0 && p.w < pageWidth {
+		if i == 0 && v == 0 && p.w < pageWidth {
 			break
 		}
 		if net == nil || v > sure {
