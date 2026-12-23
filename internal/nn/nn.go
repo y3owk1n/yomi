@@ -47,17 +47,19 @@ type Model struct {
 	// precision, or float32 when empty.
 	DType  string `json:"dtype"`
 	Layers []layer
-	// skip marks the classes Steps never picks. nil skips none.
-	skip []bool
+	// skip holds the classes Steps never picks.
+	skip []int
 }
 
 // Without returns m reading every character but those of letters. The weights
 // are shared. m must not have a gated head.
 func (m *Model) Without(letters string) *Model {
 	n := *m
-	n.skip = []bool{false} // the blank
-	for _, r := range m.Alphabet {
-		n.skip = append(n.skip, strings.ContainsRune(letters, r))
+	n.skip = nil
+	for i, r := range []rune(m.Alphabet) {
+		if strings.ContainsRune(letters, r) {
+			n.skip = append(n.skip, i+1)
+		}
 	}
 	return &n
 }
@@ -191,12 +193,14 @@ func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
 		// in order, where a step's logits lie T apart.
 		x := m.run(in, w, s, len(m.Layers))
 		t, c := x.w, x.c
+		for _, k := range m.skip {
+			for j := range t {
+				x.data[k*t+j] = float32(math.Inf(-1))
+			}
+		}
 		steps := make([]Step, t)
 		top := slices.Clone(x.data[:t])
 		for k := 1; k < c; k++ {
-			if m.skip != nil && m.skip[k] {
-				continue
-			}
 			for j, v := range x.data[k*t : (k+1)*t] {
 				if v > top[j] {
 					top[j], steps[j].Class = v, k
@@ -207,9 +211,6 @@ func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
 		// it add under exp(-20) each, so the sum skips them.
 		sum := make([]float64, t)
 		for k := range c {
-			if m.skip != nil && m.skip[k] {
-				continue
-			}
 			for j, v := range x.data[k*t : (k+1)*t] {
 				if v > top[j]-20 {
 					sum[j] += math.Exp(float64(v - top[j]))

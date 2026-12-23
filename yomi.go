@@ -340,10 +340,10 @@ func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prep
 // the labels of a menu share a font and some have the tall letters the others
 // lack. It is left out when the row is hardly taller than the box.
 func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
-	// About 0.7 of a crop's padding is above the ink and 0.3 below.
-	pad := func(y0, y1 int, above, below float64) image.Rectangle {
-		c := boxes[i].Crop
-		return image.Rect(c.Min.X, y0-int(above+0.5), c.Max.X, y1+int(below+0.5))
+	crop := boxes[i].Crop
+	// Split as the crop is, about 0.7 of it above the baseline.
+	pad := func(y0, y1 int, more float64) image.Rectangle {
+		return image.Rect(crop.Min.X, y0-int(0.7*more+0.5), crop.Max.X, y1+int(0.3*more+0.5))
 	}
 	own := boxes[i].Ink
 	y0, y1 := own.Min.Y, own.Max.Y
@@ -353,11 +353,9 @@ func tallCrops(boxes []linefind.Box, i int) []image.Rectangle {
 			y0, y1 = min(y0, b.Ink.Min.Y), max(y1, b.Ink.Max.Y)
 		}
 	}
-	crop := boxes[i].Crop
-	more := (tallCrop - 1) * float64(crop.Dy())
-	crops := []image.Rectangle{pad(crop.Min.Y, crop.Max.Y, 0.7*more, 0.3*more)}
+	crops := []image.Rectangle{pad(crop.Min.Y, crop.Max.Y, (tallCrop-1)*float64(crop.Dy()))}
 	if h := float64(y1 - y0); h >= rowGain*float64(own.Dy()) {
-		crops = append(crops, pad(y0, y1, 0.7*h, 0.3*h))
+		crops = append(crops, pad(y0, y1, h))
 	}
 	return crops
 }
