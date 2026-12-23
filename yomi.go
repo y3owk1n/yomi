@@ -143,7 +143,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
-	if hinted {
+	if hinted && mainFamily(page) == "cjk" {
 		lines = e.joinStacked(ctx, frame, boxes, lines, scale, page)
 	}
 	if err := ctx.Err(); err != nil {
@@ -184,7 +184,7 @@ func fitInk(words []Word, ink image.Rectangle) {
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
 	boxes := []linefind.Box{{Crop: box, Ink: box}}
-	return e.readPrepared(frame, boxes, 0, e.prepare(frame, boxes, 0, box, scale), scale, nil, true)
+	return e.readPrepared(frame, nil, 0, e.prepare(frame, boxes, 0, box, scale), scale, nil, true)
 }
 
 // each runs f for each index in order on the engine's workers, and stops
@@ -285,6 +285,10 @@ func (e *Engine) hanCrop(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 const (
 	// tallDoubt is the sureness under which a right-to-left line is read again.
 	tallDoubt = 0.97
+	// A line over tallWide prepared pixels costs more to read again, and is
+	// only under tallWideDoubt.
+	tallWide      = 192
+	tallWideDoubt = 0.9
 	// tallCrop is the height of the second crop over that of the first.
 	tallCrop = 1.3
 )
@@ -296,7 +300,7 @@ const (
 // trained on. One recognizer read both, so their sureness compares.
 func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, net *nn.Model, steps []nn.Step, s *nn.Scratch) (prepared, []nn.Step) {
 	sure := sureness(steps)
-	if sure >= tallDoubt {
+	if sure >= tallDoubt || p.w > tallWide && sure >= tallWideDoubt {
 		return p, steps
 	}
 	crop := boxes[i].Crop
@@ -315,7 +319,8 @@ func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prep
 }
 
 // readPrepared reads p with the recognizers pick chooses for it on page.
-// hinted lets cjkLabel read any short line, not only one read as noise.
+// hinted lets cjkLabel read any short line, not only one read as noise. p is
+// line i of boxes, or a region of its own, read as given, when boxes is nil.
 func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, page map[string]int, hinted bool) []Word {
 	if p.x == nil {
 		return nil
@@ -382,7 +387,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 	if net == nil {
 		return nil
 	}
-	if net.Family == "rtl" {
+	if net.Family == "rtl" && boxes != nil {
 		p, steps = e.tallRead(frame, boxes, i, p, scale, net, steps, s)
 	}
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {

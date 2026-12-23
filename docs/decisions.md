@@ -432,37 +432,43 @@ recognizer trained on, and مشاهدة or بشنوید in a menu read as other 
 line the right-to-left recognizer reads with a sureness under 0.97 is now read
 again from a crop 1.3 times as tall, and the surer read stays. The same
 recognizer reads both, so their sureness compares, which it does not across
-recognizers. At 1x / 2x Arabic, Persian, Urdu and Hebrew interface text rose
-from 94.3 / 94.6% to 95.0 / 95.2% of characters, open-font text from 93.9 /
-94.2% to 94.2 / 94.4% and the held-out words from 89.8 / 90.2% to 90.7 / 90.9%.
-In menus rendered in Geeza Pro at 14 to 18 px, 89 of 135 Arabic labels read
-exactly, up from 76, and 33 of 105 Persian ones, up from 13. The four
-right-to-left windows of the real captures gained 39 characters. The dev
-websites rose 0.05 / 0.1 points with 8 / 15 more strays, and the interface
-sets of the other scripts read the same. Right-to-left pages take 15% more CPU.
-Rejected: the taller crop for every line (at 1.5 times, interface text won 67 /
-48 words and lost 143 / 158) and the same second read for the other scripts
-(open Indic text lost 0.4 points, and interface CJK, Western and Southeast
-Asian text did not gain).
+recognizers. A line over 192 prepared pixels costs more, and is read again only
+under 0.9. At 1x / 2x Arabic and Hebrew interface text rose from 94.3 / 94.6%
+to 95.0 / 95.0% of characters, open-font text from 93.9 / 94.2% to 94.2 / 94.4%
+and the held-out words from 89.8 / 90.2% to 90.6 / 90.9%. In menus rendered in
+Geeza Pro at 14 to 18 px, 89 of 135 Arabic labels read exactly, up from 76, and
+33 of 105 Persian ones, up from 13. The four right-to-left windows of the real
+captures gained 30 characters, for 3 to 15% more CPU. Pages in other scripts
+cost nothing. Rejected: the taller crop for every line (at 1.5 times, interface
+text won 67 / 48 words and lost 143 / 158), the same second read for the other
+scripts (open Indic text lost 0.4 points, and interface CJK, Western and
+Southeast Asian text did not gain), and no second read over 192 pixels
+(interface text rose 0.2 points, not 0.7 / 0.4).
 
 **Rows of large CJK type are joined by their read (2026-12-23).** From 28 px
 the strokes of a Han, kana or Hangul glyph stand far enough apart that the
 finder takes the upper and lower parts of one row for two lines, and both read
 as noise. Geometry alone cannot tell them from two rows of small text, which is
-what sank the shrunken frame below. The read can. On a page with a CJK hint,
-the boxes that touch or nearly touch a line read with a confidence under 0.9
-are read again as one row, up to 56 px tall. The row stands when it is mostly
-CJK, has at least one character for every two heights of its width, reaches 0.7
-and is surer than its pieces. Of 960 headings in four faces from 14 to 40 px
-814 read exactly, up from 656, with the gain at 28 px and over. The real
-captures gained 15 characters and the Chinese Mac windows went from 7 character
-errors to 2 in Simplified, with Traditional the same. Open CJK rose 0.02
-points, interface CJK fell 0.02, the dev websites won 2 words and lost none
-with 7 / 9 more strays, and eleven Traditional faces moved by -0.12 to 0.04
-points with no fewer exact words. A Chinese Mac window takes about 9% longer. Rejected: a confidence of
-0.9 (10 fewer headings) or 0.5 (one word lost on the dev websites), no floor on
-characters (two rows on Yahoo Japan became one sure 習), and trying only groups
-with a piece read as CJK (27 fewer headings).
+what sank the shrunken frame below. The read can. On a page mainly in CJK, the
+boxes that touch or nearly touch a line read with a confidence under 0.9 are
+read again as one row, up to 56 px tall, when the router leads for CJK there as
+for a Han crop. The row stands when it is mostly CJK, has at least one character
+for every two heights of its width, reaches 0.7 and is surer than its pieces. Of
+960 headings in four faces from 14 to 40 px 815 read exactly, up from 656, with
+the gain at 28 px and over. Of 960 in phrases not looked at before, 830 did, up
+from 717. The real captures gained 15 characters and the Chinese Mac windows
+went from 7 character errors to 2 in Simplified, with Traditional the same. Open
+CJK rose 0.02 points and interface CJK stayed. Of eleven Traditional faces five
+gained up to 0.02 points and none lost any. With both changes of this day the
+dev websites won a word at each scale and lost none, with 16 / 22 more strays,
+and the held-out ones, run once on a build before the CPU limits, won 9 and lost
+2 at each. Chinese and Korean windows take 6 to 9% more CPU, and two pages full
+of thumbnails 17 to 20%. Rejected: running on any page with a CJK hint (photos on
+Arabic and English news pages took 20% to 90% more CPU), a confidence of 0.9 (10
+fewer headings) or 0.5 (one word lost on the dev websites), no floor on
+characters (two rows on Yahoo Japan became one sure 習), trying only groups with
+a piece read as CJK (27 fewer headings), and joining small pieces side by side (a
+Korean row of 13 px words lost one).
 
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
@@ -641,8 +647,7 @@ same pixels.
 ## Open problems
 
 - Arabic trails Vision on interface text, by 2.8 points at 2x and more on the
-  open set. Two kinds of fine-tune have not moved it, and the taller second
-  crop closed 0.6 of it.
+  open set. Two kinds of fine-tune have not moved it.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than

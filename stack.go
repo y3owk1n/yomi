@@ -14,6 +14,8 @@ const (
 	stackDoubt = 0.9
 	// stackSure is the confidence a joined row must reach.
 	stackSure = 0.7
+	// stackLarge is the height from which a row is large type, as in linefind.
+	stackLarge = 20
 	// stackMaxH is the tallest joined row, in logical pixels.
 	stackMaxH = 56
 )
@@ -42,15 +44,25 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 	for _, limit := range []float64{stackDoubt, 2} {
 		var stacks []stack
 		var order []int
+		grouped := make([]bool, len(lines))
 		for i := range boxes {
-			if gone[i] || sure[i] >= stackDoubt {
+			if gone[i] || grouped[i] || sure[i] >= stackDoubt {
 				continue
 			}
 			in, ink := stackOf(boxes, i, func(j int) bool { return !gone[j] && sure[j] < limit })
-			if len(in) < 2 || tried[ink] {
+			// Pieces side by side are no taller together. Large type breaks up
+			// that way too, small type is words.
+			tallest := 0
+			for _, j := range in {
+				tallest = max(tallest, boxes[j].Ink.Dy())
+			}
+			if len(in) < 2 || tried[ink] || ink.Dy() < stackLarge && ink.Dy()*5 < tallest*6 {
 				continue
 			}
 			tried[ink] = true
+			for _, j := range in {
+				grouped[j] = true
+			}
 			// Padded as capitals, as a Han crop is.
 			h := float64(ink.Dy())
 			side := int(0.35*h + 0.5)
@@ -66,12 +78,18 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 					around = append(around, b)
 				}
 			}
-			words := e.readPrepared(frame, around, 0, e.prepare(frame, around, 0, st.row.Crop, scale), scale, page, true)
+			// The router costs little, and stops most icons and photographs.
+			p := e.prepare(frame, around, 0, st.row.Crop, scale)
+			if r := p.route; p.x == nil || r.labels[0] != "cjk" || r.scores[0]-r.scores[1] < hanMargin {
+				return
+			}
+			words := e.readPrepared(frame, around, 0, p, scale, page, true)
 			fitInk(words, st.row.Ink)
 			st.line = Line{Box: st.row.Crop, Words: words}
 		})
+		used := make([]bool, len(lines))
 		for _, st := range stacks {
-			if slices.ContainsFunc(st.in, func(j int) bool { return gone[j] }) {
+			if slices.ContainsFunc(st.in, func(j int) bool { return used[j] }) {
 				continue
 			}
 			var parts, width float64
@@ -87,7 +105,7 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 				continue
 			}
 			for _, j := range st.in {
-				gone[j] = true
+				gone[j], used[j] = true, true
 			}
 			i := st.in[0]
 			gone[i], boxes[i], lines[i], sure[i] = false, st.row, st.line, v
