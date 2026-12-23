@@ -425,6 +425,36 @@ fell 2.2 / 2.4 points, Apple LiGothic, Li Song and LiHei 0.9 to 1.8,
 Western interface text 0.2 and layout 0.2 / 0.3. Without the one row test
 it merged four toolbar items into one box.
 
+**A taller second crop for right-to-left lines (2026-12-23).** The finder sizes
+a crop by the height of the glyphs. The joined letters of a short Arabic word
+stand low in their font's line, so the crop came out tighter than the ones the
+recognizer trained on, and مشاهدة or بشنوید in a menu read as other letters. A
+line the right-to-left recognizer reads with a sureness under 0.97 is now read
+again from a crop 1.3 times as tall, and the surer read stays. The same
+recognizer reads both, so their sureness compares, which it does not across
+recognizers. At 1x / 2x Arabic, Persian, Urdu and Hebrew interface text rose
+from 94.3 / 94.6% to 95.0 / 95.2% of characters, open-font text from 93.9 /
+94.2% to 94.2 / 94.4% and the held-out words from 89.8 / 90.2% to 90.7 / 90.9%.
+In menus rendered in Geeza Pro at 14 to 18 px, 89 of 135 Arabic labels read
+exactly, up from 76, and 33 of 105 Persian ones, up from 13. The four
+right-to-left windows of the real captures gained 39 characters. The dev
+websites rose 0.05 / 0.1 points with 8 / 15 more strays, and the interface
+sets of the other scripts read the same. Right-to-left pages take 15% more CPU.
+Rejected: the taller crop for every line (at 1.5 times, interface text won 67 /
+48 words and lost 143 / 158) and the same second read for the other scripts
+(open Indic text lost 0.4 points, and interface CJK, Western and Southeast
+Asian text did not gain).
+
+**Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
+The headline of a bold Hindi word is as long and even as a rule, so the row
+pass clears it, and the marks above it can fall out of the line. Finding such
+bars again and joining the pieces they touch gained 13 characters on the real
+captures, all in Hindi, Arabic and Persian. On rendered buttons Hindi labels
+rose from 62 to 65 of 70 while Bengali ones fell from 27 to 25 of 40, and the
+Indic sets stayed flat. That is too little for 150 lines. Marking the bars as
+ink instead makes each word one tall blob, whose crop is too large, and lost
+0.1 points of open Indic text.
+
 **Not adopted: a second pass on a smaller frame for large type (2026-12-23).**
 Detectors with an image pyramid find large type on a shrunken frame. Finding
 lines again at half and quarter size picked up headlines over 48 px, but it
@@ -592,7 +622,8 @@ same pixels.
 ## Open problems
 
 - Arabic trails Vision on interface text, by 2.8 points at 2x and more on the
-  open set. Two kinds of fine-tune have not moved it.
+  open set. Two kinds of fine-tune have not moved it, and the taller second
+  crop closed 0.6 of it.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than

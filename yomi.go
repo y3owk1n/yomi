@@ -139,7 +139,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
-		words := e.readPrepared(frame, preps[i], scale, page, hinted)
+		words := e.readPrepared(frame, boxes, i, preps[i], scale, page, hinted)
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
@@ -180,7 +180,8 @@ func fitInk(words []Word, ink image.Rectangle) {
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
-	return e.readPrepared(frame, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, box, scale), scale, nil, true)
+	boxes := []linefind.Box{{Crop: box, Ink: box}}
+	return e.readPrepared(frame, boxes, 0, e.prepare(frame, boxes, 0, box, scale), scale, nil, true)
 }
 
 // each runs f for each index in order on the engine's workers, and stops
@@ -278,9 +279,41 @@ func (e *Engine) hanCrop(frame *image.RGBA, boxes []linefind.Box, i int, scale f
 	}
 }
 
+const (
+	// tallDoubt is the sureness under which a right-to-left line is read again.
+	tallDoubt = 0.97
+	// tallCrop is the height of the second crop over that of the first.
+	tallCrop = 1.3
+)
+
+// tallRead reads right-to-left line i again from a taller crop when net is
+// unsure of steps, and returns the surer read with the line it came from. The
+// finder sizes a crop by the height of the glyphs, and the joined letters of a
+// short Arabic word stand low in their font's line, which the recognizer
+// trained on. One recognizer read both, so their sureness compares.
+func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, net *nn.Model, steps []nn.Step, s *nn.Scratch) (prepared, []nn.Step) {
+	sure := sureness(steps)
+	if sure >= tallDoubt {
+		return p, steps
+	}
+	crop := boxes[i].Crop
+	more := (tallCrop - 1) * float64(crop.Dy())
+	// Split as the crop is, about 0.7 of it above the baseline.
+	crop.Min.Y -= int(0.7*more + 0.5)
+	crop.Max.Y += int(0.3*more + 0.5)
+	q := e.prepare(frame, boxes, i, crop, scale)
+	if q.x == nil {
+		return p, steps
+	}
+	if st := net.Steps(q.x, q.w, s); sureness(st) > sure {
+		return q, st
+	}
+	return p, steps
+}
+
 // readPrepared reads p with the recognizers pick chooses for it on page.
 // hinted lets cjkLabel read any short line, not only one read as noise.
-func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page map[string]int, hinted bool) []Word {
+func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, page map[string]int, hinted bool) []Word {
 	if p.x == nil {
 		return nil
 	}
@@ -293,7 +326,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 		base  []nn.Step // the base model's read, if any
 	)
 	tried := e.pick(p.route, p.w, page)
-	for i, n := range tried {
+	for k, n := range tried {
 		st := n.Steps(p.x, p.w, s)
 		v := sureness(st)
 		if n == e.model.net {
@@ -302,7 +335,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 		// A short line the router's family reads as nothing is an icon or a
 		// mark, and the page's main family would read it as characters. Only
 		// cjkLabel reads it further.
-		if i == 0 && v == 0 && p.w < pageWidth {
+		if k == 0 && v == 0 && p.w < pageWidth {
 			break
 		}
 		if net == nil || v > sure {
@@ -345,6 +378,9 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	}
 	if net == nil {
 		return nil
+	}
+	if net.Family == "rtl" {
+		p, steps = e.tallRead(frame, boxes, i, p, scale, net, steps, s)
 	}
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {
 		steps = e.latinRuns(p, steps, m, s)
