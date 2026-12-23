@@ -1,6 +1,7 @@
 package yomi
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -123,6 +124,33 @@ func settleKana(words []Word) {
 			}
 			if to != r {
 				rs[k], changed = to, true
+			}
+		}
+		if changed {
+			words[i].Text = string(rs)
+		}
+	}
+}
+
+// settleQuotes makes the quote that follows an opening “ on a line of Chinese,
+// Japanese or Korean the closing ”, where it was read as " or as a second “. A “
+// after a space opens a quote of its own.
+func settleQuotes(words []Word) {
+	if !slices.ContainsFunc(words, func(w Word) bool { return strings.ContainsFunc(w.Text, isCJK) }) {
+		return
+	}
+	open := false
+	for i := range words {
+		rs := []rune(words[i].Text)
+		changed := false
+		for k, r := range rs {
+			switch {
+			case r == '”':
+				open = false
+			case open && (r == '"' || r == '“' && k > 0):
+				rs[k], open, changed = '”', false, true
+			case r == '“':
+				open = true
 			}
 		}
 		if changed {

@@ -251,6 +251,12 @@ turn ヘ with no katakana after it into へ, カ and エ after a Han character i
 in 数カ月. 口 and ロ are left alone. A rule for them would break 口コミ or 米ロ,
 which are both common.
 
+**An opening curly quote gets a closing one (2026-12-23).** Chinese lines read
+“继续" for “继续”. The quote after an opening “ is now ”. Two thirds of the
+129 words these three rules fixed were quotes. On interface text Chinese, Japanese and
+Korean characters went from 98.0% to 98.2%, and on the open set from 99.1% to
+99.2%. CPU time did not change.
+
 ## Finding lines
 
 **Ink against flat runs, not a global threshold (2026-11-21).** Screen

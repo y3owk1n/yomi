@@ -427,6 +427,13 @@ func TestEngine_Read_SettlesKanaAndHanLookalikes(t *testing.T) {
 		[]string{"前のページへ戻る", "パスワードを入力してください", "もう一度お試しください", "ヘルプとロゴ", "数カ月"})
 }
 
+// TestEngine_Read_ClosesChineseQuotes reads Chinese lines with curly quotes.
+// The closing one once read as a straight quote after an opening curly one.
+func TestEngine_Read_ClosesChineseQuotes(t *testing.T) {
+	expectEach(t, "testdata/fixtures/quotes-chinese@2x.png", 4,
+		[]string{"磁盘迁移已完成。“继续”以抹掉", "打开“iCloud照片”设置", "“最近删除”中的照片"})
+}
+
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()

@@ -360,6 +360,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, p prepared, scale float64, page
 	settleDigits(words)
 	settleScripts(words, alike)
 	settleKana(words)
+	settleQuotes(words)
 	for i := range words {
 		logicalOrder(&words[i])
 	}
