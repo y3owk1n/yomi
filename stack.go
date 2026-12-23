@@ -27,10 +27,10 @@ type stack struct {
 }
 
 // joinStacked joins the pieces of rows of large Han, kana and Hangul. Their
-// strokes stand apart, so the finder can take the upper and lower parts of one
-// row for lines of their own. The boxes that touch or nearly touch an unsure
-// line are read again as one row, which stands when it reads surer than they
-// did. Two rows of text read as one give noise.
+// strokes are far apart, so the finder can take the upper and lower parts of
+// one row for two lines. An unsure line and the boxes that touch or nearly
+// touch it are read again as one row, which stands when it is surer than they
+// were. Two rows of text read as one row are noise, and unsure.
 func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []linefind.Box, lines []Line, scale float64, page map[string]int) []Line {
 	sure := make([]float64, len(lines))
 	for i, l := range lines {
@@ -55,7 +55,7 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 					around = append(around, b)
 				}
 			}
-			// The router costs little, and stops most icons and photographs.
+			// The router is cheap, and rules out most icons and photographs.
 			p := e.prepare(frame, around, 0, st.row.Crop, scale)
 			if r := p.route; p.x == nil || r.labels[0] != "cjk" || r.scores[0]-r.scores[1] < hanMargin {
 				return
@@ -97,9 +97,9 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 	return kept
 }
 
-// findStacks returns the groups of boxes that may be one row. Each holds a box
-// seed allows and others ok allows, and covers an ink not in tried, which it
-// adds to.
+// findStacks returns the groups of boxes that may be one row. Each starts from
+// a box seed allows and grows by those ok allows. A group whose ink is in tried
+// is left out, and the others are added to it.
 func findStacks(boxes []linefind.Box, tried map[image.Rectangle]bool, seed, ok func(int) bool) []stack {
 	var stacks []stack
 	grouped := make([]bool, len(boxes))

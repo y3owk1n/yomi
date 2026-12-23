@@ -294,9 +294,9 @@ const (
 
 // tallRead reads right-to-left line i again from a taller crop when net is
 // unsure of steps, and returns the surer read with the line it came from. The
-// finder sizes a crop by the height of the glyphs, and the joined letters of a
-// short Arabic word stand low in their font's line, which the recognizer
-// trained on. One recognizer read both, so their sureness compares.
+// finder sizes a crop by the height of the glyphs. The joined letters of a
+// short Arabic word are low for their font's line, so the crop is tighter than
+// the ones net trained on. net makes both reads, so their sureness compares.
 func (e *Engine) tallRead(frame *image.RGBA, boxes []linefind.Box, i int, p prepared, scale float64, net *nn.Model, steps []nn.Step, s *nn.Scratch) (prepared, []nn.Step) {
 	sure := sureness(steps)
 	if sure >= tallDoubt || p.w > tallWide && sure >= tallWideDoubt {
