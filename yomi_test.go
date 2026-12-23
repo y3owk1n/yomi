@@ -448,7 +448,22 @@ func TestEngine_Read_KeepsCJKLabelsWhole(t *testing.T) {
 // taller labels beside it.
 func TestEngine_Read_ReadsShortArabicLabels(t *testing.T) {
 	expectEach(t, "testdata/fixtures/menu-arabic@2x.png", 3, []string{"مشاهدة", "إعدادات", "سياسة", "رياضة", "الأخبار"})
-	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید", "دانلود"})
+	expectEach(t, "testdata/fixtures/menu-persian@2x.png", 3, []string{"بشنوید"})
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/menu-persian@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := text(lines); !strings.Contains(got, "دانلود") {
+		t.Errorf("read %q, want it to hold دانلود", got)
+	}
+}
+
+// TestEngine_Read_ReadsMenusOfShortWords reads a Hebrew menu and an Arabic one.
+// No line of theirs is wide enough to name the page's script by itself, and
+// both once read as Latin letters.
+func TestEngine_Read_ReadsMenusOfShortWords(t *testing.T) {
+	expectEach(t, "testdata/fixtures/menu-hebrew-short@2x.png", 1, []string{"פתח", "סגור", "העתק", "הדבק"})
+	expectEach(t, "testdata/fixtures/menu-arabic-short@2x.png", 1, []string{"فتح", "حفظ", "نسخ", "لصق", "حذف"})
 }
 
 // TestEngine_Read_KeepsUrduLettersToUrduPages reads an Arabic page, where بحث

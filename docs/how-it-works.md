@@ -126,6 +126,11 @@ one. A line routed to a family not on the page reads with the base
 recognizer instead. That rule keeps an English page's icons out of the
 Chinese and Arabic recognizers, which would read them as characters.
 
+A menu of short words may have no line that wide. When no family is on the
+page that way, yomi adds up the leads of each family's lines. The family with
+the largest total is on the page if that total reaches the margin one wide line
+needs.
+
 When the runner-up comes close, the line is read by both recognizers and the
 surer read kept. Wide lines also read with the page's main family when the
 margin is small, which catches display type the router rarely saw.
