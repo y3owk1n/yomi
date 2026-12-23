@@ -8,8 +8,8 @@ import (
 
 // Some characters draw the same and only their neighbours tell them apart, as
 // the letter o and the digit 0, or hiragana へ and katakana ヘ. context.go
-// settles those, as script.go does for Latin, Cyrillic and Greek. A rule is
-// here only if ordinary text does not break it.
+// settles those, as script.go does for Latin, Cyrillic and Greek. Keep a rule
+// here only if it leaves ordinary text alone.
 
 // digitOf gives the digit each letter in it draws like.
 var digitOf = map[rune]rune{
@@ -114,9 +114,8 @@ func settleKana(words []Word) {
 	}
 }
 
-// settleQuotes makes the quote that follows an opening “ on a line of Chinese,
-// Japanese or Korean the closing ”, where it was read as " or as a second “. A “
-// after a space opens a quote of its own.
+// settleQuotes closes an opening “ on a line of Chinese, Japanese or Korean. The
+// next " or “ becomes ”, but a “ after a space opens a quote of its own.
 func settleQuotes(words []Word) {
 	if !slices.ContainsFunc(words, func(w Word) bool { return strings.ContainsFunc(w.Text, isCJK) }) {
 		return

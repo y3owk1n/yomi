@@ -634,13 +634,12 @@ const loneFloor = 0.5
 // split into syllables, and at 0.6 Western and right-to-left lose a point.
 const gapBreak = 0.75
 
-// Han, kana and Hangul are all about as wide as the line is tall, so gapBreak
-// falls inside their words. Between two of them a gap is judged against the
-// line's own pitch, its median step from one such character to the next, as
-// Tesseract judges a space against its row. A word breaks at pitchBreak times
-// the pitch, if that is over pitchFloor of the line's height. Korean writes its
-// spaces and the recognizer reads them, so there gapBreak is the floor. A line
-// with under two such steps has no pitch and breaks at shortBreak of the height.
+// Han, kana and Hangul are about as wide as the line is tall, so gapBreak falls
+// inside their words. Between two of them a word breaks at pitchBreak times the
+// line's pitch, its median step from one such character to the next, and never
+// under pitchFloor of the line's height. For Korean the floor is gapBreak, since
+// it writes spaces and the recognizer reads them. A line with under two such
+// steps has no pitch, and breaks at shortBreak of the height.
 const (
 	pitchBreak = 1.3
 	pitchFloor = 0.6
