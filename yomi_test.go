@@ -244,6 +244,21 @@ func TestEngine_Read_ReadsTextAsBrightAsItsBackground(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsFootnoteMarks checks that raised marks such as [3] read
+// as words of their own where they stand, and leave the text beside them whole.
+func TestEngine_Read_ReadsFootnoteMarks(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/footnotes@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"letters. [1]", "1914, [27] then", "읽었다. [3]"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q not read; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

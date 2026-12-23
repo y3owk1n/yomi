@@ -184,6 +184,10 @@ nothing after it. When a line reads as ending in a letter but its ink ends in
 a small low mark, yomi reads its last ten steps again with a blank step after
 them. It adds the mark if the second read has the same letter before it.
 
+A raised footnote mark such as [3] is read from a crop of its own, as digits
+between two brackets, and blanked in its line's crop. It is a word of its own,
+placed where it stands in the line.
+
 Some fixes happen after decoding:
 
 - Right-to-left words come back in logical order.

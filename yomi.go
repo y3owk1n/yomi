@@ -20,6 +20,7 @@ import (
 	"image"
 	"io/fs"
 	"math"
+	"regexp"
 	"runtime"
 	"slices"
 	"sort"
@@ -91,6 +92,8 @@ type Engine struct {
 	pool     sync.Pool
 	// noUrdu is the right-to-left recognizer without urduLetters, if any.
 	noUrdu *nn.Model
+	// digits is the model New was given with its digits alone.
+	digits *nn.Model
 }
 
 // Option configures an Engine.
@@ -109,6 +112,12 @@ func New(m *Model, opts ...Option) *Engine {
 	for _, o := range opts {
 		o(e)
 	}
+	e.digits = m.net.Without(strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return -1
+		}
+		return r
+	}, m.net.Alphabet))
 	if m, ok := e.byFamily["rtl"]; ok {
 		e.noUrdu = m.net.Without(urduLetters)
 	}
@@ -133,6 +142,8 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	sort.Slice(order, func(a, b int) bool { return boxes[order[a]].Crop.Dx() > boxes[order[b]].Crop.Dx() })
 	// Every line is prepared and routed before any is read, so the scripts
 	// the whole page is written in decide each line's recognizer.
+	marks := make([][]Word, len(boxes))
+	e.each(ctx, order, func(i int) { marks[i] = e.readNotes(frame, &boxes[i], scale) })
 	preps := make([]prepared, len(boxes))
 	e.each(ctx, order, func(i int) { preps[i] = e.prepare(frame, boxes, i, boxes[i].Crop, scale) })
 	var page map[string]int
@@ -146,6 +157,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
 		words := e.readPrepared(frame, boxes, i, preps[i], scale, page, hinted)
+		for _, m := range marks[i] {
+			words = insertWord(words, m)
+		}
 		fitInk(words, boxes[i].Ink)
 		lines[i] = Line{Box: boxes[i].Crop, Words: words}
 	})
@@ -153,6 +167,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		e.each(ctx, order, func(i int) {
 			if slices.ContainsFunc(lines[i].Words, hasUrdu) {
 				lines[i].Words = e.readNoUrdu(frame, boxes, i, preps[i], scale)
+				for _, m := range marks[i] {
+					lines[i].Words = insertWord(lines[i].Words, m)
+				}
 				fitInk(lines[i].Words, boxes[i].Ink)
 			}
 		})
@@ -280,12 +297,133 @@ type prepared struct {
 // with the text around it gone the recognizer reads it as letters.
 const blankMinH = 9
 
-func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
-	px := func(b image.Rectangle) image.Rectangle {
-		lo := func(v int) int { return int(math.Floor(float64(v) * scale)) }
-		hi := func(v int) int { return int(math.Ceil(float64(v) * scale)) }
-		return image.Rect(lo(b.Min.X), lo(b.Min.Y), hi(b.Max.X), hi(b.Max.Y)).Add(frame.Rect.Min)
+// framePixels returns b, in logical pixels, in the pixels of frame.
+func framePixels(frame *image.RGBA, b image.Rectangle, scale float64) image.Rectangle {
+	lo := func(v int) int { return int(math.Floor(float64(v) * scale)) }
+	hi := func(v int) int { return int(math.Ceil(float64(v) * scale)) }
+	return image.Rect(lo(b.Min.X), lo(b.Min.Y), hi(b.Max.X), hi(b.Max.Y)).Add(frame.Rect.Min)
+}
+
+// resampled reports whether scale is a fraction, so the display server drew
+// the frame at another resolution and scaled it.
+func resampled(scale float64) bool { return math.Abs(scale-math.Round(scale)) > 0.01 }
+
+// noteSure is the least probability of a footnote's digits. Quotes and
+// accents that look like brackets read under it.
+const noteSure = 0.9
+
+// noteMarks matches one or more footnote marks.
+var noteMarks = regexp.MustCompile(`^(\[[0-9]{1,3}\])+$`)
+
+// readNotes reads the footnote marks of b, each from a crop of its own, where
+// its small digits are the size the recognizer trained on. A mark whose digits
+// do not read surely leaves b.Notes, and the line's read keeps it.
+func (e *Engine) readNotes(frame *image.RGBA, b *linefind.Box, scale float64) []Word {
+	if len(b.Notes) == 0 {
+		return nil
 	}
+	s := e.pool.Get().(*nn.Scratch)
+	defer e.pool.Put(s)
+	var words []Word
+	b.Notes = slices.DeleteFunc(b.Notes, func(n linefind.Note) bool {
+		pads := []float64{0.4, 0.6} // a looser crop reads other marks
+		if n.Digits.Empty() {
+			pads = pads[:1]
+		}
+		for _, pad := range pads {
+			if ws := e.readNote(frame, n, int(pad*float64(n.Ink.Dy())), scale, s); ws != nil {
+				words = append(words, ws...)
+				return false
+			}
+		}
+		return true
+	})
+	return words
+}
+
+// readNote reads n from a crop with pad above and below it, and returns its
+// marks as words, or nil when a digit reads under noteSure. The brackets of a
+// mark known from its shape are blanked, since the recognizer often reads a
+// small one as a 1.
+func (e *Engine) readNote(frame *image.RGBA, n linefind.Note, pad int, scale float64, s *nn.Scratch) []Word {
+	net := e.digits
+	var cut []image.Rectangle
+	if n.Digits.Empty() {
+		net = e.model.net
+	} else {
+		cut = []image.Rectangle{
+			framePixels(frame, image.Rect(n.Ink.Min.X-1, n.Ink.Min.Y-1, n.Digits.Min.X, n.Ink.Max.Y+1), scale),
+			framePixels(frame, image.Rect(n.Digits.Max.X, n.Ink.Min.Y-1, n.Ink.Max.X+1, n.Ink.Max.Y+1), scale),
+		}
+	}
+	crop := framePixels(frame, image.Rect(n.Ink.Min.X-3, n.Ink.Min.Y-pad, n.Ink.Max.X+3, n.Ink.Max.Y+pad), scale)
+	x, w := prep.PrepareBlanked(frame, crop.Intersect(frame.Rect), net.Height, image.Rectangle{}, nil, cut, resampled(scale))
+	if x == nil || w < net.Stride {
+		return nil
+	}
+	var text []rune
+	prev, sure := 0, float32(1)
+	for _, st := range net.Steps(x, w, s) {
+		if st.Class != 0 && st.Class != prev {
+			text = append(text, []rune(net.Alphabet)[st.Class-1])
+			sure = min(sure, st.Prob)
+		}
+		prev = st.Class
+	}
+	read := string(text)
+	if !n.Digits.Empty() {
+		if sure < noteSure {
+			return nil
+		}
+		read = "[" + read + "]"
+	}
+	if !noteMarks.MatchString(read) {
+		return nil
+	}
+	var words []Word
+	at := 0
+	for _, mark := range strings.SplitAfter(read, "]") {
+		if mark == "" {
+			break
+		}
+		w := Word{Text: mark, Confidence: sure}
+		for range mark {
+			x := func(i int) int { return n.Ink.Min.X + n.Ink.Dx()*i/len(read) }
+			w.Chars = append(w.Chars, image.Rect(x(at), n.Ink.Min.Y, x(at+1), n.Ink.Max.Y))
+			w.Box = w.Box.Union(w.Chars[len(w.Chars)-1])
+			at++
+		}
+		words = append(words, w)
+	}
+	return words
+}
+
+// insertWord returns words, a line's from left to right, with n where it
+// stands among them. A word that goes on past n is cut in two there.
+func insertWord(words []Word, n Word) []Word {
+	past := func(c image.Rectangle) bool { return c.Min.X+c.Max.X > n.Box.Min.X+n.Box.Max.X }
+	for i, w := range words {
+		k := slices.IndexFunc(w.Chars, past)
+		if k < 0 {
+			continue
+		}
+		if k == 0 || strings.ContainsFunc(w.Text, rightToLeft) {
+			return slices.Insert(words, i, n)
+		}
+		part := func(from, to int) Word {
+			p := Word{Text: string([]rune(w.Text)[from:to]), Chars: w.Chars[from:to:to], Confidence: w.Confidence}
+			for _, c := range p.Chars {
+				p.Box = p.Box.Union(c)
+			}
+			return p
+		}
+		return slices.Replace(words, i, i+1, part(0, k), n, part(k, len(w.Chars)))
+	}
+	return append(words, n)
+}
+
+func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
+	px := func(b image.Rectangle) image.Rectangle { return framePixels(frame, b, scale) }
 	r := px(crop).Intersect(frame.Rect)
 	// The marks of the lines above and below that reach into the crop read
 	// as background. Only lines count: a box at least three fifths this
@@ -303,9 +441,13 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop im
 			}
 		}
 	}
+	// The line's footnote marks are read on their own.
+	var cut []image.Rectangle
+	for _, n := range boxes[i].Notes {
+		cut = append(cut, px(n.Ink.Inset(-1)))
+	}
 	// Every model reads the same input: an ink map 32 rows tall.
-	resampled := math.Abs(scale-math.Round(scale)) > 0.01
-	x, w := prep.PrepareBlanked(frame, r, e.model.net.Height, px(ink), blank, resampled)
+	x, w := prep.PrepareBlanked(frame, r, e.model.net.Height, px(ink), blank, cut, resampled(scale))
 	if x == nil || w < e.model.net.Stride {
 		return prepared{}
 	}

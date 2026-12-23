@@ -114,6 +114,28 @@ Moving the edge between two characters to a blank column near halfway put letter
 about a quarter closer to their true middle at 2x, but lost about three times as many
 words on the rendered sets.
 
+**Footnote marks are read on their own (2026-12-24).** A raised [3] stands small and
+high in its line's crop. yomi read 2 of the 45 characters of such marks on the real
+captures, and the mark often spoiled the full stop before it. The finder now marks a
+run of glyphs that starts and ends at a bracket's height and ends 2 px or more above
+the text beside it. Each mark is read from a crop of its own with its brackets blanked,
+by the Western recognizer with its digits alone, and is left out of the line's read. It
+stands when every digit reads at 0.9 or more.
+
+That reads 42 of the 45 characters, and the real captures gained 47. The rule was
+made on those windows, so it was also run on new renders of 1,792 marks in eight
+languages, four fonts and four sizes. It reads 54% of them, up from 3%, and 12 reads
+were wrong or extra. Where a bracket touches a digit or the next mark, the run is
+read with every letter allowed, and stands only when the read is exactly marks, as
+[12][88]. Many of those are still missed. CPU time rises by about 1% on a page with
+seven marks.
+
+Rejected: reading touching marks with digits and brackets alone. The recognizer then
+read runs of plain letters as digits, and the real captures lost 269 characters.
+Trying every run beside a descender for touching marks cost 30% more CPU on Korean
+Wikipedia, so such a run must also clear the baseline and rise above the text beside
+it.
+
 **A line's last full stop is read again (2026-12-23).** yomi dropped the full stop
 that ends a Korean sentence. The mark was inside the crop, but it was the last thing
 in it. With a word after it, 331 of 336 stops read, and at the end of a line 275. A
@@ -130,9 +152,9 @@ lost more words than they won. With only Western and CJK it won 271 words and lo
 135 on the rendered sets, but the held-out websites won 55 and lost 56, and a real
 Chinese Wikipedia window lost 11 characters, among them the whole title 光學字元辨識.
 
-The stops and commas still missed on Korean pages are in the middle of a line or
-before a footnote such as [3]. Training text sets two thirds of its Korean full stops
-after a space, which Korean never does, and has no footnotes.
+The stops and commas still missed on Korean pages are in the middle of a line.
+Training text sets two thirds of its Korean full stops after a space, which Korean
+never does.
 
 ## Routing
 
