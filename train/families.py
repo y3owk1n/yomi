@@ -5,7 +5,7 @@ from functools import partial
 from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, PHONETIC, RTL, SEA, WESTERN
 from synth import Generator
 from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, WESTERN_LANGS, cjk_line,
-                     line, phonetic_line, rtl_line)
+                     line, phonetic_line, rtl_label, rtl_line)
 
 # name: (charset, languages, line generator, {split: font folders})
 # Families in SHAPED render through HarfBuzz, and their labels run in visual
@@ -32,6 +32,10 @@ FAMILIES = {
     # Urdu in Nastaliq only, mixed into the rtl family's training. Most rtl
     # fonts set Urdu in Naskh, as no Urdu reader's screen does.
     "rtl-urdu": (RTL, {"ur": 1}, rtl_line, {"train": ["rtl-nastaliq"], "heldout": ["rtl-heldout"]}),
+    # Short right-to-left labels in the line finder's own crops, for fine-tuning
+    # the rtl model. The rtl set crops every line by its font's height, and the
+    # finder crops a word of low letters tighter.
+    "rtl-tight": (RTL, {"ar": 5, "fa": 5, "ur": 2, "he": 2}, rtl_label, {"train": ["rtl-train"], "heldout": ["rtl-heldout"]}),
     "indic": (INDIC, INDIC_LANGS, line, {"train": ["indic-train"], "heldout": ["indic-heldout"]}),
     # Devanagari alone, in UI sans weights, for fine-tuning the indic model on
     # Hindi interface text. Same alphabet as indic.
@@ -40,12 +44,13 @@ FAMILIES = {
     "caucasian-ethiopic": (CAUCASIAN_ETHIOPIC, CAUCASIAN_ETHIOPIC_LANGS, line,
                            {"train": ["cau-train"], "heldout": ["cau-heldout"]}),
 }
-SHAPED = {"rtl", "rtl-urdu", "indic", "indic-deva", "sea"}
+SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "indic", "indic-deva", "sea"}
+TIGHT = {"rtl-tight"}  # cropped by ink, as the line finder does
 
 
 def generator(family, split="train", blank_rate=0.08):
     charset, langs, line_fn, folders = FAMILIES[family]
-    return Generator(charset, langs, line_fn, folders[split], blank_rate, split, family in SHAPED)
+    return Generator(charset, langs, line_fn, folders[split], blank_rate, split, family in SHAPED, family in TIGHT)
 
 
 # The router reads a line's script family, so the engine can pick the model

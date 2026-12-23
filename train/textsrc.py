@@ -340,6 +340,11 @@ def rtl_line(rng, langs, charset, split="train", n=None):
     return "".join(c for c in " ".join(out) if c in charset or c == " ")
 
 
+def rtl_label(rng, langs, charset, split="train", n=None):
+    """One to three words, as a menu or a button holds."""
+    return rtl_line(rng, langs, charset, split, n or rng.choice([1, 1, 1, 2, 2, 3]))
+
+
 INDIC_LANGS = {"hi": 4, "mr": 2, "ne": 1, "bn": 3, "pa": 1.5, "gu": 1.5, "ta": 2, "te": 2, "kn": 1.5, "ml": 1.5, "si": 1}
 SEA_LANGS = {"th": 4, "lo": 1.5, "km": 2, "my": 2}
 CAUCASIAN_ETHIOPIC_LANGS = {"ka": 2, "hy": 2, "am": 2}

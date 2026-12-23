@@ -201,9 +201,56 @@ def control(rng, size):
     return a.reshape(size, 4, w, 4).mean(axis=(1, 3))
 
 
-def render(rng, text, primary, fallbacks, scale, other_text, shaped=False):
+def blobs(on):
+    """(top, bottom) rows of each connected blob of the mask on."""
+    h, w = on.shape
+    seen = ~on
+    out = []
+    for y, x in zip(*np.nonzero(on)):
+        if seen[y, x]:
+            continue
+        seen[y, x] = True
+        stack, y0, y1 = [(y, x)], y, y
+        while stack:
+            cy, cx = stack.pop()
+            y0, y1 = min(y0, cy), max(y1, cy)
+            for ny in range(max(0, cy - 1), min(h, cy + 2)):
+                for nx in range(max(0, cx - 1), min(w, cx + 2)):
+                    if not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+        out.append((int(y0), int(y1)))
+    return out
+
+
+def finder_pads(rng, a):
+    """The padding (left, top, right, bottom) that gives coverage a the crop
+    the line finder cuts, sized by the ink of its letters as the end of
+    linefind.go does. It is negative where the crop is inside a."""
+    on = a > 0.3
+    cols, found = np.nonzero(on.any(0))[0], blobs(on)
+    if not found:
+        return None
+    y0, y1 = min(t for t, _ in found), max(b for _, b in found)
+    hs = sorted(b - t + 1 for t, b in found)
+    bottoms = sorted(b for t, b in found if (b - t + 1) * 2 >= hs[len(hs) // 2])
+    base = bottoms[(len(bottoms) - 1) // 2]
+    on_base = sorted(b - t + 1 for t, b in found if abs(b - base) <= 1)
+    lo, hi = on_base[len(on_base) // 4], on_base[-1]
+    xh = lo if hi >= 1.25 * lo else on_base[len(on_base) // 2]
+    if y1 - base > 0.55 * (y1 - y0 + 1):
+        base, xh = y1, y1 - y0 + 1
+    elif hi < 1.25 * lo and rng.random() < 0.3:
+        xh *= rng.uniform(0.6, 0.8)  # read as capitals beside lowercase on the page
+    top = min(y0 - 1, base - int(1.95 * xh + 0.5))
+    bottom = max(y1 + 2, base + 1 + int(0.85 * xh + 0.5))
+    side = int(0.5 * xh + 0.5)
+    return [side - int(cols[0]), -top, int(cols[-1]) + 1 + side - a.shape[1], bottom - a.shape[0]]
+
+
+def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False):
     """The line as an RGB crop, and its label: text as written, or in visual
-    order for shaped lines."""
+    order for shaped lines. A tight line is cropped by its ink, not its font."""
     # One line in seven is display type, as titles, headings and figures are
     # set, and mostly bold there.
     if rng.random() < 0.15:
@@ -239,7 +286,7 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False):
     chans = a if subpixel else None
     if subpixel:
         a = a.mean(axis=2)
-    if rng.random() < 0.12:
+    if rng.random() < 0.12 and not tight:
         # A control beside the label, as radio buttons and checkboxes sit in
         # forms. The label stays the text alone, so the model learns to read
         # nothing there.
@@ -258,6 +305,14 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False):
     # Line box to padded crop, as the line finder cuts it.
     h, w = a.shape
     pads = [int(round(rng.uniform(0.10, 0.35) * line_h)) for _ in range(4)]
+    if tight:
+        pads = finder_pads(rng, a)
+        if pads is None:
+            return None, label
+        cut = [max(0, -p) for p in pads]
+        a = a[cut[1]:h - cut[3], cut[0]:w - cut[2]]
+        pads = [max(0, p) for p in pads]
+        h, w = a.shape
     canvas = np.zeros((h + pads[1] + pads[3], w + pads[0] + pads[2]), np.float32)
     canvas[pads[1]:pads[1] + h, pads[0]:pads[0] + w] = a
     if subpixel:
@@ -346,8 +401,8 @@ class Generator:
     split half of the words), primary fonts from the folders, labels in the
     family's alphabet."""
 
-    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False):
-        self.shaped = shaped
+    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False):
+        self.shaped, self.tight = shaped, tight
         self.alphabet = Alphabet(charset)
         self.charset = set(charset)
         self.langs, self.line_fn, self.split, self.blank_rate = langs, line_fn, split, blank_rate
@@ -371,7 +426,7 @@ class Generator:
                 continue
             primary = rng.choice(fits)
             rgb, label = render(rng, text, primary, self.fallbacks, scale,
-                                self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped)
+                                self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped, self.tight)
             if rgb is not None:
                 return prepare(rgb), self.alphabet.labels(label), label
         raise RuntimeError("no font covers the generated text")

@@ -120,6 +120,11 @@ stay frozen through the fine-tune. Train on the family's own lines as well as
 whatever you add, or the model drifts on the scripts and styles you did not
 render. 3,000 steps take about 45 minutes on an M5.
 
+The `rtl-tight` family renders one to three words in the crop the line finder
+cuts, sized by the ink of the letters. The other families crop a line by its
+font's height, and the finder's crop of a short Arabic word is tighter. Fine-tune
+the right-to-left model on `rtl-tight` lines beside the family's own.
+
 The phonetic model is the western one fine-tuned on `phonetic` lines and
 western's own. Its alphabet starts with western's, in the same order, so it
 trains on sets rendered for either family. The held-out fonts have no phonetic
