@@ -399,6 +399,19 @@ fell 2.2 / 2.4 points, Apple LiGothic, Li Song and LiHei 0.9 to 1.8,
 Western interface text 0.2 and layout 0.2 / 0.3. Without the one row test
 it merged four toolbar items into one box.
 
+**Not adopted: a second pass on a smaller frame for large type (2026-12-23).**
+Finding lines again at half and quarter size, as detectors with an image
+pyramid do, picked up headlines over 48 px. It also joined rows of ordinary
+text into one large line. The development sites won 6 words and lost 14, and
+captures of real Mac apps fell from 80.3% to 79.2%, one page from 98% to 73%.
+
+**Not adopted: dropping lines the recognizer is unsure of (2026-12-23).**
+PaddleOCR drops a line whose mean probability is under 0.5. Here that removed
+5% of the characters read from icons and pictures in captures of real Mac
+apps, and one OK button and one label with them. A garbled label still marks
+where to click. Each word carries its confidence, so a program that wants only
+sure text can filter on it.
+
 ## Preparing lines
 
 **The background is the busiest band of lumas (2026-11-22).** The median of
