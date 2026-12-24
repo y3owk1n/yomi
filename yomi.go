@@ -848,7 +848,7 @@ func (e *Engine) latinRuns(p prepared, steps []nn.Step, m *Model, s *nn.Scratch)
 		cw := (whi - wlo) * base.Stride
 		sub := make([]float32, base.Height*cw)
 		for y := range base.Height {
-			copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+wlo*base.Stride:])
+			copy(sub[y*cw:(y+1)*cw], p.x[y*p.w+wlo*base.Stride:(y+1)*p.w])
 		}
 		ws := base.Steps(sub, cw, s)[lo-wlo : hi-wlo]
 		// The window starts past the space the CJK recognizer read before the
