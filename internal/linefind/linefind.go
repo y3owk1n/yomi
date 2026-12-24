@@ -1284,16 +1284,17 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 		if r.Max.Y == h {
 			rows.Max.Y += h
 		}
+		place := func(crop image.Rectangle) image.Rectangle { return crop.Intersect(rows).Add(r.Min) }
 		for _, f := range found {
-			f.Crop, f.Ink = f.Crop.Intersect(rows).Add(r.Min), f.Ink.Add(r.Min)
+			f.Crop, f.Ink = place(f.Crop), f.Ink.Add(r.Min)
 			if !f.Han.Empty() {
-				f.Han = f.Han.Intersect(rows).Add(r.Min)
+				f.Han = place(f.Han)
 			}
 			for i := range f.Parts {
-				f.Parts[i].Crop, f.Parts[i].Ink = f.Parts[i].Crop.Intersect(rows).Add(r.Min), f.Parts[i].Ink.Add(r.Min)
+				f.Parts[i].Crop, f.Parts[i].Ink = place(f.Parts[i].Crop), f.Parts[i].Ink.Add(r.Min)
 			}
 			if !f.Bold.Empty() {
-				f.Bold = f.Bold.Intersect(rows).Add(r.Min)
+				f.Bold = place(f.Bold)
 			}
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
 			if c.In(b.Ink) {
