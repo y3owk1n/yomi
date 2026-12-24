@@ -648,10 +648,10 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 // partsMargin is how much surer the read of a line's larger side must be.
 const partsMargin = 0.03
 
-// readParts reads a line of two type sizes as its two sides, and returns words,
-// its read as one line, unless the larger side reads surer alone. The one crop
-// fits the smaller side, so only the larger is in doubt. On a line of one size
-// the two reads come out about equal.
+// readParts reads a line of two type sizes as its two sides. words is its read
+// as one line, which stays unless the larger side's own read is surer. The crop
+// of the whole line fits the smaller side, so only the larger is in doubt. On a
+// line of one size the two reads come out about equal.
 func (e *Engine) readParts(frame *image.RGBA, parts []linefind.Box, words []Word, scale float64, page map[string]int, hinted bool) []Word {
 	large := 0
 	if parts[1].Crop.Dy() > parts[0].Crop.Dy() {

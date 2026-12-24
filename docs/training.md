@@ -127,9 +127,9 @@ does. Fine-tune the right-to-left model on `rtl-tight` lines and the family's ow
 
 The `western-headline` family renders large type in the line finder's crop, in the
 fonts of `fonts/display` and `fonts/web` too, with the joined fi and fl that browsers
-draw. The western model that ships is a blend: 60% of the weights of a fine-tune on
-these lines and the family's own, and 40% of the model before it. The fine-tune alone
-reads more headlines and loses more ordinary words.
+draw. The western model that ships averages two models' weights. A fine-tune on these
+lines and the family's own counts for 60%, and the model before it for 40%. The
+fine-tune alone reads more headlines and loses more ordinary words.
 
 The phonetic model is the western one fine-tuned on `phonetic` lines and
 western's own. Its alphabet starts with western's, in the same order, so it

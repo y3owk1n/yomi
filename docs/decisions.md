@@ -485,10 +485,10 @@ in place of their strength lost 9 characters on Arabic Wikipedia.
 "welcome more" read as welcome nmore. The finder's edge map cut each m into stems 13 px
 tall, and the finder took that as the x-height of letters 18 px tall, so the crop was
 0.7 times the right height. The rows of ink gave the right x-height for these lines, but
-the finder used it only when most of a line was over twice as tall as its x-height. Now,
-when the rows give an x-height at least 1.15 times that of the blobs, and the tallest
-glyph is at least 1.25 times as tall as that, the line gets a second crop. yomi reads a
-Western line from both and keeps the surer read.
+the finder used it only when most of a line was over twice as tall as its x-height. The
+line now gets a second crop when the rows give an x-height at least 1.15 times that of
+the blobs. The tallest glyph must also be at least 1.25 times as tall as that x-height.
+yomi reads a Western line from both crops and keeps the surer read.
 
 Of 280 headline rows drawn in five font families from 12 to 40 px, 255 read exactly, up
 from 242. The rendered sets and the development websites won no word and lost none. The
@@ -517,23 +517,24 @@ shipped weights are 60% of that model and 40% of the one before.
 The rendered sets and the development websites won 291 whole words and lost 177, with
 99 more strays. The held-out websites won 56 words and lost 31 at 1x, and won 51 and
 lost 21 at 2x, with 140 and 125 more strays. That check ran before the cutoff below and
-the split of lines of two type sizes, and was not repeated. Size and speed are the same.
+the split of lines of two type sizes, and was not repeated. The network and its file are
+the same size.
 
-The new model is surer that an empty checkbox is an O. A lone character drawn as a box
-or a ring now needs a confidence of 0.75, not 0.5. With the old model that cost two
-words in the rendered sets and dropped 8 strays.
+The new model is surer that an empty checkbox is an O and a disk icon is 品. A lone
+character drawn as a box or a ring now needs a confidence of 0.75, up from 0.5. With the
+old model that cost two words in the rendered sets and dropped 8 strays. Without it, the
+40, 60 and 80% blends each failed a test.
 
 Rejected: 80,000 lines of controls alone, labelled as no text, added in two more rounds
 of training. The model learned the drawn ones and still read the real checkbox as O.
-Those rounds also misread dates and pronunciations the tests cover. Every blend from 30
-to 80% without the cutoff failed a test too.
+Those rounds also misread dates and pronunciations that the tests cover.
 
 **Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
 disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
 pronunciation, outnumbered its letters and set the crop, which cut the headword's tops
 off. The finder now looks for a gap where the type size changes and the baseline does
-not, and crops each side to its own size. yomi reads the larger side alone and keeps the
-split if that read is surer by 0.03.
+not, and crops each side to its own size. yomi reads the larger side from its own crop.
+It keeps the split if that read is surer by 0.03.
 
 Of 105 headwords drawn beside smaller text, in three font families from 18 to 32 px, 84
 read exactly, up from 0. The rendered sets, the development websites and the held-out
@@ -542,8 +543,9 @@ on about 9,400 on the development websites. The finder took no measurable extra 
 
 Rejected: splitting every line that looks like two sizes, without the second read. The
 rendered sets and the development websites won 48 whole words and lost 78, mostly in
-scripts whose letters vary in height. Comparing the reads of the whole line also fell
-short, since the smaller side, the same in both, hid the headword's gain.
+scripts whose letters vary in height. Also rejected: comparing the reads of the whole
+line, which read 81 headwords. The smaller side reads the same both ways and hid the
+headword's gain.
 
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments

@@ -972,7 +972,7 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 			float64(absInt(p.base-q.base)) > max(1, sizeBase*large.cap) {
 			continue
 		}
-		// the cut that best divides the heights in two
+		// Keep the cut that best divides the heights in two.
 		if v := nl * nr * (left - right) * (left - right); v > best {
 			cut, at, best, a, b = k, (lo+hi+1)/2, v, p, q
 		}
@@ -1129,10 +1129,10 @@ func (l line) rowMetrics(luma []uint8, w int) (base int, xh float64, ok bool) {
 	return b.y0 + bottom, xh, share >= minXH && share <= maxXH
 }
 
-// boldXH is the least x-height rowMetrics finds, over that of the line's blobs,
-// for the blobs to be pieces of letters. A bold m breaks into stems 0.7
-// x-heights tall. boldCap is the least height of the line's tallest glyph over
-// that x-height, as capitals have. Hangul has 1.15.
+// The blobs of a line are pieces of letters when rowMetrics finds an x-height
+// at least boldXH times theirs. A bold m breaks into stems 0.7 x-heights tall.
+// The tallest glyph must also be boldCap times that x-height, as capitals are.
+// Hangul's is 1.15 times.
 const (
 	boldXH  = 1.15
 	boldCap = 1.25

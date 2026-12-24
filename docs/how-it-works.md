@@ -110,8 +110,9 @@ keeps the surer read.
 One crop does not fit a line of two type sizes, such as a dictionary headword
 beside its pronunciation. The crop fits the smaller type and cuts the tops off
 the larger. The finder looks for a gap where the type size changes and the
-baseline does not, and crops each side to its own size. yomi keeps those reads
-if the line is Western and the larger side reads surer alone.
+baseline does not, and crops each side to its own size. On a Western line,
+yomi reads the larger side from its own crop too, and keeps the split if that
+read is surer.
 
 ## Prepare
 
