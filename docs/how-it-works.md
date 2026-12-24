@@ -16,6 +16,11 @@ frame (RGBA) and scale
                     logical order for right-to-left text
 ```
 
+In the code, `Read` in `yomi.go` runs the stages. `internal/linefind` finds lines,
+`page.go` and `internal/prep` prepare them, and `route.go` picks recognizers. `read.go` reads a
+line and has every case in which it is read again. `words.go` makes words of a reading, and
+`context.go`, `script.go` and `bidi.go` settle their letters. `internal/nn` runs the networks.
+
 ## Find lines
 
 `internal/linefind` works in grey at one pixel per logical pixel. A whole

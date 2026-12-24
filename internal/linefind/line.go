@@ -1,0 +1,435 @@
+package linefind
+
+import (
+	"slices"
+	"sort"
+)
+
+type line struct {
+	blob            // the bounds of everything joined, small marks included
+	sy0, sy1, n int // sums of the big members' tops and bottoms, and their count
+	members     []blob
+}
+
+// newLine returns a line of bs.
+func newLine(bs ...blob) line {
+	l := line{blob: boundsOf(bs), n: len(bs), members: bs}
+	for _, b := range bs {
+		l.sy0, l.sy1 = l.sy0+b.y0, l.sy1+b.y1
+	}
+	return l
+}
+
+// widen grows the line's bounds to hold b, a mark.
+func (l *line) widen(b blob) { l.blob = l.union(b) }
+
+// join adds b, a glyph, to the line.
+func (l *line) join(b blob) {
+	l.widen(b)
+	l.sy0, l.sy1, l.n = l.sy0+b.y0, l.sy1+b.y1, l.n+1
+	l.members = append(l.members, b)
+}
+
+// merge adds what o holds to the line.
+func (l *line) merge(o line) {
+	l.widen(o.blob)
+	l.sy0, l.sy1, l.n = l.sy0+o.sy0, l.sy1+o.sy1, l.n+o.n
+	l.members = append(l.members, o.members...)
+}
+
+// gap returns the widest gap to a glyph of the line whose core is ch tall.
+func (p Params) gap(ch int) int { return int(p.GapEm*float64(ch) + 0.5) }
+
+// band returns the rows from c0 to c1, a line's core, widened to where the
+// middle of one of its marks can sit. Underscores and commas sit below the
+// baseline.
+func band(c0, c1 int) (int, int) {
+	ch := c1 - c0 + 1
+	return c0 - ch*2/5, c1 + ch*7/10
+}
+
+// span is the vertical extent of the line's big members, leaving out any
+// taller than 2.2 core heights. At small sizes with tight leading, the Thai
+// marks below one row touch those above the next. The blob they make is 2.4
+// core heights or more, it joins one row, and its bounds would overlap the
+// next row enough to merge the two. The tallest CJK glyphs reach 1.9.
+func (l line) span() (int, int) {
+	c0, c1 := l.core()
+	ch := c1 - c0 + 1
+	y0, y1 := l.y1, l.y0
+	for _, b := range l.members {
+		if b.h()*5 <= ch*11 {
+			y0, y1 = min(y0, b.y0), max(y1, b.y1)
+		}
+	}
+	return y0, y1
+}
+
+// core is the line's band for joining: the mean top and bottom of its big
+// members. Unlike the union of their bounds, it cannot creep down a row one
+// descender at a time.
+func (l line) core() (int, int) { return l.sy0 / l.n, l.sy1 / l.n }
+
+func overlap(a0, a1, b0, b1 int) int {
+	return max(0, min(a1, b1)-max(a0, b0)+1)
+}
+
+// sift sorts blobs by what they can be in a line. big are glyphs, small are
+// marks (dots, commas, hyphens, quotes), and the rest are no text.
+//
+// Blobs over 2.2 times the median glyph height are tall, and wait for a second
+// pass. At small sizes with tight leading, the marks below one row of Thai or
+// Myanmar touch those above the next, and the blob they make spans both rows.
+// Grouped with the rest, it can seed a line whose core covers both, which then
+// takes in the glyphs of both rows.
+func sift(bs []blob, p Params) (big, tall, small []blob) {
+	var hs []int
+	for _, b := range bs {
+		switch {
+		case b.h() > p.MaxGlyphH:
+			continue // a picture, a panel, or a frame around something
+		case b.w() <= 3 && b.h() >= 18:
+			continue // the side of a highlight, a field or a button
+		case b.h() >= p.MinGlyphH:
+			big = append(big, b)
+			hs = append(hs, b.h())
+		default:
+			small = append(small, b)
+		}
+	}
+	if len(big) == 0 {
+		return big, tall, small
+	}
+	sort.Ints(hs)
+	mh := hs[len(hs)/2]
+	kept := big[:0]
+	for _, b := range big {
+		if b.h()*5 > mh*11 {
+			tall = append(tall, b)
+		} else {
+			kept = append(kept, b)
+		}
+	}
+	return kept, tall, small
+}
+
+// group makes lines of the glyphs in big and the marks in small, in one pass
+// from left to right. A glyph seeds or joins a line. A mark only joins, which
+// extends the line so the next glyph's gap is measured from it, as in "v7.13".
+// loose are the marks that joined no line.
+func group(big, small []blob, p Params) (lines []line, loose []blob) {
+	all := slices.Concat(big, small)
+	order := make([]int, len(all))
+	for i := range order {
+		order[i] = i
+	}
+	sort.Slice(order, func(i, j int) bool { return all[order[i]].x0 < all[order[j]].x0 })
+	for _, k := range order {
+		b, glyph := all[k], k < len(big)
+		best, bestOv := -1, 0
+		for i, ln := range lines {
+			c0, c1 := ln.core()
+			ch := c1 - c0 + 1
+			if b.x0-ln.x1 > p.gap(ch) || b.x1 < ln.x0 {
+				continue
+			}
+			if glyph {
+				ov := overlap(b.y0, b.y1, c0, c1)
+				if ov*2 >= min(b.h(), ch) && ov > bestOv {
+					best, bestOv = i, ov
+				}
+				continue
+			}
+			cy := (b.y0 + b.y1) / 2
+			if top, bottom := band(c0, c1); cy >= top && cy <= bottom {
+				ov := ch - absInt(cy-(c0+c1)/2)
+				if best < 0 || ov > bestOv {
+					best, bestOv = i, ov
+				}
+			}
+		}
+		switch {
+		case best >= 0 && glyph:
+			lines[best].join(b)
+		case best >= 0:
+			lines[best].widen(b)
+		case glyph:
+			lines = append(lines, newLine(b))
+		default:
+			loose = append(loose, b)
+		}
+	}
+	return lines, loose
+}
+
+// joinTall joins each tall blob to the line whose core it overlaps most, as
+// group would have. A blob overlapping two lines' cores on different rows
+// is marks fused across them, so it widens its line without making it
+// taller. Lines that are pieces of the blob itself, as the dots and
+// detached tail of a large Arabic word, do not count as rows. Lines on
+// one row that it spans, as the halves of a heading in large type split
+// at a wide gap, merge with it. A blob overlapping none, such as a
+// heading's glyph, seeds a line.
+func joinTall(lines []line, tall []blob, p Params) []line {
+	sort.Slice(tall, func(i, j int) bool { return tall[i].x0 < tall[j].x0 })
+	for _, b := range tall {
+		best, bestOv, hits := -1, 0, []int(nil)
+		row, rowOv, rows := -1, 0, []int(nil)
+		for i, ln := range lines {
+			c0, c1 := ln.core()
+			ch := c1 - c0 + 1
+			if g := p.gap(ch); b.x0-ln.x1 > g || ln.x0-b.x1 > g {
+				continue
+			}
+			ov := overlap(b.y0, b.y1, c0, c1)
+			if ov*2 < min(b.h(), ch) {
+				continue
+			}
+			hits = append(hits, i)
+			if ov > bestOv {
+				best, bestOv = i, ov
+			}
+			if !ln.pieceOf(b) {
+				rows = append(rows, i)
+				if ov > rowOv {
+					row, rowOv = i, ov
+				}
+			}
+		}
+		if len(hits) > 1 && (len(rows) < 2 || oneRow(lines, rows, row)) {
+			lines = mergeLines(lines, hits)
+			best, hits = hits[0], hits[:1]
+		}
+		switch {
+		case best < 0:
+			lines = append(lines, newLine(b))
+		case len(hits) > 1:
+			ln := &lines[row]
+			ln.x0, ln.x1 = min(ln.x0, b.x0), max(ln.x1, b.x1)
+		default:
+			lines[best].join(b)
+		}
+	}
+	return lines
+}
+
+// joinLoose joins the marks group met before the line they belong to, as the
+// tilde of "~/path" or the quote of "'word". Each joins a line in whose band it
+// sits and that starts within a gap to its right or ends within one to its left.
+func joinLoose(lines []line, loose []blob, p Params) {
+	for _, b := range loose {
+		cy := (b.y0 + b.y1) / 2
+		for i := range lines {
+			ln := &lines[i]
+			c0, c1 := ln.core()
+			g := p.gap(c1 - c0 + 1)
+			if top, bottom := band(c0, c1); cy < top || cy > bottom {
+				continue
+			}
+			if (ln.x0-b.x1 >= 0 && ln.x0-b.x1 <= g) || (b.x0-ln.x1 >= 0 && b.x0-ln.x1 <= g) {
+				ln.widen(b)
+				break
+			}
+		}
+	}
+}
+
+// absorbMarks folds a line of one blob into a line at least twice its height
+// that it sits beside, in that line's band, as the first pass folds in small
+// marks. The comma of a large figure is too tall to count as a small mark, but
+// the figure's digits wait for the tall pass, so the first pass gives the
+// comma a line of its own, and below the digits' baseline it overlaps them too
+// little for mergeStacked.
+func absorbMarks(lines []line, p Params) []line {
+	for i := 0; i < len(lines); i++ {
+		if len(lines[i].members) != 1 {
+			continue
+		}
+		b := lines[i].members[0]
+		cy := (b.y0 + b.y1) / 2
+		for j := range lines {
+			if j == i || len(lines[j].members) < 2 {
+				continue
+			}
+			ln := &lines[j]
+			c0, c1 := ln.core()
+			ch := c1 - c0 + 1
+			g := p.gap(ch)
+			top, bottom := band(c0, c1)
+			if b.h()*2 > ch || cy < top || cy > bottom || b.x0 < ln.x0-g || b.x1 > ln.x1+g {
+				continue
+			}
+			ln.widen(b)
+			lines = append(lines[:i], lines[i+1:]...)
+			i--
+			break
+		}
+	}
+	return lines
+}
+
+// mergeStacked merges lines that lie mostly over one another. A CJK glyph
+// stacks separate parts, such as a Hangul syllable's final consonant, and a
+// part too low to join its line's core seeds a second line along the bottom
+// of the first, which would read the same text again. The upper parts of a
+// large heading's glyphs can seed one that overlaps its row by half. Lines of
+// text never overlap like this, so lines whose spans share over two fifths of
+// the smaller one's height, and whose bounds share over half its width, are
+// one line. Two lines of three or more glyphs whose cores are within 1.6
+// times each other's height and share no row are two rows of tight type,
+// even when a picture's blobs beside the upper one stretch its span over the
+// lower.
+func mergeStacked(lines []line) []line {
+	for merged := true; merged; {
+		merged = false
+		for i := 0; i < len(lines); i++ {
+			for j := i + 1; j < len(lines); j++ {
+				a, b := lines[i], lines[j]
+				a0, a1 := a.span()
+				b0, b1 := b.span()
+				ac0, ac1 := a.core()
+				bc0, bc1 := b.core()
+				ah, bh := ac1-ac0+1, bc1-bc0+1
+				rows := a.n >= 3 && b.n >= 3 && max(ah, bh)*5 < min(ah, bh)*8 && overlap(ac0, ac1, bc0, bc1) == 0
+				if overlap(a0, a1, b0, b1)*5 <= min(a1-a0+1, b1-b0+1)*2 || rows ||
+					overlap(a.x0, a.x1, b.x0, b.x1)*2 <= min(a.w(), b.w()) {
+					continue
+				}
+				lines[i].merge(b)
+				lines = append(lines[:j], lines[j+1:]...)
+				merged = true
+				j--
+			}
+		}
+	}
+	return lines
+}
+
+// oneRow reports whether every line in hits has a core overlapping best's by
+// at least half the shorter of the two.
+func oneRow(lines []line, hits []int, best int) bool {
+	b0, b1 := lines[best].core()
+	for _, i := range hits {
+		c0, c1 := lines[i].core()
+		if overlap(c0, c1, b0, b1)*2 < min(c1-c0+1, b1-b0+1) {
+			return false
+		}
+	}
+	return true
+}
+
+// pieceOf reports whether the line lies inside b's bounds and is under a
+// third of its height, as the dots, loops and detached tail of a large Arabic
+// word do. Such a line is part of b's glyphs, not a row of its own. Where
+// marks fuse across two rows, each row's line is at least half b's height.
+func (l line) pieceOf(b blob) bool {
+	return l.x0 >= b.x0 && l.x1 <= b.x1 && l.y0 >= b.y0 && l.y1 <= b.y1 && l.h()*3 <= b.h()
+}
+
+// mergeLines folds the lines in hits, which are in ascending order, into the
+// first of them and drops the rest.
+func mergeLines(lines []line, hits []int) []line {
+	for _, i := range hits[1:] {
+		lines[hits[0]].merge(lines[i])
+	}
+	for k := len(hits) - 1; k > 0; k-- {
+		lines = slices.Delete(lines, hits[k], hits[k]+1)
+	}
+	return lines
+}
+
+// within reports whether b lies inside the columns of a taller member, as a
+// piece of a large glyph does when its strokes come apart. Its height is not
+// the glyph's.
+func (l line) within(b blob) bool {
+	for _, m := range l.members {
+		if m.h() > b.h() && m.x0 <= b.x0 && b.x1 <= m.x1 {
+			return true
+		}
+	}
+	return false
+}
+
+// tallest returns the height of the line's tallest member.
+func (l line) tallest() int {
+	t := 0
+	for _, m := range l.members {
+		t = max(t, m.h())
+	}
+	return t
+}
+
+// dropIcon takes an icon off the start of a line, as the symbol beside each
+// item of a sidebar. Its ink read with the label, and a label of dense Han
+// characters, as 下載項目 beside a round download arrow, read as Cyrillic
+// noise. An icon is the line's first members, touching one another, at least
+// iconMinH tall and iconTaller times the height of the rest, about as wide as
+// tall, no wider than the rest, set iconGap of its height before it and drawn
+// in a colour of its own, iconInk from the rest's. A capital is no taller
+// than the ascenders after it, a word's first letter sits closer and a word
+// is the colour of the line, as an Urdu word as tall and wide as an icon at
+// the left end of its line.
+func dropIcon(ln line, l []uint8, w int) line {
+	ms := slices.Clone(ln.members)
+	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
+	icon := ms[0]
+	k := 1
+	for ; k < len(ms) && ms[k].x0 <= icon.x1+1; k++ {
+		icon = icon.union(ms[k])
+	}
+	if k == len(ms) {
+		return ln
+	}
+	rest := boundsOf(ms[k:])
+	square := icon.w()*4 >= icon.h()*3 && icon.w()*20 <= icon.h()*27
+	if icon.h() < iconMinH || rest.w() < icon.w() || float64(icon.h()) < iconTaller*float64(rest.h()) || !square || float64(rest.x0-icon.x1-1) < iconGap*float64(icon.h()) {
+		return ln
+	}
+	if absInt(peak(l, w, icon)-peak(l, w, rest)) < iconInk {
+		return ln
+	}
+	out := newLine(ms[k:]...)
+	// The line's marks may reach past the glyphs left.
+	out.x1 = ln.x1
+	if ln.y0 != icon.y0 {
+		out.y0 = ln.y0
+	}
+	if ln.y1 != icon.y1 {
+		out.y1 = ln.y1
+	}
+	return out
+}
+
+// peak returns the luma in b farthest from its median, the ink's own colour
+// where the median is the background.
+func peak(l []uint8, w int, b blob) int {
+	var hist [256]int
+	for y := b.y0; y <= b.y1; y++ {
+		for _, v := range l[y*w+b.x0 : y*w+b.x1+1] {
+			hist[v]++
+		}
+	}
+	med, n := 0, 0
+	for ; n*2 < b.w()*b.h(); med++ {
+		n += hist[med]
+	}
+	far := med
+	for v, c := range hist {
+		if c > 0 && absInt(v-med) > absInt(far-med) {
+			far = v
+		}
+	}
+	return far
+}
+
+// iconMinH, iconTaller, iconGap and iconInk bound dropIcon. The download arrow
+// beside 下載項目 is 17 px tall, 1.3 times the label's height, 0.5 of its own
+// height before it and blue, 100 luma from black text and 150 from white.
+// Sidebar icons sit 0.41 to 0.8 of their height before their label, and a
+// Korean word space 0.31.
+const (
+	iconMinH   = 10
+	iconTaller = 1.15
+	iconGap    = 0.4
+	iconInk    = 40
+)

@@ -1,0 +1,427 @@
+package yomi
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/y3owk1n/yomi/internal/linefind"
+	"github.com/y3owk1n/yomi/internal/nn"
+)
+
+// read reads l, line i of the page, with the recognizers pick chooses for it.
+// Each step after the first reads the line again where the steps before it are
+// known to misread.
+func (p *page) read(i int, l prepared) []Word {
+	if l.x == nil {
+		return nil
+	}
+	r, latin := p.recognize(l)
+	if latin {
+		r = p.readPhonetic(l, r)
+	}
+	if c := p.cjkLabel(l, r); c.by != nil {
+		r = c
+	}
+	if r.by == nil {
+		return nil
+	}
+	family := r.by.net.Family
+	if family == "rtl" && !p.region {
+		l, r = p.tallRead(i, l, r)
+	}
+	if r.by == p.base && !p.region {
+		l, r = p.boldRead(i, l, r)
+	}
+	if family == "cjk" && r.by != p.base {
+		r = p.latinRuns(l, r)
+	}
+	if family == "cjk" || family == "western" {
+		r = endMark(l, r)
+	}
+	words := p.words(l, r)
+	if (r.by == p.base || family == phoneticFamily) && !p.region && p.boxes[i].Parts != nil {
+		return p.readParts(p.boxes[i].Parts, words)
+	}
+	return words
+}
+
+// recognize returns the surest reading of l, and whether it reads the line as
+// Latin. The reading is of no recognizer when none was tried.
+func (p *page) recognize(l prepared) (r reading, latin bool) {
+	var (
+		sure float64
+		base reading // the base model's, if it was tried
+	)
+	tried := p.pick(l.route, l.w, p.families)
+	for k, m := range tried {
+		c := m.read(l.x, l.w)
+		v := c.sureness()
+		if m == p.base {
+			base = c
+		}
+		// A short line the router's family reads as nothing is an icon or a
+		// mark, and the page's main family would read it as characters. Only
+		// cjkLabel reads it further.
+		if k == 0 && v == 0 && l.w < pageWidth {
+			break
+		}
+		if m.net.Family == "cjk" && c.count(isCJK) >= 2 {
+			v += cjkLead
+		}
+		if r.by == nil || v > sure {
+			r, sure = c, v
+		}
+	}
+	if r.by == nil || r.by == p.base || !r.mostlyASCII() {
+		return r, r.by == p.base
+	}
+	// A line another script's recognizer reads as mostly ASCII is Latin it was
+	// sent away from, often for an arrow or icon beside a word, and the base
+	// recognizer reads it too. The surer read stays. A read with CJK in it
+	// stays as it is, since the base recognizer reads the CJK as noise, as 宗卷
+	// after Macintosh HD, and latinRuns rereads its Latin.
+	if !slices.Contains(tried, p.base) && r.count(isCJK) == 0 {
+		base = p.base.read(l.x, l.w)
+		if base.sureness() >= sure {
+			return base, true
+		}
+	}
+	// The CJK recognizer has no æ or é, and can be surer of the @ or 6 it reads
+	// instead than the base recognizer is of the right letter.
+	if r.by.net.Family == "cjk" && !r.sureCJK() {
+		if base.by == nil {
+			base = p.base.read(l.x, l.w)
+		}
+		if base.latinBeyond(r.by) {
+			return base, true
+		}
+		return r, true
+	}
+	return r, false
+}
+
+// readPhonetic reads l again with the phonetic recognizer when r, a reading of
+// Latin, has a character under phoneticDoubt. The new reading stays when it has
+// a phonetic letter.
+func (p *page) readPhonetic(l prepared, r reading) reading {
+	m, ok := p.byFamily[phoneticFamily]
+	if !ok || r.by == m || r.leastSure() >= phoneticDoubt {
+		return r
+	}
+	if q := m.read(l.x, l.w); q.latinBeyond(p.base) {
+		return q
+	}
+	return r
+}
+
+// boldRead reads line i, a bold headline, again from the crop its rows of ink
+// give, and returns the surer reading with the line it came from. Lines of
+// other scripts have Bold crops too, wrong ones.
+func (p *page) boldRead(i int, l prepared, r reading) (prepared, reading) {
+	if p.boxes[i].Bold.Empty() {
+		return l, r
+	}
+	q := p.prepare(i, p.boxes[i].Bold)
+	if q.x == nil {
+		return l, r
+	}
+	if b := r.by.read(q.x, q.w); b.sureness() > r.sureness() {
+		return q, b
+	}
+	return l, r
+}
+
+// phoneticFamily is the family of models/phonetic. The router has no class for
+// it. phoneticDoubt is the probability of a line's least sure character under
+// which the phonetic recognizer rereads the line. The other recognizers read
+// 741 of 808 lines with a phonetic letter under it. The mean of the line hides
+// one such letter among many sure ones.
+const (
+	phoneticFamily = "phonetic"
+	phoneticDoubt  = 0.9
+)
+
+// cjkLead is added to the sureness of a CJK read with two or more CJK
+// characters when it is compared with another recognizer's. The base recognizer
+// reads a character it lacks as nothing, as it does an icon, and can then be
+// the surer one, as of the digits of 10월 31일. An icon read as Han is mostly
+// a single character.
+const cjkLead = 0.1
+
+// cjkLabelSure is the mean character probability at which cjkLabel takes
+// the CJK recognizer's read. Chinese labels read at 0.7 to 1.0. Of 4,629
+// short lines on English pages, the few it reads as CJK read under 0.66.
+const cjkLabelSure = 0.7
+
+// cjkLabel reads l, a line under pageWidth, with the CJK recognizer when the
+// model New was given read it without a CJK character, or nothing read it.
+// The router can send a label of two to four Han characters to Western,
+// Indic or Southeast Asian by a wide margin, and a family not on the page
+// falls back to that model, so the label reads as Latin noise. A line another
+// family's recognizer read stays, since the CJK recognizer can read a short
+// Hindi word as Han. The CJK read stands when it is two or more characters,
+// all Han, kana or Hangul, at cjkLabelSure. It returns no reading otherwise.
+//
+// On a page with no CJK hint it reads only a line the base model read as
+// noise (not plainLatin). That is 801 of 4,629 short lines on English pages,
+// and 702 of 761 Chinese labels.
+func (p *page) cjkLabel(l prepared, r reading) reading {
+	m, ok := p.byFamily["cjk"]
+	if p.router == nil || !ok || l.w >= pageWidth || r.by != nil && r.by != p.base {
+		return reading{}
+	}
+	if r.count(isCJK) > 0 {
+		return reading{}
+	}
+	if !p.hinted && (r.by == nil || r.plainLatin()) {
+		return reading{}
+	}
+	c := m.read(l.x, l.w)
+	if n := c.count(isCJK); n >= 2 && n == c.count(notSpace) && c.sureness() >= cjkLabelSure {
+		return c
+	}
+	return reading{}
+}
+
+// tallRead reads right-to-left line i again from taller crops while r, its
+// reading, is unsure, and returns the surest with the line it came from. The
+// finder sizes a crop by the height of the glyphs. The joined letters of a
+// short Arabic word are low for their font's line, so the crop is tighter than
+// the ones r.by trained on. r.by makes every read, so their sureness compares.
+func (p *page) tallRead(i int, l prepared, r reading) (prepared, reading) {
+	doubt := tallDoubt
+	if l.w > tallWide {
+		doubt = tallWideDoubt
+	}
+	sure := r.sureness()
+	for _, crop := range tallCrops(p.boxes, i) {
+		if sure >= doubt {
+			break
+		}
+		q := p.prepare(i, crop)
+		if q.x == nil {
+			continue
+		}
+		if t := r.by.read(q.x, q.w); t.sureness() > sure {
+			l, r, sure = q, t, t.sureness()
+		}
+	}
+	return l, r
+}
+
+// readNoUrdu reads right-to-left line i, prepared as l, without urduLetters.
+func (p *page) readNoUrdu(i int, l prepared) []Word {
+	return p.words(p.tallRead(i, l, p.noUrdu.read(l.x, l.w)))
+}
+
+// partsMargin is how much surer the read of a line's larger side must be.
+const partsMargin = 0.03
+
+// readParts reads a line of two type sizes as its two sides. words is its read
+// as one line, which stays unless the larger side's own read is surer. The crop
+// of the whole line fits the smaller side, so only the larger is in doubt. On a
+// line of one size the two reads come out about equal.
+func (p *page) readParts(parts []linefind.Box, words []Word) []Word {
+	large := 0
+	if parts[1].Crop.Dy() > parts[0].Crop.Dy() {
+		large = 1
+	}
+	sides := *p
+	sides.boxes = parts
+	read := func(i int) []Word { return sides.read(i, sides.prepare(i, parts[i].Crop)) }
+	alone := read(large)
+	side := parts[large].Crop
+	var within []Word
+	for _, w := range words {
+		if x := (w.Box.Min.X + w.Box.Max.X) / 2; x >= side.Min.X && x < side.Max.X {
+			within = append(within, w)
+		}
+	}
+	if confidence(alone) <= confidence(within)+partsMargin {
+		return words
+	}
+	if large == 0 {
+		return append(alone, read(1)...)
+	}
+	return append(read(0), alone...)
+}
+
+// confidence is the mean confidence of words, each counted by its characters.
+func confidence(words []Word) float64 {
+	sum, n := 0.0, 0
+	for _, w := range words {
+		c := len(w.Chars)
+		sum, n = sum+float64(w.Confidence)*float64(c), n+c
+	}
+	return sum / float64(max(n, 1))
+}
+
+// latinDoubt and latinContext bound latinRuns. A run is reread when it holds
+// a digit or a character under latinDoubt, which kept 19 of the 20 runs the
+// reread changed on the CJK sets and skipped half the rest. The base model
+// reads latinContext steps past the run's ends.
+const (
+	latinDoubt   = 0.9
+	latinContext = 6
+)
+
+// latinRuns rereads with the base model the runs of Latin the CJK recognizer
+// read in l, as Apple or macOS in a Chinese sentence, where it reads l as 1
+// and O as 0. A run is ASCII letters and digits, two letters or more, and is
+// reread when it holds a digit or a character under latinDoubt. The base
+// model's characters from two steps before the run's first to two after its
+// last, short of the characters around it, replace the run's when they are
+// as many, all ASCII letters and digits and as sure. A read of another length
+// or with other characters took in part of a character beside the run, as J
+// for the edge of 到 or ( for （.
+func (p *page) latinRuns(l prepared, r reading) reading {
+	var (
+		at   []int // the step each character was read at
+		text []rune
+	)
+	for j, c := range r.chars {
+		at, text = append(at, j), append(text, c)
+	}
+	base, steps := p.base, r.steps
+	stride := base.net.Stride
+	out := steps
+	for i := 0; i < len(at); {
+		if !isAlnum(text[i]) {
+			i++
+			continue
+		}
+		first, letters, doubt := i, 0, false
+		for ; i < len(at) && isAlnum(text[i]); i++ {
+			if unicode.IsLetter(text[i]) {
+				letters++
+			}
+			doubt = doubt || unicode.IsDigit(text[i]) || steps[at[i]].Prob < latinDoubt
+		}
+		last := i
+		if letters < 2 || !doubt || first == 0 && last == len(at) {
+			continue
+		}
+		lo, hi := max(0, at[first]-2), min(len(steps), at[last-1]+3)
+		if first > 0 {
+			lo = max(lo, at[first-1]+1)
+		}
+		if last < len(at) {
+			hi = min(hi, at[last])
+		}
+		// The base model reads the run with the characters on either side, for
+		// the context a whole line would give.
+		wlo, whi := max(0, lo-latinContext), min(len(steps), hi+latinContext)
+		b := base.read(l.columns(wlo*stride, whi*stride))
+		b.steps = b.steps[lo-wlo : hi-wlo]
+		ws := b.steps
+		// The window starts past the space the CJK recognizer read before the
+		// run, and the base model can read that space a step later, as before
+		// GB in 402.84 GB. A space at either end of its read is dropped.
+		k0 := slices.IndexFunc(ws, func(st nn.Step) bool { return st.Class != 0 && base.alpha[st.Class-1] != ' ' })
+		k1 := len(ws) - 1
+		for k1 > k0 && (ws[k1].Class == 0 || base.alpha[ws[k1].Class-1] == ' ') {
+			k1--
+		}
+		if b.sureness() < (reading{r.by, steps[lo:hi]}).sureness() {
+			continue
+		}
+		run := make([]nn.Step, hi-lo)
+		n, prev := 0, 0
+		for k, st := range ws {
+			run[k].Prob = st.Prob
+			if k < k0 || k > k1 {
+				prev = 0
+				continue
+			}
+			if st.Class != 0 {
+				c := base.alpha[st.Class-1]
+				if !isAlnum(c) || r.by.alnum[c] == 0 {
+					n = -1
+					break
+				}
+				run[k].Class = r.by.alnum[c]
+				if st.Class != prev {
+					n++
+				}
+			}
+			prev = st.Class
+		}
+		if n != last-first {
+			continue
+		}
+		if &out[0] == &steps[0] {
+			out = slices.Clone(steps)
+		}
+		copy(out[lo:hi], run)
+	}
+	return reading{r.by, out}
+}
+
+// endContext is how many steps endMark reads again.
+const endContext = 10
+
+// endMark adds the full stop or comma that r, a reading of l, missed at its
+// end. A mark with nothing after it is often left out, so when the line's
+// ink ends in one its last endContext steps are read again with a blank step
+// after them. The mark stands when it follows the letter the line ended on.
+func endMark(l prepared, r reading) reading {
+	steps, alpha := r.steps, r.by.alpha
+	last := r.last()
+	if last < 0 || !unicode.IsLetter(alpha[steps[last].Class-1]) || !endsLow(l.x, l.w) {
+		return r
+	}
+	stride := r.by.net.Stride
+	lo := max(0, len(steps)-endContext)
+	again := r.by.read(l.columns(lo*stride, (len(steps)+1)*stride))
+	ws, mark := again.steps, again.last()
+	if mark < 1 || !strings.ContainsRune(".,。、", alpha[ws[mark].Class-1]) {
+		return r
+	}
+	k := mark - 1
+	for k >= 0 && (ws[k].Class == 0 || ws[k].Class == ws[mark].Class) {
+		k--
+	}
+	if k < 0 || ws[k].Class != steps[last].Class {
+		return r
+	}
+	out := append(slices.Clone(steps), nn.Step{Prob: 1})
+	out[max(last+1, min(lo+mark, len(steps)))] = ws[mark]
+	return reading{r.by, out}
+}
+
+// endsLow reports whether the last run of inked columns of ink, w columns wide,
+// has nothing in the upper half, as a full stop or comma has.
+func endsLow(ink []float32, w int) bool {
+	blank := blankColumns(ink, w)
+	end := w
+	for end > 0 && blank[end-1] {
+		end--
+	}
+	start := end
+	for start > 0 && !blank[start-1] {
+		start--
+	}
+	upper := blankColumns(ink[:len(ink)/2/w*w], w)
+	return start > 0 && !slices.Contains(upper[start:end], false)
+}
+
+// words returns the words of r, a reading of l, with their lookalikes settled.
+func (p *page) words(l prepared, r reading) []Word {
+	words := decode(r, l.x, l.r.Sub(p.frame.Rect.Min), l.w, p.scale)
+	if r.by != p.base {
+		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
+	}
+	alike := lookalikeOf
+	if r.by.net.Family == phoneticFamily {
+		alike = phoneticLookalikeOf
+	}
+	settleDigits(words)
+	settleScripts(words, alike)
+	settleKana(words)
+	settleQuotes(words)
+	for i := range words {
+		logicalOrder(&words[i])
+	}
+	return words
+}

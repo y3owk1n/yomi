@@ -4,8 +4,6 @@ import (
 	"math"
 	"slices"
 	"sort"
-
-	"github.com/y3owk1n/yomi/internal/nn"
 )
 
 // WithModel adds a recognizer for more scripts. With a router (WithRouter),
@@ -45,10 +43,13 @@ type route struct {
 	scores []float64
 }
 
+// margin is how far the first class leads the second.
+func (r route) margin() float64 { return r.scores[0] - r.scores[1] }
+
 // routeLine runs the router over a prepared line.
-func (e *Engine) routeLine(x []float32, w int, s *nn.Scratch) route {
+func (e *Engine) routeLine(x []float32, w int) route {
 	r := e.router.net
-	logits, t, c := r.Forward(x, w, s)
+	logits, t, c := r.Forward(x, w)
 	// Each class's log-probability, averaged over the line's steps. Softmax
 	// per step first, so a step's scale does not weigh it.
 	mean := make([]float64, c)
@@ -101,7 +102,7 @@ const cjkHintMargin = 10
 func cjkHinted(lines []prepared) bool {
 	for _, l := range lines {
 		r := l.route
-		if len(r.labels) > 1 && r.labels[0] == "cjk" && r.scores[0]-r.scores[1] >= cjkHintMargin {
+		if len(r.labels) > 1 && r.labels[0] == "cjk" && r.margin() >= cjkHintMargin {
 			return true
 		}
 	}
@@ -119,7 +120,7 @@ func pageFamilies(lines []prepared) map[string]int {
 		if len(r.labels) < 2 || r.labels[0] == "none" {
 			continue
 		}
-		lead := r.scores[0] - r.scores[1]
+		lead := r.margin()
 		leads[r.labels[0]] += lead
 		if l.w >= pageWidth && lead >= pageMargin {
 			page[r.labels[0]]++
@@ -146,42 +147,42 @@ func pageFamilies(lines []prepared) map[string]int {
 // comes within mainReadMargin or the line is under pageWidth. A family not on
 // page reads with the model New was given instead, and a nil page holds every
 // family. It returns nil when the router finds no text in the line.
-func (e *Engine) pick(r route, w int, page map[string]int) []*nn.Model {
+func (e *Engine) pick(r route, w int, page map[string]int) []*Model {
 	if e.router == nil {
-		return []*nn.Model{e.model.net}
+		return []*Model{e.base}
 	}
 	if r.labels[0] == "none" {
 		return nil
 	}
 	onPage := func(family string) bool {
-		return page == nil || page[family] > 0 || e.recognizer(family) == e.model.net
+		return page == nil || page[family] > 0 || e.recognizer(family) == e.base
 	}
-	margin := r.scores[0] - r.scores[1]
+	margin := r.margin()
 	// A line the router is unsure of, as a heading in a display weight it
 	// rarely saw, also reads with the family most of the page is in. So does
 	// a line under pageWidth the router gives another family, as a two
 	// character Chinese label it can lead by 10 for Western.
-	withMain := func(nets []*nn.Model) []*nn.Model {
+	withMain := func(ms []*Model) []*Model {
 		main := mainFamily(page)
 		unsure := margin < mainReadMargin && w >= pageWidth
 		short := w < pageWidth && r.labels[0] != main
 		if main != "" && (unsure || short) {
-			if n := e.recognizer(main); !slices.Contains(nets, n) {
-				nets = append(nets, n)
+			if m := e.recognizer(main); !slices.Contains(ms, m) {
+				ms = append(ms, m)
 			}
 		}
-		return nets
+		return ms
 	}
 	if !onPage(r.labels[0]) {
-		return withMain([]*nn.Model{e.model.net})
+		return withMain([]*Model{e.base})
 	}
-	nets := []*nn.Model{e.recognizer(r.labels[0])}
+	ms := []*Model{e.recognizer(r.labels[0])}
 	if second := r.labels[1]; second != "none" && onPage(second) && margin < secondReadMargin {
-		if n := e.recognizer(second); n != nets[0] {
-			nets = append(nets, n)
+		if m := e.recognizer(second); m != ms[0] {
+			ms = append(ms, m)
 		}
 	}
-	return withMain(nets)
+	return withMain(ms)
 }
 
 // mainFamily is the family the most lines of page are confidently in, or ""
@@ -198,45 +199,11 @@ func mainFamily(page map[string]int) string {
 
 // recognizer returns the recognizer added for family, or the model New was
 // given when none was.
-func (e *Engine) recognizer(family string) *nn.Model {
+func (e *Engine) recognizer(family string) *Model {
 	if m, ok := e.byFamily[family]; ok {
-		return m.net
+		return m
 	}
-	return e.model.net
-}
-
-// sureness is the mean probability of the characters read in steps. Of two
-// recognizers' reads of a line, readBox keeps the surer one.
-func sureness(steps []nn.Step) float64 {
-	var sum float64
-	n, prev := 0, 0
-	for _, st := range steps {
-		if st.Class != prev && st.Class != 0 {
-			sum += float64(st.Prob)
-			n++
-		}
-		prev = st.Class
-	}
-	if n == 0 {
-		return 0
-	}
-	return sum / float64(n)
-}
-
-// leastSure returns the probability of the least sure character of steps,
-// spaces aside, or 1 when there is none.
-func leastSure(steps []nn.Step, alpha []rune) float64 {
-	low := 1.0
-	for t := 0; t < len(steps); {
-		c, prob := steps[t].Class, 0.0
-		for ; t < len(steps) && steps[t].Class == c; t++ {
-			prob = max(prob, float64(steps[t].Prob))
-		}
-		if c != 0 && alpha[c-1] != ' ' {
-			low = min(low, prob)
-		}
-	}
-	return low
+	return e.base
 }
 
 // roundIcon is what the CJK recognizer reads a round icon as. Nearly every 〇

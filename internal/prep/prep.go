@@ -18,14 +18,6 @@ const (
 	bgSnap = 32
 )
 
-// Prepare reproduces train/prep.py: integer luma, ink strength against the
-// background under each pixel, underlines erased, integer box downsample when
-// the crop is at least twice Height, then bilinear (half-pixel centres, edge
-// clamp) to Height rows.
-func Prepare(img *image.RGBA, r image.Rectangle, height int) ([]float32, int) {
-	return PrepareBlanked(img, r, height, image.Rectangle{}, nil, nil, false)
-}
-
 // scratch holds the buffers one call reuses. Each keeps what its last use left
 // in it.
 type scratch struct {
@@ -43,17 +35,32 @@ func grow[T any](b *[]T, n int) []T {
 	return (*b)[:n]
 }
 
-// PrepareBlanked is Prepare with the pixels in blank, other lines' marks
-// that reach into r, set to the background before the ink map is made,
-// except those in keep, the line's own marks. Every pixel in cut is set to it
-// too. The polarity and contrast still come from the whole crop. resampled
-// says the frame was scaled from another resolution, as a fractional display
-// scale is, which train/prep.py never sees. A tight line spacing puts the
-// bottom of the line above and the top of the one below inside a line's crop,
-// and the recognizer, trained on crops no other word reached into, misreads
-// the line for them. The rows of r above and below the frame are background,
-// so the letters of a line that the frame's edge cuts keep their size.
-func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.Rectangle, blank, cut []image.Rectangle, resampled bool) ([]float32, int) {
+// Crop is a line's region of a frame, and what in it is not the line's. A tight
+// line spacing puts the bottom of the line above and the top of the one below
+// inside a line's crop, and the recognizer, trained on crops no other word
+// reached into, misreads the line for them.
+type Crop struct {
+	Rect image.Rectangle
+	// Blank holds other lines' marks that reach into Rect. They read as
+	// background, except the pixels in Keep, the line's own marks. Every pixel in
+	// Cut does too.
+	Blank, Cut []image.Rectangle
+	Keep       image.Rectangle
+	// Resampled says the frame was scaled from another resolution, as a
+	// fractional display scale is, which train/prep.py never sees.
+	Resampled bool
+}
+
+// Prepare returns the ink map of c, height rows tall, and its width. It
+// reproduces train/prep.py: integer luma, ink strength against the background
+// under each pixel, underlines erased, integer box downsample when the crop is
+// at least twice height, then bilinear (half-pixel centres, edge clamp) to
+// height rows. The polarity and contrast come from the whole crop, blanked marks
+// included. The rows of c.Rect above and below the frame are background, so the
+// letters of a line that the frame's edge cuts keep their size. It returns nil
+// for a crop under two pixels either way.
+func Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
+	r := c.Rect
 	in := r.Intersect(img.Rect)
 	r.Min.X, r.Max.X = in.Min.X, in.Max.X
 	h, w := r.Dy(), r.Dx()
@@ -121,10 +128,10 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	}
 	erase(image.Rect(r.Min.X, r.Min.Y, r.Max.X, in.Min.Y), image.Rectangle{})
 	erase(image.Rect(r.Min.X, in.Max.Y, r.Max.X, r.Max.Y), image.Rectangle{})
-	for _, b := range blank {
-		erase(b, keep)
+	for _, b := range c.Blank {
+		erase(b, c.Keep)
 	}
-	for _, b := range cut {
+	for _, b := range c.Cut {
 		erase(b, image.Rectangle{})
 	}
 	// The background under each pixel is the crop opened, for ink lighter
@@ -152,7 +159,7 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	// bg on that side is bg. A bar under the text, the case the opening is
 	// for, lies toward the ink. A frame at its own resolution has no halos,
 	// and there the snap would only add strays on pictures.
-	if resampled {
+	if c.Resampled {
 		for i, v := range b {
 			if d := (int32(v) - bg) * int32(sign); d > 0 && d <= bgSnap {
 				b[i] = uint8(bg)
