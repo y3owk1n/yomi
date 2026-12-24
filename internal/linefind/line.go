@@ -171,35 +171,14 @@ const markN = 4
 // vowel signs and stacked marks of large Myanmar, Thai or Hindi type are tall
 // enough to seed lines. Left alone they read as text, the row's crop cuts
 // through them, and a tall glyph beside one looks like marks fused across two
-// rows.
-//
-// Marks are no taller than the row's core, within its width, have no more
-// glyphs than the row, and are within a quarter of the core's height of it.
-// They stay out of the row's bounds, which measure takes its letters' size from.
+// rows. They stay out of the row's bounds, which measure takes the size of its
+// letters from.
 func joinMarks(lines []line) []line {
 	for i := 0; i < len(lines); i++ {
 		m := lines[i]
-		if m.n > markN {
-			continue
-		}
 		row, near := -1, 0
 		for j, ln := range lines {
-			c0, c1 := ln.core()
-			ch := c1 - c0 + 1
-			reach := max(2, ch/4)
-			if ln.n < max(2, m.n) || m.h() > ch || m.x0 < ln.x0-reach || m.x1 > ln.x1+reach {
-				continue
-			}
-			var gap int
-			switch {
-			case m.y0 < c0:
-				gap = absInt(c0 - m.y1)
-			case m.y1 > c1:
-				gap = absInt(m.y0 - c1)
-			default:
-				continue
-			}
-			if gap <= reach && (row < 0 || gap < near) {
+			if gap, ok := ln.markGap(m); ok && (row < 0 || gap < near) {
 				row, near = j, gap
 			}
 		}
@@ -213,14 +192,34 @@ func joinMarks(lines []line) []line {
 	return lines
 }
 
+// markGap returns how far m is from l's core, and whether m may be marks of l.
+// Marks are no taller than the core, within the line's width, have no more
+// glyphs than it, and are within a quarter of the core's height of the core.
+func (l line) markGap(m line) (int, bool) {
+	c0, c1 := l.core()
+	ch := c1 - c0 + 1
+	reach := max(2, ch/4)
+	if m.n > markN || l.n < max(2, m.n) || m.h() > ch || m.x0 < l.x0-reach || m.x1 > l.x1+reach {
+		return 0, false
+	}
+	if m.y0 >= c0 && m.y1 <= c1 {
+		return 0, false
+	}
+	gap := absInt(c0 - m.y1)
+	if m.y0 >= c0 {
+		gap = absInt(m.y0 - c1)
+	}
+	return gap, gap <= reach
+}
+
 // joinTall joins each tall blob to the line whose core it overlaps most, as
 // group would have. A blob overlapping two lines' cores on different rows
 // is marks fused across them, so it widens its line without making it
-// taller, and the pieces of each row on either side of it merge. Lines that are pieces of the blob itself, as the dots and
-// detached tail of a large Arabic word, do not count as rows. Lines on
-// one row that it spans, as the halves of a heading in large type split
-// at a wide gap, merge with it. A blob overlapping none, such as a
-// heading's glyph, seeds a line.
+// taller, and the pieces of each row on either side of it merge. Lines that
+// are pieces of the blob itself, as the dots and detached tail of a large
+// Arabic word, do not count as rows. Lines on one row that it spans, as the
+// halves of a heading in large type split at a wide gap, merge with it. A blob
+// overlapping none, such as a heading's glyph, seeds a line.
 func joinTall(lines []line, tall []blob, p Params) []line {
 	sort.Slice(tall, func(i, j int) bool { return tall[i].x0 < tall[j].x0 })
 	for _, b := range tall {
@@ -251,9 +250,7 @@ func joinTall(lines []line, tall []blob, p Params) []line {
 			lines = mergeLines(lines, hits)
 			best, hits = hits[0], hits[:1]
 		}
-		if len(hits) > 1 {
-			lines, row = joinRows(lines, hits, row)
-		}
+		lines, row = joinRows(lines, hits, row)
 		switch {
 		case best < 0:
 			lines = append(lines, newLine(b))

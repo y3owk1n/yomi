@@ -1,7 +1,6 @@
 """Bends the letters of open Lao fonts, so their upright stems curve as they do in
-the Lao type macOS and some print faces use. No open font we know of has that
-style. Each of FONTS, from fonts/sea-train, gives one font per strength, in
-fonts/sea-bent.
+the Lao font of macOS. No open font we know of has that style. Each of FONTS,
+from fonts/sea-train, gives one font per strength, in fonts/sea-bent.
 
 Usage: python bend.py
 """
@@ -20,6 +19,11 @@ STEPS = 6  # straight pieces per curve or stem
 LAO = range(0x0E80, 0x0F00)
 
 
+def along(a, b, n):
+    """The first n of the STEPS points that split the line from a to b."""
+    return [(a[0] + (b[0] - a[0]) * i / STEPS, a[1] + (b[1] - a[1]) * i / STEPS) for i in range(1, n + 1)]
+
+
 def points(pen):
     """Each contour of a recorded glyph as a list of points."""
     out, cur = [], []
@@ -28,8 +32,7 @@ def points(pen):
         if op == "moveTo":
             cur = [args[0]]
         elif op == "lineTo":
-            (x0, y0), (x1, y1) = cur[-1], args[0]
-            cur += [(x0 + (x1 - x0) * i / STEPS, y0 + (y1 - y0) * i / STEPS) for i in range(1, STEPS + 1)]
+            cur += along(cur[-1], args[0], STEPS)
         elif op == "qCurveTo":
             offs, end = list(args[:-1]), args[-1]
             if end is None:  # a contour with no point on it
@@ -41,9 +44,7 @@ def points(pen):
         elif op == "curveTo":
             cur += [p[-1] for p in splitCubicAtT(cur[-1], *args, *ts)]
         elif op in ("closePath", "endPath") and cur:
-            (x0, y0), (x1, y1) = cur[-1], cur[0]
-            cur += [(x0 + (x1 - x0) * i / STEPS, y0 + (y1 - y0) * i / STEPS) for i in range(1, STEPS)]
-            out.append(cur)
+            out.append(cur + along(cur[-1], cur[0], STEPS - 1))
             cur = []
     return out
 
