@@ -125,6 +125,10 @@ cuts, sized by the ink of the letters. The other families crop a line by its
 font's height, which leaves more room around a short Arabic word than the finder
 does. Fine-tune the right-to-left model on `rtl-tight` lines and the family's own.
 
+The `sea-tight` family renders Thai, Lao, Khmer and Myanmar in the same crops. It also
+draws Lao in `fonts/sea-bent`, which `bend.py` makes from the open Lao fonts. Their stems
+curve as they do in the Lao font of macOS. Run `bend.py` after `fetch_fonts.sh`.
+
 The `western-headline` family renders large type in the line finder's crop, in the
 fonts of `fonts/display` and `fonts/web` too, with the joined fi and fl that browsers
 draw.
@@ -136,6 +140,9 @@ are the test of icons the model never saw.
 
 The western model that ships averages two models' weights. A fine-tune on both families'
 lines and western's own counts for 75%, and the model before it for 25%.
+
+The Southeast Asian model that ships is averaged the same way, 75% from a fine-tune on
+`sea-tight` lines, the page sets and the family's own.
 
 The phonetic model is the western one fine-tuned on `phonetic` lines and
 western's own. Its alphabet starts with western's, in the same order, so it

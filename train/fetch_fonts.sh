@@ -216,7 +216,9 @@ for f in "ofl/notosansthai/NotoSansThai[wdth,wght].ttf" "ofl/notoserifthai/NotoS
   "ofl/phetsarath/Phetsarath-Regular.ttf" "ofl/phetsarath/Phetsarath-Bold.ttf" \
   "ofl/kdamthmorpro/KdamThmorPro-Regular.ttf" "ofl/nokora/Nokora[wght].ttf" "ofl/kohsantepheap/KohSantepheap-Regular.ttf" \
   "ofl/suwannaphum/Suwannaphum-Regular.ttf" "ofl/bayon/Bayon-Regular.ttf" "ofl/moulpali/Moulpali-Regular.ttf" \
-  "ofl/preahvihear/Preahvihear-Regular.ttf"; do
+  "ofl/preahvihear/Preahvihear-Regular.ttf" "ofl/siemreap/Siemreap.ttf" "ofl/content/Content-Regular.ttf" \
+  "ofl/metal/Metal-Regular.ttf" "ofl/odormeanchey/OdorMeanChey-Regular.ttf" "ofl/dhyana/Dhyana-Regular.ttf" \
+  "ofl/dhyana/Dhyana-Bold.ttf" "ofl/souliyo/Souliyo-Regular.ttf"; do
   get sea-train "$f" OFL-1.1
 done
 # The TLWG Thai fonts are GPL-2.0 or later with the font exception, and only

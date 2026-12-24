@@ -48,11 +48,17 @@ FAMILIES = {
     # Hindi interface text. Same alphabet as indic.
     "indic-deva": (INDIC, {"hi": 4, "mr": 1, "ne": 1}, line, {"train": ["indic-deva"], "heldout": ["indic-heldout"]}),
     "sea": (SEA, SEA_LANGS, line, {"train": ["sea-train"], "heldout": ["sea-heldout"]}),
+    # Southeast Asian lines in the line finder's own crops, for fine-tuning the
+    # sea model. The sea set crops every line by its font's height, and the
+    # finder crops large type tighter. sea-bent has the curved Lao stems of
+    # macOS, which no open font draws.
+    "sea-tight": (SEA, {"th": 3, "lo": 3, "km": 2.5, "my": 3}, line,
+                  {"train": ["sea-train", "sea-bent"], "heldout": ["sea-heldout"]}),
     "caucasian-ethiopic": (CAUCASIAN_ETHIOPIC, CAUCASIAN_ETHIOPIC_LANGS, line,
                            {"train": ["cau-train"], "heldout": ["cau-heldout"]}),
 }
-SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "indic", "indic-deva", "sea"}
-TIGHT = {"rtl-tight", "western-headline"}  # cropped by ink, as the line finder does
+SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "indic", "indic-deva", "sea", "sea-tight"}
+TIGHT = {"rtl-tight", "sea-tight", "western-headline"}  # cropped by ink, as the line finder does
 HEADLINE = {"western-headline"}  # large type
 PICTURED = {"western-icons"}  # icons beside the text
 
