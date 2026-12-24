@@ -255,17 +255,25 @@ func TestEngine_Read_KeepsWordsWithWideLettersWhole(t *testing.T) {
 }
 
 // TestEngine_Read_ReadsAHeadwordBesideSmallerText reads dictionary headwords
-// with smaller text on their row. The crop once fitted the smaller text and cut
-// the headword's tops off, and Alzheimer's disease read as AlZheimeT"S diS@aSe.
+// with smaller text on their row, the first at two sizes. The crop once fitted
+// the smaller text and cut the headword's tops off, and Alzheimer's disease
+// read as AlZheimeT"S diS@aSe. The phonetic model reads that row when it is
+// loaded.
 func TestEngine_Read_ReadsAHeadwordBesideSmallerText(t *testing.T) {
-	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-sizes@2x.png"), 2)
+	m, err := phonetic.Model()
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := text(lines)
-	for _, want := range []string{"Alzheimer's disease ", "essence noun, usually singular", "Messages 3 unread in this folder", "Zoo access opens at nine every day"} {
-		if !strings.Contains("\n"+got, "\n"+want) {
-			t.Errorf("did not read %q; read:\n%s", want, got)
+	for name, e := range map[string]*yomi.Engine{"plain": routedEngine(t), "phonetic": routedEngine(t, yomi.WithModel(m))} {
+		lines, err := e.Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-sizes@2x.png"), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := text(lines)
+		for want, n := range map[string]int{"Alzheimer's disease ": 2, "essence noun, usually singular": 1, "Messages 3 unread in this folder": 1, "Zoo access opens at nine every day": 1} {
+			if c := strings.Count("\n"+got, "\n"+want); c != n {
+				t.Errorf("%s: read %q %d times, want %d; read:\n%s", name, want, c, n, got)
+			}
 		}
 	}
 }
