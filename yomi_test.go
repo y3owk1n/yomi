@@ -393,6 +393,23 @@ func TestEngine_Read_KeepsMarksWithTheirRow(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_FindsTheScriptOfSmallWindows reads small windows of Thai in a
+// font without loops, whose letters look like Latin ones, and of Burmese labels.
+func TestEngine_Read_FindsTheScriptOfSmallWindows(t *testing.T) {
+	for file, want := range map[string]string{
+		"thai-loopless@2x.png":  "ดอลลาร์สหรัฐฯ",
+		"myanmar-labels@2x.png": "တရုတ်နိုင်ငံ",
+	} {
+		lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/"+file), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := text(lines); !strings.Contains(got, want) {
+			t.Errorf("%s: %q not read; read:\n%s", file, want, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

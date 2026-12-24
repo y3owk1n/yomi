@@ -1,9 +1,10 @@
 """The model families yomi trains. Each pairs a character set with the
 languages its training lines draw from and the font folders it renders in."""
+import os
 from functools import partial
 
 from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, PHONETIC, RTL, SEA, WESTERN
-from synth import Generator
+from synth import Generator, fonts
 from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, WESTERN_LANGS, cjk_line,
                      line, phonetic_line, rtl_label, rtl_line)
 
@@ -99,5 +100,46 @@ class RouterGenerator:
         return x, [i], ROUTED[i]
 
 
-def router_generator(split="train"):
-    return RouterGenerator(split)
+# Thai fonts without the loops, whose letters look like Latin ones.
+LOOPLESS = ("Prompt", "Kanit", "Mitr", "Sawasdee", "NotoSansThaiwdth", "Athiti", "Anuphan")
+
+
+class RouterSeaGenerator:
+    """Draws the lines the router was least sure of: one to six words of Burmese,
+    of Thai, mostly without loops, and of Lao and Khmer, in the line finder's crop.
+    A line is of the script for at least three quarters of its characters, or has
+    none of it and counts as RouterGenerator counts it."""
+
+    def __init__(self, split="train"):
+        charset, _, line_fn, folders = FAMILIES["sea"]
+        every = [f for d in folders[split] for f in fonts(d)]
+        loopless = [f for f in every if os.path.basename(f).startswith(LOOPLESS)]
+
+        def words(rng, langs, charset, split, n=None):
+            return line_fn(rng, langs, charset, split, n or rng.choice([1, 1, 2, 2, 3, 4, 6]))
+
+        self.gens, self.shares = [], [5, 3, 1, 1.5, 1.5]
+        for lang, faces in [("my", every), ("th", loopless), ("th", every), ("lo", every), ("km", every)]:
+            g = Generator(charset, {lang: 1}, words, [], 0, split, True, True)
+            g.primaries = faces
+            self.gens.append(g)
+        self.alphabets = [set(FAMILIES[f][0]) for f in ROUTED]
+
+    def sample(self, rng):
+        sea = ROUTED.index("sea")
+        while True:
+            try:
+                x, _, text = rng.choices(self.gens, self.shares)[0].sample(rng)
+            except RuntimeError:  # no font has every character
+                continue
+            drawn = [c for c in text if not c.isspace()]
+            script = sum(0x0E00 <= ord(c) < 0x1800 for c in drawn)
+            if 0 < script < 0.75 * len(drawn):
+                continue
+            i = next((j for j, a in enumerate(self.alphabets) if set(drawn) <= a), sea)
+            if i == sea or rng.random() < 0.5:
+                return x, [i], ROUTED[i]
+
+
+def router_generator(split="train", family="router"):
+    return RouterSeaGenerator(split) if family == "router-sea" else RouterGenerator(split)
