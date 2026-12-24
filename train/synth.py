@@ -9,11 +9,14 @@ subpixel colour fringes, a neighbouring line or an outline in the padding, and
 crops with no text at all (icons, avatars, photo detail, controls), labelled
 empty so the model reads nothing there.
 """
+import functools
 import glob
+import json
 import math
 import os
 import random
 import re
+import unicodedata
 
 import numpy as np
 from fontTools.ttLib import TTFont
@@ -182,6 +185,35 @@ def theme(rng):
     return np.array(bg, np.float32), np.array(fg, np.float32)
 
 
+@functools.lru_cache(maxsize=None)
+def icons():
+    """(font, character) of each icon in icons.txt."""
+    out = []
+    with open(os.path.join(HERE, "icons.txt")) as f:
+        for ln in f:
+            if ln.startswith("["):
+                font, = glob.glob(os.path.join(HERE, "fonts", "icons", ln.strip()[1:-1] + ".[tw]*"))
+                with open(os.path.splitext(font)[0] + ".json") as names:
+                    code = json.load(names)
+            elif not ln.startswith("#"):
+                out += [(font, chr(code[name])) for name in ln.split()]
+    return out
+
+
+@functools.lru_cache(maxsize=256)
+def icon_font(path, size):
+    return ImageFont.truetype(path, size)
+
+
+def icon(rng, size):
+    """Coverage (size, size) of a picture icon."""
+    path, c = rng.choice(icons())
+    img = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(img).text((size * 2 + rng.randint(0, 3), size * 2 + rng.randint(0, 3)), c,
+                             font=icon_font(path, size * 4), fill=255, anchor="mm")
+    return np.asarray(img, dtype=np.float32).reshape(size, 4, size, 4).mean(axis=(1, 3)) / 255
+
+
 def control(rng, size):
     """Coverage (size, w) of a UI control that sits beside a label: a radio
     ring, a checked or empty checkbox, a check mark, a toggle or a chevron."""
@@ -274,10 +306,13 @@ def finder_pads(rng, a, jitter=0.0):
     return [side - int(cols[0]), -top, int(cols[-1]) + 1 + side - a.shape[1], bottom - a.shape[0]]
 
 
-def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False):
+def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False,
+           pictured=False, mark=""):
     """The line as an RGB crop, and its label: text as written, or in visual
     order for shaped lines. A tight line is cropped by its ink, not its font. A
-    headline is large type, with its neighbours close."""
+    headline is large type, with its neighbours close. A pictured line has an
+    icon beside it, which its label leaves out. A mark is drawn at an icon's
+    distance from the text, and the label has it."""
     # One line in seven is display type, as titles, headings and figures are
     # set, and mostly bold there.
     if headline:
@@ -310,13 +345,33 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         a, line_h = coverage(text, primary, fallbacks, px, weight, supersample, subpixel, quotes, headline and rng.random() < 0.7)
     if a is None:
         return None, label
+    if mark:
+        m, _ = coverage(mark, primary, fallbacks, px, weight, supersample, subpixel)
+        if m is None:
+            return None, label
+        space = np.zeros((a.shape[0], int(line_h * rng.uniform(0.25, 0.8)), *a.shape[2:]), np.float32)
+        before = rng.random() < 0.8
+        a = np.hstack([m, space, a] if before else [a, space, m])
+        label = f"{mark} {label}" if before else f"{label} {mark}"
     a = a ** rng.uniform(0.6, 1.3)
     if rng.random() < 0.15:  # slight blur or smear
         a = np.clip((a + np.roll(a, 1, axis=1) * rng.uniform(0, 0.5)) / 1.25, 0, 1)
     chans = a if subpixel else None
     if subpixel:
         a = a.mean(axis=2)
-    if rng.random() < 0.12 and not tight:
+    ctl = None
+    if pictured:
+        size = max(8, int(line_h * rng.uniform(0.7, 1.15)))
+        if size > a.shape[0]:
+            over = size - a.shape[0]
+            pad = ((over // 2, over - over // 2), (0, 0))
+            a = np.pad(a, pad)
+            if subpixel:
+                chans = np.pad(chans, (*pad, (0, 0)))
+        ctl = icon(rng, size) * rng.choice([1, 1, rng.uniform(0.45, 1)])
+        gap = int(line_h * rng.uniform(0.15, 0.8))
+        y0 = min(max(0, (a.shape[0] - size) // 2 + int(line_h * rng.uniform(-0.08, 0.08))), a.shape[0] - size)
+    elif rng.random() < 0.12 and not tight:
         # A control beside the label, as radio buttons and checkboxes sit in
         # forms. The label stays the text alone, so the model learns to read
         # nothing there.
@@ -324,9 +379,12 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         ctl = control(rng, size)
         gap = int(line_h * rng.uniform(0.25, 0.6))
         y0 = max(0, (a.shape[0] - size) // 2 + int(line_h * rng.uniform(-0.05, 0.1)))
+    if ctl is not None:
         col = np.zeros((a.shape[0], ctl.shape[1] + gap), np.float32)
-        col[y0:y0 + size, :ctl.shape[1]] = ctl[: a.shape[0] - y0]
         before = rng.random() < 0.8
+        if pictured and not before:
+            ctl = ctl[:, ::-1]  # flipped back with col below
+        col[y0:y0 + size, :ctl.shape[1]] = ctl[: a.shape[0] - y0]
         a = np.hstack([col, a] if before else [a, col[:, ::-1]])
         if subpixel:
             c3 = np.repeat(col[..., None], 3, axis=2)
@@ -376,6 +434,20 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         cov = np.maximum(sub, canvas[..., None] * (sub == 0))  # keep intruders and outlines
     rgb = bg[None, None, :] * (1 - cov) + fg[None, None, :] * cov
     return np.clip(np.round(rgb), 0, 255).astype(np.uint8), label
+
+
+def picture(rng, scale):
+    """A crop of one to four picture icons and no text."""
+    size = round(rng.uniform(12, 24) * scale)
+    pad = [round(size * rng.uniform(0.1, 0.4)) for _ in range(3)]
+    n = rng.choice([1, 1, 1, 2, 3, 4])
+    gap = round(size * rng.uniform(0.3, 1.2))
+    cov = np.zeros((size + pad[0] + pad[1], 2 * pad[2] + n * size + (n - 1) * gap, 1), np.float32)
+    for i in range(n):
+        x = pad[2] + i * (size + gap)
+        cov[pad[0]:pad[0] + size, x:x + size, 0] = icon(rng, size)
+    bg, fg = theme(rng)
+    return np.round(bg * (1 - cov) + fg * cov).astype(np.uint8)
 
 
 def blank(rng, scale):
@@ -433,33 +505,54 @@ class Generator:
     split half of the words), primary fonts from the folders, labels in the
     family's alphabet."""
 
-    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False, headline=False):
-        self.shaped, self.tight, self.headline = shaped, tight, headline
+    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False,
+                 headline=False, pictured=False):
+        self.shaped, self.tight, self.headline, self.pictured = shaped, tight, headline, pictured
         self.alphabet = Alphabet(charset)
         self.charset = set(charset)
         self.langs, self.line_fn, self.split, self.blank_rate = langs, line_fn, split, blank_rate
+        self.signs = sorted(c for c in charset if unicodedata.category(c)[0] == "S" or c in "#%&*@!?§•†")
         self.primaries = [f for d in folders for f in fonts(d)]
         self.fallbacks = fonts("fallback")
+
+    def mark(self, rng):
+        """One to three characters, to stand where an icon would."""
+        r = rng.random()
+        if r < 0.15:
+            return rng.choice("##@@©®*%")  # the signs most like an icon
+        if r < 0.45:
+            return rng.choice(self.signs)
+        if r < 0.6:
+            return rng.choice("0123456789")
+        if r < 0.85:
+            return rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+        return self.line_fn(rng, self.langs, self.charset, self.split, 1)[:3].strip()
 
     def sample(self, rng):
         """(x float32 (H, W), labels list[int], text)."""
         scale = 1 if rng.random() < 0.5 else 2
         if rng.random() < self.blank_rate:
-            return prepare(blank(rng, scale)), [], ""
+            return prepare((picture if self.pictured else blank)(rng, scale)), [], ""
         for _ in range(20):
             text = self.line_fn(rng, self.langs, self.charset, self.split)[:70].strip()
             if not text:
                 continue
+            # Icons stand beside some lines, and marks where an icon would
+            # beside others, so the model tells them apart by shape.
+            kind = rng.random() if self.pictured else 1
+            mark = self.mark(rng) if 0.45 <= kind < 0.9 else ""
+            if mark and rng.random() < 0.25:
+                text, mark = mark, ""
             # The primary font must have every letter. Signs may fall back,
             # except in shaped text, which renders in one font.
-            need = {ord(c) for c in text if not c.isspace() and (self.shaped or c.isalnum())}
+            need = {ord(c) for c in text + mark if not c.isspace() and (self.shaped or c.isalnum())}
             fits = [f for f in self.primaries if need <= coverage_of(f)]
             if not fits:
                 continue
             primary = rng.choice(fits)
             rgb, label = render(rng, text, primary, self.fallbacks, scale,
                                 self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped, self.tight,
-                                self.headline)
+                                self.headline, kind < 0.45, mark)
             if rgb is not None:
                 return prepare(rgb), self.alphabet.labels(label), label
         raise RuntimeError("no font covers the generated text")

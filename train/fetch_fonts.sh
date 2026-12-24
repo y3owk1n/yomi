@@ -3,7 +3,7 @@
 # line says otherwise. fonts/LICENSES.md records name, licence and source URL.
 set -eu
 cd "$(dirname "$0")"
-mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display fonts/web
+mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display fonts/web fonts/icons fonts/dl
 G=https://raw.githubusercontent.com/google/fonts/main
 : > fonts/LICENSES.md
 echo "| File | Split | Licence | Source |" >> fonts/LICENSES.md
@@ -317,4 +317,16 @@ for d in rtl-train cau-train; do
     echo "| $f | $d | GPL-3.0-with-font-exception | $F |" >> fonts/LICENSES.md
   done
 done
+# Icons drawn beside the western-icons family's labels, and the code point of
+# each icon's name.
+npm() { # name version licence font names
+  url="https://registry.npmjs.org/$1/-/$1-$2.tgz"
+  [ -s "fonts/dl/$1.tgz" ] || curl -fsSL --retry 3 -o "fonts/dl/$1.tgz" "$url"
+  set_name=${1%%-*}
+  tar xzOf "fonts/dl/$1.tgz" "package/font/$4" > "fonts/icons/$set_name.${4##*.}"
+  tar xzOf "fonts/dl/$1.tgz" "package/font/$5" > "fonts/icons/$set_name.json"
+  echo "| $set_name.${4##*.} | icons | $3 | $url |" >> fonts/LICENSES.md
+}
+npm lucide-static 1.96.0 ISC lucide.ttf codepoints.json
+npm bootstrap-icons 1.13.2 MIT fonts/bootstrap-icons.woff2 bootstrap-icons.json
 ls fonts/train fonts/heldout | wc -l

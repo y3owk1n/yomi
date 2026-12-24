@@ -162,8 +162,10 @@ the largest total is on the page if that total reaches the margin one wide line
 needs.
 
 When the runner-up comes close, the line is read by both recognizers and the
-surer read kept. Wide lines also read with the page's main family when the
-margin is small, which catches display type the router rarely saw.
+surer read kept. A CJK read with two or more CJK characters gets a lead of 0.1,
+since the western model reads those characters as nothing. Wide lines also read
+with the page's main family when the margin is small, which catches display type
+the router rarely saw.
 
 ## Recognize
 
