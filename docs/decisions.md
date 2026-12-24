@@ -501,6 +501,23 @@ development websites won 28 whole words and lost 28. That version without the te
 the tallest glyph lost 72 characters on the real captures, most on a Vietnamese and a
 Korean page.
 
+**Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
+disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
+pronunciation, outnumbered its letters and set the crop, which cut the headword's tops
+off. The finder now looks for a gap where the type size changes and the baseline does
+not, and crops each side to its own size. yomi reads the larger side alone and keeps the
+split if that read is surer by 0.03.
+
+Of 105 headwords drawn beside smaller text, in three font families from 18 to 32 px, 84
+read exactly, up from 0. The rendered sets, the development websites and the held-out
+websites won no word and lost none. The real captures did not change. Strays fell by 6
+on about 9,400 on the development websites. The finder took no measurable extra time.
+
+Rejected: splitting every line that looks like two sizes, without the second read. The
+rendered sets and the development websites won 48 whole words and lost 78, mostly in
+scripts whose letters vary in height. Comparing the reads of the whole line also fell
+short, since the smaller side, the same in both, hid the headword's gain.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4

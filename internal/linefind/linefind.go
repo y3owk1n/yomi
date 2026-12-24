@@ -901,6 +901,128 @@ func (l line) within(b blob) bool {
 	return false
 }
 
+// sizeMin is the fewest letters on each side of a change of type size. sizeGap
+// is the gap there, and sizeBase how far apart the two baselines may be, in
+// heights of the larger side's capitals. sizeCap and sizeXH are how much larger
+// its capitals and its lowercase are, and sizeBig is its least height in pixels.
+// sizeMean is how much larger its mean height is, a cheap test made first.
+const (
+	sizeMin  = 3
+	sizeGap  = 0.3
+	sizeBase = 0.12
+	sizeCap  = 1.3
+	sizeXH   = 1.4
+	sizeBig  = 12
+	sizeMean = 1.2
+)
+
+// parts cuts a line where its type size changes and crops each side to its own
+// size. A crop of the whole line fits the smaller type and cuts the tops off
+// the larger. The gap may hold none of the small marks, which are not members.
+// It returns nil for a line of one size.
+func (l line) parts(marks []blob, frame image.Rectangle) []Box {
+	if len(l.members) < 2*sizeMin || l.h() < sizeBig {
+		return nil
+	}
+	type side struct {
+		base    int
+		xh, cap float64
+	}
+	measure := func(ms []blob) (side, bool) {
+		base, hs := line{members: ms}.metrics()
+		if len(hs) < sizeMin {
+			return side{}, false
+		}
+		sd := side{base, float64(hs[len(hs)/4]), float64(hs[len(hs)-1])}
+		if sd.cap < 1.25*sd.xh { // one height, taken as lowercase
+			sd.cap = 1.3 * sd.xh
+		}
+		return sd, true
+	}
+	// widest is the widest blank run between x0 and x1, as its two ends.
+	widest := func(x0, x1 int) (int, int) {
+		in := []blob{{x0: x1}}
+		for _, m := range marks {
+			if m.x1 > x0 && m.x0 < x1 && m.y1 >= l.y0 && m.y0 <= l.y1 {
+				in = append(in, m)
+			}
+		}
+		sort.Slice(in, func(i, j int) bool { return in[i].x0 < in[j].x0 })
+		lo, hi := x0, x0
+		for _, m := range in {
+			if m.x0-x0 > hi-lo {
+				lo, hi = x0, m.x0
+			}
+			x0 = max(x0, m.x1)
+		}
+		return lo, hi
+	}
+	ms := slices.Clone(l.members)
+	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
+	total := 0
+	for _, m := range ms {
+		total += m.h()
+	}
+	var a, b side
+	cut, at, best := 0, 0, 0.0
+	end, sum := ms[0].x1, 0
+	for k := 1; k < len(ms); k++ {
+		sum += ms[k-1].h()
+		lo, hi := end, ms[k].x0
+		end = max(end, ms[k].x1)
+		if k < sizeMin || len(ms)-k < sizeMin || float64(hi-lo) < sizeGap*sizeBig {
+			continue
+		}
+		// Text of one size has about the same mean height on both sides.
+		n, o := float64(k), float64(len(ms)-k)
+		left, right := float64(sum)/n, float64(total-sum)/o
+		if max(left, right) < sizeMean*min(left, right) {
+			continue
+		}
+		lo, hi = widest(lo, hi)
+		gap := float64(hi - lo - 1)
+		if gap < sizeGap*sizeBig {
+			continue
+		}
+		p, ok1 := measure(ms[:k])
+		q, ok2 := measure(ms[k:])
+		if !ok1 || !ok2 {
+			continue
+		}
+		large, small := p, q
+		if q.cap > p.cap {
+			large, small = q, p
+		}
+		if large.cap < max(sizeBig, sizeCap*small.cap) || large.xh < sizeXH*small.xh || gap < sizeGap*large.cap ||
+			float64(absInt(p.base-q.base)) > max(1, sizeBase*large.cap) {
+			continue
+		}
+		// the cut that best divides the heights in two
+		if v := n * o * (left - right) * (left - right); v > best {
+			cut, at, best, a, b = k, (lo+hi+1)/2, v, p, q
+		}
+	}
+	if cut == 0 {
+		return nil
+	}
+	box := func(x0, x1 int, ms []blob, s side) Box {
+		y0, y1 := ms[0].y0, ms[0].y1
+		for _, m := range ms {
+			y0, y1 = min(y0, m.y0), max(y1, m.y1)
+		}
+		top := min(y0-1, s.base-int(aboveXH*s.xh+0.5))
+		bot := max(y1+2, s.base+1+int(belowXH*s.xh+0.5))
+		return Box{
+			Crop: image.Rect(x0, top, x1, bot).Intersect(frame),
+			Ink:  image.Rect(x0, y0, x1, y1+1).Intersect(frame),
+		}
+	}
+	return []Box{
+		box(l.x0-int(sideXH*a.xh+0.5), at, ms[:cut], a),
+		box(at, l.x1+1+int(sideXH*b.xh+0.5), ms[cut:], b),
+	}
+}
+
 // metrics returns a line's baseline (the lower median blob bottom) and the
 // heights of the blobs that sit on it, sorted. Of an even count the higher of
 // the middle two wins, so a comma or descender among two members never sets
@@ -1047,6 +1169,9 @@ const hanXH = 0.7
 type Box struct {
 	Crop, Ink, Han, Bold image.Rectangle
 	Notes                []Note
+	// Parts are the line in two, cut where its type size changes, as at a
+	// headword beside its smaller pronunciation. Nil for most lines.
+	Parts []Box
 }
 
 // Note is a raised footnote mark in a line, as [3]. Ink bounds the mark, and
@@ -1156,6 +1281,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			f.Crop, f.Ink = f.Crop.Add(r.Min), f.Ink.Add(r.Min)
 			if !f.Han.Empty() {
 				f.Han = f.Han.Add(r.Min)
+			}
+			for i := range f.Parts {
+				f.Parts[i].Crop, f.Parts[i].Ink = f.Parts[i].Crop.Add(r.Min), f.Parts[i].Ink.Add(r.Min)
 			}
 			if !f.Bold.Empty() {
 				f.Bold = f.Bold.Add(r.Min)
@@ -1533,6 +1661,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 			b.Bold = crop(boldBases[i], bx, int(sideXH*bx+0.5))
 		}
 		b.Notes = notes(ln.members, bases[i])
+		b.Parts = ln.parts(small, image.Rect(0, 0, w, h))
 		out = append(out, b)
 	}
 	stacked(lines, fused)

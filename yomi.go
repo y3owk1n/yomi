@@ -638,7 +638,53 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 	if net.Family == "cjk" || net.Family == "western" {
 		steps = endMark(p, steps, net, s)
 	}
-	return e.words(frame, p, scale, net, steps)
+	words := e.words(frame, p, scale, net, steps)
+	if net == e.model.net && boxes != nil && boxes[i].Parts != nil {
+		return e.readParts(frame, boxes[i].Parts, words, scale, page, hinted)
+	}
+	return words
+}
+
+// partsMargin is how much surer the read of a line's larger side must be.
+const partsMargin = 0.03
+
+// readParts reads a line of two type sizes as its two sides, and returns words,
+// its read as one line, unless the larger side reads surer alone. The one crop
+// fits the smaller side, so only the larger is in doubt. On a line of one size
+// the two reads come out about equal.
+func (e *Engine) readParts(frame *image.RGBA, parts []linefind.Box, words []Word, scale float64, page map[string]int, hinted bool) []Word {
+	large := 0
+	if parts[1].Crop.Dy() > parts[0].Crop.Dy() {
+		large = 1
+	}
+	read := func(i int) []Word {
+		return e.readPrepared(frame, parts, i, e.prepare(frame, parts, i, parts[i].Crop, scale), scale, page, hinted)
+	}
+	alone := read(large)
+	side := parts[large].Crop
+	var within []Word
+	for _, w := range words {
+		if x := (w.Box.Min.X + w.Box.Max.X) / 2; x >= side.Min.X && x < side.Max.X {
+			within = append(within, w)
+		}
+	}
+	if confidence(alone) <= confidence(within)+partsMargin {
+		return words
+	}
+	if large == 0 {
+		return append(alone, read(1)...)
+	}
+	return append(read(0), alone...)
+}
+
+// confidence is the mean confidence of words, each counted by its characters.
+func confidence(words []Word) float64 {
+	sum, n := 0.0, 0
+	for _, w := range words {
+		c := len(w.Chars)
+		sum, n = sum+float64(w.Confidence)*float64(c), n+c
+	}
+	return sum / float64(max(n, 1))
 }
 
 // readNoUrdu reads right-to-left line i, prepared as p, without urduLetters.
