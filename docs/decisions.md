@@ -618,6 +618,15 @@ where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
 
+**Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
+read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
+tall. So an unsure Western line was read again at 1.1 and 1.2 times, and the surest read
+stayed. Of 2,224 headline rows drawn in eight bold and display fonts and Poppins
+Regular, 1,908 read exactly, up from 1,806. But for lines at least 16 px tall the
+development websites won 10 whole words and lost 20, and interface text won 4 and lost
+14. From 24 px the harm was gone, at 4 won and 2 lost over six sets, and so was the
+gain. The real captures read 23,350 characters with it and without it.
+
 **A third crop sized by the row (2026-12-23).** The labels of a menu share a
 font, and some have the tall letters the others lack. When a right-to-left line
 still reads with a sureness under the limit from the crop 1.3 times as tall, yomi
