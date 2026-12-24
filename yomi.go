@@ -989,6 +989,17 @@ const loneFloor = 0.5
 // split into syllables, and at 0.6 Western and right-to-left lose a point.
 const gapBreak = 0.75
 
+// wordGap is the narrowest gap between two words, in columns of the ink map,
+// which is 32 rows tall.
+const wordGap = 4
+
+// joins reports whether a and b are letters of a script that is not set at an
+// even pitch.
+func joins(a, b rune) bool {
+	letter := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsMark(r) }
+	return letter(a) && letter(b) && (!isWide(a) || !isWide(b))
+}
+
 // Han, kana and Hangul are about as wide as the line is tall, so gapBreak falls
 // inside their words. Between two of them a word breaks at pitchBreak times the
 // line's pitch, its median step from one such character to the next, and never
@@ -1035,7 +1046,7 @@ func widePitch(steps []nn.Step, alpha []rune) float64 {
 // steps. It drops a lone character read below loneFloor, since that is nearly
 // always an icon, such as a checkbox read as O or a search glass read as Q, and
 // breaks a word at a gap wider than gapBreak, or pitchBreak between wide
-// characters.
+// characters, unless a wide letter fills it.
 func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Rectangle, w int, scale float64) []Word {
 	sx := float64(r.Dx()) / float64(w)
 	// x is the frame column of column c of ink, in logical pixels.
@@ -1067,6 +1078,17 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 			return max(wideGap, gapBreak*h)
 		}
 		return wideGap
+	}
+	// wideLetter reports whether ch, read at step j, is far from the last
+	// character of cur only because one of them is a wide letter, as m is. No
+	// gap lies between them then. An unsure character may be a picture's, and
+	// does not join.
+	wideLetter := func(ch rune, j int, prob float32) bool {
+		if min(conf, prob) < loneFloor || !joins(cur[len(cur)-1], ch) {
+			return false
+		}
+		from, to := widestBlank(blank, at[len(at)-1]*stride, (j+1)*stride)
+		return !blank[from] || to-from < wordGap
 	}
 	// flush ends the word cur. The next character is read at step next.
 	flush := func(next int) {
@@ -1110,7 +1132,7 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 			if ch == ' ' {
 				space = true
 			} else {
-				if len(cur) > 0 && (space || float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch)) {
+				if len(cur) > 0 && (space || float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch) && !wideLetter(ch, j, st.Prob)) {
 					flush(j)
 				}
 				space = false

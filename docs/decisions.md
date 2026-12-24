@@ -390,6 +390,23 @@ were chosen on the interface, open and development sets, where close values
 scored about the same. The held-out sites were only a check. A limit two steps
 past the pitch split fewer words, but joined more labels than the old rule.
 
+**Wide letters do not break a word (2026-12-24).** In Poppins and Montserrat, "Commuters
+welcome more trams" read as Co m muters w elco me more tra ms. A word broke where two
+characters were read over 0.75 of the line's height apart, and the letter m alone can be
+that wide. Between two letters a word now also needs a blank at least 4 columns wide in
+the 32-row ink map to break. Pairs of Chinese, Japanese and Korean characters keep their
+own rule. A letter read below 0.5 keeps the old one, since it may be part of a picture.
+
+The character scores ignore spaces, so a new score counts the words read whole. The
+rendered sets and the development websites won 789 words and lost 2, and most of those
+won were in Indic scripts. The held-out websites won 8 / 2 and lost none. In headlines
+drawn in Poppins, Montserrat and three more fonts, 1,071 of 1,120 words read whole, up
+from 991. Strays and CPU time did not change.
+
+Rejected: the same rule for every pair of characters, however unsure. It joined an icon
+to the word beside it, as in 広告⇧, and added 119 strays. With a blank of 6 or 8 columns
+in place of 4, that version also joined Chinese and Japanese phrases.
+
 **Not adopted: telling ブ from プ by the kana around them (2026-12-23).** ブ reads
 as プ, and バ as パ, far more often than the reverse. On training lines the two
 directions err about equally, so shifting the output bias would trade one error
@@ -443,6 +460,26 @@ Rejected: leaving out a tinted line that any luma line touches. The luma passes 
 pieces of a picture as lines, and those touch the text over it, so no label was gained.
 Also rejected: keeping a word that the luma read has too. It made doubled words such as
 cchhiillddhhoooodd.
+
+**Headlines measured by their rows of ink (2026-12-24).** In a BBC headline, "explosives
+factory blast as locals told" read as epiostss and s oca s told. Bold letters touch, so
+"explosives" was one blob 28 px tall, and the finder took that height as the x-height.
+In "as locals told" it took the height of a 6 px piece of the letter a. Both read right
+from a crop of the right height. The finder now measures some lines at least 16 px tall
+by how much ink each row has. These are the lines whose blobs give no x-height, and the
+lines where most of the ink is over twice as tall as the x-height.
+
+The real captures gained 14 characters, with 2 more strays. The held-out websites won 13
+words and lost 3 at each scale, with 5 / 9 more strays on about 12,400. The rendered
+sets and the development websites won 17 words and lost 2. CPU time rose by 1% at most.
+Of 2,376 headline rows drawn in 11 bold and display fonts from 24 to 34 px, 1,638 read
+exactly, up from 1,594.
+
+Rejected: more padding around every line, by 8 to 25% of its height, which gained 3
+characters on the real captures at best and lost up to 63. Also rejected: taking the
+measure when the x-height comes out near the line's height. There no row stands out, and
+the development websites lost 6 words and read 40 / 57 more strays. Counting inked pixels
+in place of their strength lost 9 characters on Arabic Wikipedia.
 
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
@@ -580,6 +617,15 @@ Rejected: the taller crop for every line, where interface text at 1.5 times won
 where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
+
+**Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
+read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
+tall. In a trial, yomi read an unsure Western line again at 1.1 and 1.2 times and kept
+the surest read. For lines at least 16 px tall, 1,908 of 2,224 headline rows drawn in
+nine fonts read exactly, up from 1,806. But the development websites won 10 whole words
+and lost 20, and interface text won 4 and lost 14. For lines at least 24 px tall, six
+sets together won 4 words and lost 2, and 1,878 rows read exactly. The real captures
+gained no characters at that limit and 6 at 16 px.
 
 **A third crop sized by the row (2026-12-23).** The labels of a menu share a
 font, and some have the tall letters the others lack. When a right-to-left line

@@ -94,6 +94,14 @@ height of the other lines on the page it comes nearest. The crop runs 1.95
 x-heights above the baseline, 0.85 below and 0.5 to each side, which matches
 how training pads its lines.
 
+In a bold headline, letters touch and join into one blob, or break into
+pieces, and the blobs give the wrong x-height. The finder measures a line at
+least 16 pixels tall another way when no blob sits on its baseline, or when
+most of it is over twice as tall as its x-height. The baseline is then the
+row after which the ink shrinks most, and the x-height starts at the row
+where it grows most. The line keeps its first crop when that x-height is
+under 0.45 or over 0.85 of its height.
+
 ## Prepare
 
 `internal/prep` turns a crop into the recognizer's input. `train/prep.py`
@@ -168,16 +176,19 @@ chosen at run time, and in plain Go otherwise.
 
 ## Words
 
-Decoding is greedy CTC. A word ends at a space or at a gap wider than 0.75
-of the line's height. Each character's box reaches halfway to the characters
-drawn on either side, so the boxes tile the word. The network can read a
-comma while it is still over the character before it, so a word does not end
-where its last character was read. It ends at the widest blank before the
-next word, or on a line's last word at the end of the ink. A row of ink
-across the whole crop, as a table's line is, does not count as ink there. A
-word's confidence is its least sure character's probability, and a lone
-character under 0.5 is dropped, since that is nearly always an icon read as
-a letter.
+Decoding is greedy CTC. A word ends at a space or at a gap wider than 0.75 of
+the line's height. A wide letter such as m can pass that limit with no gap
+beside it, so between two letters the word also needs a blank 4 columns wide
+to end. Two Chinese, Japanese or Korean characters do not need one, and
+neither does a letter read below 0.5. Each character's box reaches halfway to
+the characters drawn on either side, so the boxes tile the word. The network
+can read a comma while it is still over the character before it, so a word
+does not end where its last character was read. It ends at the widest blank
+before the next word, or on a line's last word at the end of the ink. A row
+of ink across the whole crop, as a table's line is, does not count as ink
+there. A word's confidence is its least sure character's probability, and a
+lone character under 0.5 is dropped, since that is nearly always an icon read
+as a letter.
 
 The Western and CJK recognizers often leave out a full stop or comma with
 nothing after it. When a line reads as ending in a letter but its ink ends in

@@ -665,6 +665,17 @@ func rowsBeside(bs []blob, b blob, rows []int, mh int) bool {
 	return true
 }
 
+// commonest returns the luma with the most pixels in hist, the darkest of a tie.
+func commonest(hist *[256]int) int {
+	mode := 0
+	for v := range hist {
+		if hist[v] > hist[mode] {
+			mode = v
+		}
+	}
+	return mode
+}
+
 // inkOf marks the pixels of b's bounds that differ by over half of edge from
 // the commonest luma of the ring just outside them, the background, since bold
 // type can cover more of its bounds than the background does. Unlike the edge
@@ -679,12 +690,7 @@ func inkOf(l []uint8, w, h int, b blob, edge int) []bool {
 			}
 		}
 	}
-	bg := 0
-	for v := range hist {
-		if hist[v] > hist[bg] {
-			bg = v
-		}
-	}
+	bg := commonest(&hist)
 	ink := make([]bool, b.w()*b.h())
 	for y := b.y0; y <= b.y1; y++ {
 		for x := b.x0; x <= b.x1; x++ {
@@ -937,6 +943,70 @@ func (l line) metrics() (int, []int) {
 	return base, hs
 }
 
+// displayMinH is the least height of a line of display type, whose x-height
+// rowMetrics may measure. minXH and maxXH bound that x-height, as a share of
+// the line's height. A line with ascenders and descenders has one of about 0.5,
+// and one with ascenders alone 0.7. A line of one height has no row where the
+// ink widens, and its share comes out near 1.
+const (
+	displayMinH = 16
+	minXH       = 0.45
+	maxXH       = 0.85
+)
+
+// inPieces reports whether most of the line, by width, is blobs over twice xh
+// tall. xh is then the height of a piece of a glyph. In bold type with serifs,
+// letters touch, so a word can be one blob, and others break into pieces.
+func (l line) inPieces(xh float64) bool {
+	tall, all := 0, 0
+	for _, m := range l.members {
+		all += m.w()
+		if float64(m.h()) > 2*xh {
+			tall += m.w()
+		}
+	}
+	return tall*2 > all
+}
+
+// rowMetrics returns the baseline and x-height of a line from how much ink each
+// of its rows has. Most letters start at the x-height and end at the baseline,
+// so the ink grows most at the first and shrinks most at the second. ok is
+// false when the x-height is outside minXH to maxXH.
+func (l line) rowMetrics(luma []uint8, w int) (base int, xh float64, ok bool) {
+	b := blob{l.x0, l.y0, l.x1, l.y1}
+	var hist [256]int
+	for y := b.y0; y <= b.y1; y++ {
+		for _, v := range luma[y*w+b.x0 : y*w+b.x1+1] {
+			hist[v]++
+		}
+	}
+	bg := commonest(&hist)
+	lighter := peak(luma, w, b) > bg
+	rows := make([]int, b.h()+1)
+	for y := range b.h() {
+		for _, v := range luma[(b.y0+y)*w+b.x0 : (b.y0+y)*w+b.x1+1] {
+			if int(v) > bg == lighter {
+				rows[y] += absInt(int(v) - bg)
+			}
+		}
+	}
+	bottom, top := b.h()-1, 0
+	for y := b.h() / 2; y < b.h(); y++ {
+		if rows[y]-rows[y+1] > rows[bottom]-rows[bottom+1] {
+			bottom = y
+		}
+	}
+	rise := rows[0]
+	for y := 1; y < bottom; y++ {
+		if d := rows[y] - rows[y-1]; d > rise {
+			top, rise = y, d
+		}
+	}
+	xh = float64(bottom - top + 1)
+	share := xh / float64(b.h())
+	return b.y0 + bottom, xh, share >= minXH && share <= maxXH
+}
+
 // noBaseline is how far above the bottom of a line's ink, as a share of its
 // height, the median bottom of its glyphs may sit and still be its baseline.
 // Latin descenders reach about a quarter, the split CJK heading that set it
@@ -1127,12 +1197,7 @@ func quiet(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spr
 	if n == 0 {
 		return false
 	}
-	mode := 0
-	for v := range hist {
-		if hist[v] > hist[mode] {
-			mode = v
-		}
-	}
+	mode := commonest(&hist)
 	k := 0
 	for v := max(0, mode-spread); v <= min(255, mode+spread); v++ {
 		k += hist[v]
@@ -1403,6 +1468,20 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 			if e := math.Abs(v-k.cap) / k.cap; e < bestErr && !lower[i] {
 				xhs[i], bestErr = v*k.xh/k.cap, e
 			}
+		}
+	}
+
+	// A line of display type with no blob on its baseline, or with the height of
+	// a piece of a glyph as its x-height, is measured from its rows of ink.
+	for i, ln := range lines {
+		if ln.h() < displayMinH || ln.w() < 2*ln.h() {
+			continue
+		}
+		if _, hs := ln.metrics(); len(hs) > 0 && (ambiguous[i] > 0 || !ln.inPieces(xhs[i])) {
+			continue
+		}
+		if base, xh, ok := ln.rowMetrics(l, w); ok {
+			bases[i], xhs[i], ambiguous[i] = base, xh, 0
 		}
 	}
 
