@@ -1276,7 +1276,7 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			copy(sub[(y-r.Min.Y)*r.Dx():], l[y*w+r.Min.X:y*w+r.Max.X])
 		}
 		found, _ := find(sub, r.Dx(), r.Dy(), p, true, false)
-		// The crops may leave the frame, but not r inside it.
+		// A crop may run past an edge of r only where that is the frame's edge.
 		rows := image.Rect(0, 0, r.Dx(), r.Dy())
 		if r.Min.Y == 0 {
 			rows.Min.Y = -h

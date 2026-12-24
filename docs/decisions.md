@@ -563,17 +563,19 @@ for the model. On Wikipedia, a last row cut at its baseline read as nothing. Cro
 past the edge at their full height, and `internal/prep` counts the rows out there as
 background.
 
-A row with most of its height cut off then reads as noise. So when a row at the edge reads
-under a mean confidence of 0.7, only its words at 0.97 or more stay.
+A row with most of its height cut off then reads as noise. When a row at the edge reads
+under a mean confidence of 0.7, yomi now keeps only its words at 0.97 or more.
 
 The test for this is 91 development pages cut at a random height through a row of text. Of
 the 1,796 words in the cut rows, 503 read exactly, up from 242, and 340 read wrong, down
-from 388. The real captures gained 21 characters and 1 label. Their strays rose by 91, all
-but a few on the Wikipedia row, which the accessibility tree leaves out except for its
-link. The rendered sets and the development websites won 3 whole words and lost 5, with 178
+from 388. The real captures gained 21 characters and 1 label. Their strays rose by 91.
+The Wikipedia row has 92, since the accessibility tree has only the row's link. The link
+reads right there, and several words after it do not, as "optical" read as nntiral. The
+rendered sets and the development websites won 3 whole words and lost 5, with 178
 more strays. The held-out websites won 1 and lost none at each scale. Their strays rose by
-112 and 99. At 2x, two thirds of the new text there is in rows at the edge, and most of it
-is real text that the page data leaves out. CPU time did not change.
+112 and 99. At 2x, two thirds of the new characters there are in rows at the edge. Most of
+the 16 such rows looked at hold text that the page data leaves out. CPU time did not
+change.
 
 Rejected: no floor on confidence, which read 534 of the words exactly and 749 wrong. Also
 rejected: dropping a whole row under 0.7, which lost a word read at 0.99 beside Burmese.

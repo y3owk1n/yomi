@@ -198,9 +198,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 }
 
 // cutFloor is the mean confidence a line at the frame's top or bottom edge
-// needs. The edge often cuts the line, as in a scrolled window. A line with
-// little cut off reads right, and one with much cut off reads as noise. A line
-// under cutFloor keeps only its words at cutWord or more.
+// needs to keep all its words. Under it, only words at cutWord or more stay. A
+// scrolled window often cuts such a line, and with most of its height cut off
+// the line reads as noise.
 const (
 	cutFloor = 0.7
 	cutWord  = 0.97

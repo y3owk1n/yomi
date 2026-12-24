@@ -33,7 +33,7 @@ func Prepare(img *image.RGBA, r image.Rectangle, height int) ([]float32, int) {
 // bottom of the line above and the top of the one below inside a line's crop,
 // and the recognizer, trained on crops no other word reached into, misreads
 // the line for them. The rows of r above and below the frame are background,
-// so a line the frame's edge cuts keeps its size.
+// so the letters of a line that the frame's edge cuts keep their size.
 func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.Rectangle, blank, cut []image.Rectangle, resampled bool) ([]float32, int) {
 	in := r.Intersect(img.Rect)
 	r.Min.X, r.Max.X = in.Min.X, in.Max.X
