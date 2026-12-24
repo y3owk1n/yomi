@@ -278,6 +278,19 @@ func TestEngine_Read_ReadsAHeadwordBesideSmallerText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsRowsTheEdgeCuts reads a list scrolled so that the top
+// edge cuts 3 px off its first row and the bottom edge 3 px off its last. Both
+// once misread or went unread.
+func TestEngine_Read_ReadsRowsTheEdgeCuts(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/cut-rows@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "My documents \nShared with you \nArchived messages \nSearch the archives \n"; got != want {
+		t.Errorf("read:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_ReadsHeadlineLettersInPieces reads two rows in Poppins
 // ExtraBold at 30 px, whose m breaks into stems in the finder. "welcome more"
 // once read as welcome nmore.

@@ -154,11 +154,16 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		}
 		page = pageFamilies(preps)
 	}
+	bounds := logicalBounds(frame, scale)
 	lines := make([]Line, len(boxes))
 	e.each(ctx, order, func(i int) {
 		words := insertWords(e.readPrepared(frame, boxes, i, preps[i], scale, page, hinted), marks[i])
-		fitInk(words, boxes[i].Ink)
-		lines[i] = Line{Box: boxes[i].Crop, Words: words}
+		ink := boxes[i].Ink
+		if (ink.Min.Y <= 0 || ink.Max.Y >= bounds.Max.Y) && confidence(words) < cutFloor {
+			words = slices.DeleteFunc(words, func(w Word) bool { return w.Confidence < cutWord })
+		}
+		fitInk(words, ink)
+		lines[i] = Line{Box: boxes[i].Crop.Intersect(bounds), Words: words}
 	})
 	if e.noUrdu != nil && arabicOrPersian(lines) {
 		e.each(ctx, order, func(i int) {
@@ -192,6 +197,15 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	return out, nil
 }
 
+// cutFloor is the mean confidence a line at the frame's top or bottom edge
+// needs to keep all its words. Under it, only words at cutWord or more stay. A
+// scrolled window often cuts such a line, and with most of its height cut off
+// the line reads as noise.
+const (
+	cutFloor = 0.7
+	cutWord  = 0.97
+)
+
 // readTinted reads the lines of tinted from their tint, and leaves out the words
 // that lines, read from luma, already cover half of.
 func (e *Engine) readTinted(ctx context.Context, frame *image.RGBA, tinted []linefind.Box, lines []Line, scale float64, page map[string]int, hinted bool) []Line {
@@ -202,6 +216,7 @@ func (e *Engine) readTinted(ctx context.Context, frame *image.RGBA, tinted []lin
 	out := make([]Line, len(tinted))
 	e.each(ctx, order, func(i int) {
 		b := tinted[i]
+		b.Crop = b.Crop.Intersect(logicalBounds(frame, scale))
 		crop := linefind.Tint(frame, framePixels(frame, b.Crop, scale).Intersect(frame.Rect))
 		whole := []linefind.Box{{Crop: b.Crop.Sub(b.Crop.Min), Ink: b.Ink.Sub(b.Crop.Min)}}
 		words := e.readPrepared(crop, nil, 0, e.prepare(crop, whole, 0, whole[0].Crop, scale), scale, page, hinted)
@@ -250,6 +265,7 @@ func fitInk(words []Word, ink image.Rectangle) {
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
+	box = box.Intersect(logicalBounds(frame, scale))
 	return e.readPrepared(frame, nil, 0, e.prepare(frame, []linefind.Box{{Crop: box, Ink: box}}, 0, box, scale), scale, nil, true)
 }
 
@@ -291,7 +307,8 @@ const blankMinH = 9
 
 func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop image.Rectangle, scale float64) prepared {
 	px := func(b image.Rectangle) image.Rectangle { return framePixels(frame, b, scale) }
-	r := px(crop).Intersect(frame.Rect)
+	r := px(crop)
+	r.Min.X, r.Max.X = max(r.Min.X, frame.Rect.Min.X), min(r.Max.X, frame.Rect.Max.X)
 	// The marks of the lines above and below that reach into the crop read
 	// as background. Only lines count: a box at least three fifths this
 	// line's height and as wide as it is tall, so a mark of the line's own,
@@ -325,6 +342,12 @@ func (e *Engine) prepare(frame *image.RGBA, boxes []linefind.Box, i int, crop im
 		e.pool.Put(s)
 	}
 	return p
+}
+
+// logicalBounds returns the bounds of frame in logical pixels, rounded down as
+// linefind.Find does.
+func logicalBounds(frame *image.RGBA, scale float64) image.Rectangle {
+	return image.Rect(0, 0, int(float64(frame.Rect.Dx())/scale), int(float64(frame.Rect.Dy())/scale))
 }
 
 // framePixels returns b, in logical pixels, in the pixels of frame.

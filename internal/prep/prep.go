@@ -32,15 +32,17 @@ func Prepare(img *image.RGBA, r image.Rectangle, height int) ([]float32, int) {
 // scale is, which train/prep.py never sees. A tight line spacing puts the
 // bottom of the line above and the top of the one below inside a line's crop,
 // and the recognizer, trained on crops no other word reached into, misreads
-// the line for them.
+// the line for them. The rows of r above and below the frame are background,
+// so the letters of a line that the frame's edge cuts keep their size.
 func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.Rectangle, blank, cut []image.Rectangle, resampled bool) ([]float32, int) {
-	r = r.Intersect(img.Rect)
+	in := r.Intersect(img.Rect)
+	r.Min.X, r.Max.X = in.Min.X, in.Max.X
 	h, w := r.Dy(), r.Dx()
-	if h < 2 || w < 2 {
+	if in.Dy() < 2 || w < 2 {
 		return nil, 0
 	}
 	g := make([]uint8, h*w)
-	for y := range h {
+	for y := in.Min.Y - r.Min.Y; y < in.Max.Y-r.Min.Y; y++ {
 		row := img.Pix[(r.Min.Y+y-img.Rect.Min.Y)*img.Stride:]
 		for x := range w {
 			p := row[(r.Min.X+x-img.Rect.Min.X)*4:]
@@ -54,7 +56,7 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	// one, so the pick is the busiest band of bgBand lumas first, then the
 	// commonest luma in it.
 	var hist [256]int
-	for _, v := range g {
+	for _, v := range g[(in.Min.Y-r.Min.Y)*w : (in.Max.Y-r.Min.Y)*w] {
 		hist[v]++
 	}
 	band, best := 0, -1
@@ -96,6 +98,8 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 			}
 		}
 	}
+	erase(image.Rect(r.Min.X, r.Min.Y, r.Max.X, in.Min.Y), image.Rectangle{})
+	erase(image.Rect(r.Min.X, in.Max.Y, r.Max.X, r.Max.Y), image.Rectangle{})
 	for _, b := range blank {
 		erase(b, keep)
 	}
