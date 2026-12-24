@@ -94,6 +94,14 @@ height of the other lines on the page it comes nearest. The crop runs 1.95
 x-heights above the baseline, 0.85 below and 0.5 to each side, which matches
 how training pads its lines.
 
+In a bold headline, letters touch and join into one blob, or break into
+pieces, and the blobs give the wrong x-height. A line at least 16 pixels tall
+is measured another way when no blob sits on its baseline, or when most of it
+is over twice as tall as its x-height. The baseline is then the row after which
+the ink shrinks most, and the x-height starts at the row where it grows most.
+The line keeps its first crop when that x-height is under 0.45 or over 0.85 of
+its height.
+
 ## Prepare
 
 `internal/prep` turns a crop into the recognizer's input. `train/prep.py`

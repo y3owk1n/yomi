@@ -223,6 +223,22 @@ func TestEngine_Read_ReadsAStopAtTheEndOfALine(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsRowsOfABoldHeadline reads a headline in Poppins Bold,
+// whose letters touch or break into pieces in the finder. "Village" once read
+// as Vllage and "explosives" as oxplosives.
+func TestEngine_Read_ReadsRowsOfABoldHeadline(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headline-bold@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"Village school", "as floods hit", "explosives", "all told"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTextAsBrightAsItsBackground checks that blue links on a
 // grey of the same brightness are read, where they are drawn.
 func TestEngine_Read_ReadsTextAsBrightAsItsBackground(t *testing.T) {

@@ -444,6 +444,26 @@ pieces of a picture as lines, and those touch the text over it, so no label was 
 Also rejected: keeping a word that the luma read has too. It made doubled words such as
 cchhiillddhhoooodd.
 
+**Headlines measured by their rows of ink (2026-12-24).** In a BBC headline,
+"explosives factory blast as locals told" read as epiostss and s oca s told. In bold type
+letters touch, so "explosives" was one blob 28 px tall, and its height was taken as the
+x-height. In "as locals told" a 6 px piece of the letter a was. Both read right from a
+crop of the right height. When the blobs of a line at least 16 px tall give no x-height,
+or one that most of the line is over twice as tall as, the finder now takes the baseline
+and x-height from how much ink each row has, as Tesseract does.
+
+The real captures gained 14 characters, with 2 more strays. The held-out websites won 13
+words and lost 3 at each scale, with 5 / 9 more strays on about 12,400. The rendered
+sets and the development websites won 17 words and lost 2. CPU time rose by 1% at most.
+Of 2,376 headline rows drawn in 11 bold and display fonts from 24 to 34 px, 1,638 read
+exactly, up from 1,594.
+
+Rejected: more padding around every line, by 8 to 25% of its height, which gained 3
+characters on the real captures at best and lost up to 63. Also rejected: taking the
+measure when the x-height comes out near the line's height. There no row stands out, and
+the development websites lost 6 words and read 40 / 57 more strays. Counting inked pixels
+in place of their strength lost 9 characters on Arabic Wikipedia.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4
