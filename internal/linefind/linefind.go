@@ -1318,6 +1318,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			if !f.Bold.Empty() {
 				f.Bold = place(f.Bold)
 			}
+			for i, n := range f.Notes {
+				f.Notes[i] = Note{n.Ink.Add(r.Min), n.Digits.Add(r.Min)}
+			}
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
 			if c.In(b.Ink) {
 				keep = append(keep, f)

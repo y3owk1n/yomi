@@ -360,6 +360,22 @@ func TestEngine_Read_ReadsFootnoteMarks(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAFootnoteMarkAfterABoldHeadline checks that the mark
+// after a bold Thai headline reads. The row's letters join, so the finder finds
+// the row again from the region around it.
+func TestEngine_Read_ReadsAFootnoteMarkAfterABoldHeadline(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/footnote-headline@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"[3]", "ภาพรวมตลาดการเงินไทย"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q not read; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

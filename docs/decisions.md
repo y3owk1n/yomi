@@ -179,6 +179,13 @@ real captures.
 network that read it before. On 28 real captures that was 1.7% of the width the networks
 read, too little for a cache.
 
+**Two rereads of the wrong pixels (2026-12-24).** At the end of a CJK line, the crop for
+reading a Latin run again ran past the last column and copied pixels of the next row. Those
+columns are now blank. The confidence changed in 7 of 1,230 reads, and in 1 of 154 on the
+held-out websites. No text or box changed. The finder looks for the rows of a bold headline
+again in a region around it. It moved the rows it found back to the frame, but not their
+footnote marks, so yomi missed the [3] after a bold Thai headline. It now reads the mark.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons
