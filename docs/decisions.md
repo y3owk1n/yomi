@@ -870,6 +870,19 @@ where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
 
+**Not adopted: leaving icons to the model (2026-12-24).** The line finder drops an
+icon-shaped mark at the start of a line, and with it the @ in "@ neru". The western model
+now skips most icons, so two ways to let it decide were tried. The test is the pages of
+real characters and of Octicons above, at 2x.
+
+| | Rule kept | No rule | The mark as its own line |
+|---|---|---|---|
+| Real single characters read exactly, of 2,184 | 2,016 | 2,025 | 2,024 |
+| Icons before a label read as characters, of 1,677 | 188 | 207 | 269 |
+| Simplified Chinese app labels read exactly, of 105 | 103 | 101 | 103 |
+
+Without the rule, two tests of Chinese sidebar labels also fail.
+
 **Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
 read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
 tall. In a trial, yomi read an unsure Western line again at 1.1 and 1.2 times and kept
