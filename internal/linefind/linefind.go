@@ -253,6 +253,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 
 	big, tall, small := sift(bs, p)
 	lines, loose := group(big, small, p)
+	lines = joinMarks(lines)
 	lines = joinTall(lines, tall, p)
 	lines = absorbMarks(lines, p)
 	lines = mergeStacked(lines)

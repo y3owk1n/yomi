@@ -376,6 +376,23 @@ func TestEngine_Read_ReadsAFootnoteMarkAfterABoldHeadline(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_KeepsMarksWithTheirRow checks that the marks above large
+// Myanmar letters read with their row and not as lines of their own, and that a
+// row stays whole on both sides of a tall letter.
+func TestEngine_Read_KeepsMarksWithTheirRow(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/marks-above@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	if len(lines) != 4 {
+		t.Errorf("read %d lines, want 4; read:\n%s", len(lines), got)
+	}
+	if want := "ခုနှစ် မြို့နယ်"; !strings.Contains(got, want) {
+		t.Errorf("%q not read; read:\n%s", want, got)
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {

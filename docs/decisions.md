@@ -186,6 +186,23 @@ held-out websites. No text or box changed. The finder looks for the rows of a bo
 again in a region around it. It moved the rows it found back to the frame, but not their
 footnote marks, so yomi missed the [3] after a bold Thai headline. It now reads the mark.
 
+**Marks go with the nearest row (2026-12-24).** The vowel signs above large Myanmar, Thai or
+Hindi letters are tall enough to start lines of their own. They read as stray characters, and
+the crop of their row cut through them. A tall letter beside one looked like marks fused
+across two rows, so the row stayed in two pieces. The finder now folds a line of up to four
+small marks into the nearest row. It also joins the pieces of a row on both sides of a glyph
+that touches the next row, when their tops and bottoms agree.
+
+On pages of training words in the Mac's fonts, Burmese went from 81.2 to 85.8% of characters
+and Khmer from 93.3 to 93.5%. The evaluation sets and development websites won 95 words and
+lost 45. In 28 real captures 20 more characters are right, there are 16 fewer strays, and one
+of 1,071 labels is lost. That is a ञ in a table of letters, which had read only as part of
+ञ]ट.
+
+Rejected: giving marks to the first row in reach. The parts below one Kannada row went to the
+next, and 13 of 649 words were lost. Rejected: joining pieces of any height. A row of tight
+Myanmar took in the row above.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons
