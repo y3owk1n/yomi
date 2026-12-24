@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.2](https://github.com/y3owk1n/yomi/compare/v0.1.1...v0.1.2) (2026-12-24)
+
+
+### Features
+
+* **models:** find Burmese and Thai without loops in small windows ([#25](https://github.com/y3owk1n/yomi/issues/25)) ([cb6f7e4](https://github.com/y3owk1n/yomi/commit/cb6f7e45b49fe82d8ced6363f5c9038da5872b56))
+* read Lao and Burmese better in the fonts macOS uses ([#24](https://github.com/y3owk1n/yomi/issues/24)) ([f685b4f](https://github.com/y3owk1n/yomi/commit/f685b4fba7d4347b297cceaf7de7db47de3e57cb))
+
+
+### Bug Fixes
+
+* **models:** skip icons beside labels ([#20](https://github.com/y3owk1n/yomi/issues/20)) ([a9c4c6f](https://github.com/y3owk1n/yomi/commit/a9c4c6f93dda1f2dc94f26b0d20f36bde3b59d48))
+* read a headword beside its pronunciation ([#18](https://github.com/y3owk1n/yomi/issues/18)) ([398b2db](https://github.com/y3owk1n/yomi/commit/398b2db1560f837e831b329391317b01a5451c88))
+* read bold headlines and keep words with wide letters whole ([#15](https://github.com/y3owk1n/yomi/issues/15)) ([7a74706](https://github.com/y3owk1n/yomi/commit/7a7470653d6db2118fe640b837149556d9373eb6))
+* read headwords beside smaller text and more headlines ([#17](https://github.com/y3owk1n/yomi/issues/17)) ([f4446a4](https://github.com/y3owk1n/yomi/commit/f4446a404e25d8b5fe736ec42d2ba289ef89de2a))
+* read rows that the window's edge cuts ([#19](https://github.com/y3owk1n/yomi/issues/19)) ([1989690](https://github.com/y3owk1n/yomi/commit/1989690fd633891627084386bb75a752e2a6c20b))
+* read the footnote mark after a bold headline ([#22](https://github.com/y3owk1n/yomi/issues/22)) ([36c6f3a](https://github.com/y3owk1n/yomi/commit/36c6f3a14dc5ed7d0397a460c00da9c16ba8257e))
+
+
+### Performance Improvements
+
+* read a frame faster and with less memory ([#21](https://github.com/y3owk1n/yomi/issues/21)) ([e78fe3b](https://github.com/y3owk1n/yomi/commit/e78fe3b68008e9d9a9a24dc6268c1107302e5abc))
+
 ## [0.1.1](https://github.com/y3owk1n/yomi/compare/v0.1.0...v0.1.1) (2026-12-23)
 
 
