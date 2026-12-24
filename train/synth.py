@@ -516,7 +516,7 @@ class Generator:
         self.fallbacks = fonts("fallback")
 
     def mark(self, rng):
-        """A character or two, as stand before a label where an icon would."""
+        """One to three characters, to stand where an icon would."""
         r = rng.random()
         if r < 0.15:
             return rng.choice("##@@©®*%")  # the signs most like an icon

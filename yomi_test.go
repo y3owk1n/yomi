@@ -293,8 +293,8 @@ func TestEngine_Read_ReadsRowsTheEdgeCuts(t *testing.T) {
 }
 
 // TestEngine_Read_SkipsIconsBesideLabels reads a sidebar with GitHub's Octicons
-// (MIT), which training never drew. Several once read as E, [] or ?. The marks of its last
-// row stand where an icon would, and stay.
+// (MIT), which training never drew. Three of them once read as E, [] and ?. The
+// characters of its last row stand where an icon would, and are read.
 func TestEngine_Read_SkipsIconsBesideLabels(t *testing.T) {
 	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/icons-beside-labels@2x.png"), 2)
 	if err != nil {

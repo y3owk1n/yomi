@@ -533,8 +533,13 @@ Those rounds also misread dates and pronunciations that the tests cover.
 often read as a letter, as E, [ or $. The western model made 91% of these reads. The new
 `western-icons` family draws 45% of its lines beside one of 1,309 icons from Lucide and
 Bootstrap, with a label that leaves the icon out. Icons that are a character or look like
-one, as ✓ or ★, are not drawn. The shipped weights are 75% of a model fine-tuned on these
-lines and 25% of the one before. The network and its file are the same size.
+one, as ✓ or ★, are not drawn.
+
+The model trained 16,000 steps in three rounds. The lines of the first had no real
+characters at an icon's distance, so the model learned that a wide gap means no space and
+read 3 Issues as 3Issues. The next two rounds drew such characters in 45% of their lines
+too. The shipped weights are 75% of the third round's model and 25% of the model before.
+The network and its file are the same size.
 
 The test is 24 pages of GitHub's Octicons, which training never drew, beside interface
 labels. A second test has real single characters where the icons would stand. Scores are
@@ -554,7 +559,7 @@ at 2x.
 The rendered sets and the development websites won 286 words and lost 202, with 7 fewer
 strays. The held-out websites won 29 and lost 23 at 1x, and won 35 and lost 22 at 2x, with
 261 and 40 fewer strays. That check ran before the phonetic change below and was not
-repeated. An icon of two people still reads as A.
+repeated. An icon of two people still reads as `A\`.
 
 Three rules changed with the model.
 
@@ -570,9 +575,6 @@ Three rules changed with the model.
 
 CPU time with the phonetic model did not rise on the layout scenes or the development
 websites.
-
-Rejected: a first round with icons and no real characters at the same distance. It learned
-that a wide gap means no space and read 3 Issues as 3Issues.
 
 **Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
 disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
