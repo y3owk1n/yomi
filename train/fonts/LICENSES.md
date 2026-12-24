@@ -405,3 +405,5 @@
 | FreeMonoBold.ttf | rtl-train | GPL-3.0-with-font-exception | https://ftp.gnu.org/gnu/freefont/freefont-ttf-20120503.zip |
 | FreeMono.ttf | cau-train | GPL-3.0-with-font-exception | https://ftp.gnu.org/gnu/freefont/freefont-ttf-20120503.zip |
 | FreeMonoBold.ttf | cau-train | GPL-3.0-with-font-exception | https://ftp.gnu.org/gnu/freefont/freefont-ttf-20120503.zip |
+| lucide.ttf | icons | ISC | https://registry.npmjs.org/lucide-static/-/lucide-static-1.96.0.tgz |
+| bootstrap.woff2 | icons | MIT | https://registry.npmjs.org/bootstrap-icons/-/bootstrap-icons-1.13.2.tgz |

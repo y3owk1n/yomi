@@ -1,0 +1,197 @@
+# The icons western-icons lines are drawn with, by their names in each set.
+# Icons that are a character or look like one (a check, a star, a menu's three
+# bars) are left out, since the model must still read those.
+
+[lucide]
+activity activity-square airplay alarm-clock alarm-smoke album anchor aperture
+app-window app-window-mac archive archive-restore award axe backpack balloon banknote
+battery battery-charging battery-full battery-low battery-medium battery-warning beaker
+bed bed-double bed-single beer bell bell-electric bell-ring binoculars bluetooth
+bluetooth-connected bluetooth-searching bone bone-fracture book book-audio book-bookmark
+book-copy book-dashed book-headphones book-image book-key book-lock book-marked
+book-open book-search book-template book-user bot bot-message-square box box-dashed
+boxes boxes-linked brain brain-circuit brain-cog briefcase briefcase-business
+briefcase-conveyor-belt brush brush-cleaning bug bug-play bug-stop building
+building-complex bus bus-front cable cable-car cake cake-slice calculator calendar
+calendar-clock calendar-cog calendar-rss calendar-search calendar-sync camera candy
+candy-cane car car-battery car-front car-plug car-taxi-front car-zap cassette-tape cast
+chart-area chart-bell-curve chart-candlestick chart-column chart-column-big
+chart-column-decreasing chart-column-increasing chart-column-stacked chart-network
+chart-no-axes-column chart-no-axes-column-decreasing chart-no-axes-column-increasing
+chart-no-axes-combined chart-pie chart-quadrant chart-radar chart-scatter chart-spline
+chess-bishop chess-king chess-knight chess-pawn chess-queen chess-rook clipboard
+clipboard-clock clipboard-copy clipboard-edit clipboard-list clipboard-paste
+clipboard-pen clipboard-signature clock clock-fading cloud cloud-backup cloud-cog
+cloud-download cloud-drizzle cloud-fog cloud-hail cloud-lightning cloud-moon
+cloud-moon-rain cloud-rain cloud-rain-wind cloud-snow cloud-sun cloud-sun-rain
+cloud-sync cloud-upload cloudy codesandbox coffee compass computer cone contact
+contact-round copy cpu cpu-ai credit-card credit-card-reader crosshair cup-soda database
+database-backup database-cog database-search database-zap diagram-flow-vertical
+diagram-sankey disc disc-album display-port door-closed door-closed-cog
+door-closed-locked door-closed-package door-open door-stairwell download download-cloud
+dribbble droplet droplets earth earth-lock egg egg-crack egg-fried eraser eye eye-closed
+eye-dashed feather file file-archive file-audio file-badge file-box file-braces
+file-braces-corner file-chart-column file-chart-column-increasing file-chart-pie
+file-clock file-cog file-database file-diff file-edit file-headphone file-image
+file-input file-key file-lock file-music file-output file-pen file-pie-chart file-play
+file-scan file-search file-search-corner file-signal file-signature file-sliders
+file-stack file-terminal file-user file-video file-video-camera file-volume file-warning
+files film fingerprint fingerprint-pattern fish fish-symbol flag flame flame-kindling
+flashlight flask-conical flask-round flower folder folder-archive folder-bookmark
+folder-box folder-clock folder-closed folder-cog folder-edit folder-git folder-input
+folder-kanban folder-key folder-lock folder-network folder-open folder-output folder-pen
+folder-root folder-search folder-sync folder-tree folder-user folder-users folders fuel
+funnel gamepad gamepad-directional gauge gavel gem gift git-branch git-compare git-graph
+git-merge git-merge-conflict git-pull-request git-pull-request-closed
+git-pull-request-create git-pull-request-draft gitlab globe globe-ban globe-clock
+globe-lock graph-hub graph-path graph-ring guitar guitar-electric hammer
+hammer-ball-peen hand hand-coins hand-fist hand-grab hand-helping hand-metal
+hand-platter hand-truck handbag hard-drive hard-drive-download hard-drive-upload
+hard-hat headphones headset highlighter history hospital hourglass hourglass-cog house
+house-cog house-crack-ground house-plug house-wifi houses image image-play
+image-sparkles image-upscale images inbox joystick kanban-square kanban-square-dashed
+key key-round keyboard keyboard-music lamp lamp-ceiling lamp-desk lamp-floor laptop
+layers layout layout-dashboard layout-freeform layout-grid layout-grid-circles
+layout-list layout-panel-top layout-template leaf library library-big library-square
+life-buoy lightbulb link link-broken link-interlocked locate locate-fixed lock
+lock-keyhole lock-keyhole-open lock-open magnet mail mail-badge mail-clock mail-open
+mail-pen mail-search mail-send mail-warning mailbox map map-pin map-pin-house
+map-pin-pen map-pin-search map-pinned megaphone message-square message-square-lock
+message-square-more message-square-quote message-square-reply message-square-share
+message-square-warning messages-square mic mic-audio-lines mic-signal mic-vocal
+milestone monitor monitor-activity monitor-cloud monitor-cog monitor-pause monitor-pc
+monitor-play monitor-smartphone monitor-speaker monitor-stop moon mountain mountain-snow
+mouse mouse-pointer mouse-pointer-ban mouse-pointer-click mouse-pointer-square-dashed
+music navigation network newspaper notebook notebook-pen notebook-tabs nut package
+package-open package-pen package-search paint-bucket paint-gun paint-roller paintbrush
+paintbrush-vertical palette panel-bottom panel-bottom-close panel-bottom-open panel-top
+panel-top-close panel-top-open paperclip pen pen-box pen-square pen-tool pencil
+pencil-ruler pencil-sparkles person person-arms-spread person-cycling person-ellipse
+person-height person-running person-sitting person-standing person-swimming
+person-walking person-walking-cane person-walking-stick person-wheelchair
+person-wheelchair-mobility phone phone-call phone-forwarded phone-incoming phone-log
+phone-missed phone-outgoing picture-in-picture pie-chart piggy-bank pin pipette plane
+plane-landing plane-takeoff plug plug-zap pocket pocket-knife power power-square printer
+projector puzzle radio radio-receiver radio-tower robot-arm robot-vacuum rocket router
+rss ruler satellite satellite-dish save save-all save-pen scan scan-eye scan-face
+scan-search school scissors scissors-square scissors-square-dashed-bottom screwdriver
+search search-sparkles send send-horizonal send-to-back server server-cog server-crash
+server-nas settings share shield shield-ban shield-close shield-cog shield-cog-corner
+shield-half shield-house shield-keyhole shield-lock shield-user ship ship-cargo
+ship-wheel shopping-bag shopping-basket shopping-cart shovel sidebar sidebar-close
+sidebar-open signal signal-high signal-medium signpost signpost-big siren sliders
+sliders-vertical smartphone smartphone-charging smartphone-nfc smartphone-user-round
+smile snowflake sofa speaker spline spline-pointer sprout stamp sticky-note sticky-notes
+sunrise sunset table table-cells-merge table-cells-split table-columns-split
+table-config table-dictionary table-properties table-tennis tablet tablet-smartphone tag
+tag-cog tags target telescope tent tent-tree terminal-square test-tube
+test-tube-diagonal test-tubes thermometer thermometer-snowflake thermometer-sun ticket
+timer timer-reset toothbrush toothbrush-sparkles train train-front train-front-tunnel
+train-high-speed train-track trash trash-leaf tree-deciduous tree-palm tree-pine trello
+trophy truck truck-electric tv tv-minimal tv-minimal-play umbrella unlock unlock-keyhole
+upload upload-cloud usb usb-c-port user user-clock user-cog user-group user-key
+user-lock user-pen user-round user-round-clock user-round-cog user-round-group
+user-round-key user-round-pen user-round-search user-round-shield user-round-stethoscope
+user-search user-shield user-square users users-collaboration users-round
+users-round-collaboration vector-polygon vector-square video virus wallet wallet-cards
+wallet-minimal wand wand-sparkles warehouse warehouse-waves watch webcam webhook wifi
+wifi-cog wifi-high wifi-lock wifi-low wifi-pen wifi-sync workflow wrench zap
+
+[bootstrap]
+activity airplane airplane-engines airplane-engines-fill airplane-fill alarm alarm-fill
+app-indicator archive archive-fill award award-fill backpack backpack-fill backpack2
+backpack2-fill bag bag-fill balloon balloon-fill bandaid bandaid-fill basket basket-fill
+basket2 basket2-fill basket3 basket3-fill battery battery-charging battery-full
+battery-half battery-low beaker beaker-fill bell bell-fill bicycle binoculars
+binoculars-fill bluetooth book book-fill book-half bookshelf boombox boombox-fill box
+box-fill box-seam box-seam-fill box2 box2-fill boxes briefcase briefcase-fill broadcast
+broadcast-pin brush brush-fill bucket bucket-fill bug bug-fill building building-add
+building-fill building-fill-add building-fill-gear building-fill-lock building-gear
+building-lock buildings buildings-fill bus-front bus-front-fill cake cake-fill
+calculator calculator-fill calendar calendar-fill calendar2 calendar2-fill calendar3
+calendar3-fill camera camera-fill camera-reels camera-reels-fill camera-video
+camera-video-fill camera2 capsule capsule-pill car-front car-front-fill cart cart-fill
+cart2 cart3 cassette cassette-fill cast chat chat-fill chat-quote chat-quote-fill
+chat-square chat-square-fill chat-square-quote chat-square-quote-fill clipboard
+clipboard-data clipboard-data-fill clipboard-fill clipboard-pulse clipboard2
+clipboard2-data clipboard2-data-fill clipboard2-fill clipboard2-pulse
+clipboard2-pulse-fill clock clock-fill clock-history cloud cloud-download
+cloud-download-fill cloud-drizzle cloud-drizzle-fill cloud-fill cloud-fog cloud-fog-fill
+cloud-fog2 cloud-fog2-fill cloud-hail cloud-hail-fill cloud-haze cloud-haze-fill
+cloud-haze2 cloud-haze2-fill cloud-lightning cloud-lightning-fill cloud-lightning-rain
+cloud-lightning-rain-fill cloud-moon cloud-moon-fill cloud-rain cloud-rain-fill
+cloud-rain-heavy cloud-rain-heavy-fill cloud-sleet cloud-sleet-fill cloud-snow
+cloud-snow-fill cloud-sun cloud-sun-fill cloud-upload cloud-upload-fill clouds
+clouds-fill cloudy cloudy-fill collection collection-fill collection-play
+collection-play-fill compass compass-fill cone cone-striped controller copy cpu cpu-fill
+credit-card credit-card-fill crosshair cup cup-fill cup-hot cup-hot-fill cup-straw
+cursor cursor-fill database database-add database-fill database-fill-add
+database-fill-gear database-fill-lock database-gear database-lock device-hdd
+device-hdd-fill device-ssd device-ssd-fill disc disc-fill display display-fill
+door-closed door-closed-fill door-open door-open-fill download dribbble droplet
+droplet-fill droplet-half easel easel-fill egg egg-fill egg-fried eraser eraser-fill eye
+eye-fill eyedropper eyeglasses feather file file-break file-break-fill file-diff
+file-diff-fill file-earmark file-earmark-binary file-earmark-binary-fill
+file-earmark-break file-earmark-break-fill file-earmark-diff file-earmark-diff-fill
+file-earmark-easel file-earmark-easel-fill file-earmark-fill file-earmark-image
+file-earmark-image-fill file-earmark-lock file-earmark-lock-fill file-earmark-lock2
+file-earmark-lock2-fill file-earmark-music file-earmark-music-fill file-earmark-person
+file-earmark-person-fill file-earmark-play file-earmark-play-fill file-earmark-ruled
+file-earmark-ruled-fill file-earmark-slides file-earmark-slides-fill file-earmark-zip
+file-earmark-zip-fill file-easel file-easel-fill file-fill file-image file-image-fill
+file-lock file-lock-fill file-lock2 file-lock2-fill file-music file-music-fill
+file-person file-person-fill file-play file-play-fill file-ruled file-ruled-fill
+file-slides file-slides-fill file-zip file-zip-fill files files-alt film fingerprint
+flag flag-fill flask flask-fill flask-florence flask-florence-fill floppy floppy-fill
+floppy2 floppy2-fill folder folder-fill folder2 folder2-open fuel-pump fuel-pump-diesel
+fuel-pump-diesel-fill fuel-pump-fill funnel funnel-fill gear gear-fill gear-wide
+gear-wide-connected gem geo geo-alt geo-alt-fill geo-fill gift gift-fill git gitlab
+globe globe-americas globe-americas-fill globe-asia-australia globe-asia-australia-fill
+globe-central-south-asia globe-central-south-asia-fill globe-europe-africa
+globe-europe-africa-fill globe2 hammer hand-index hand-index-fill hand-index-thumb
+hand-index-thumb-fill handbag handbag-fill hdd hdd-fill hdd-network hdd-network-fill
+hdd-rack hdd-rack-fill hdd-stack hdd-stack-fill headphones headset headset-vr
+highlighter hospital hospital-fill hourglass hourglass-bottom hourglass-split
+hourglass-top house house-add house-add-fill house-door house-door-fill house-fill
+house-gear house-gear-fill house-lock house-lock-fill houses houses-fill image image-alt
+image-fill images inbox inbox-fill inboxes inboxes-fill journal journal-album
+journal-bookmark journal-bookmark-fill joystick kanban-fill key key-fill keyboard
+keyboard-fill lamp lamp-fill laptop laptop-fill layers layers-fill layers-half
+layout-sidebar layout-sidebar-inset layout-sidebar-inset-reverse layout-sidebar-reverse
+layout-split layout-three-columns layout-wtf leaf leaf-fill life-preserver lightbulb
+lightbulb-fill lightning lightning-charge lightning-charge-fill lightning-fill link
+link-45deg lock lock-fill magnet magnet-fill mailbox mailbox-flag map map-fill megaphone
+megaphone-fill mic mic-fill mic-mute mic-mute-fill modem modem-fill moon moon-fill
+moon-stars moon-stars-fill mouse mouse-fill mouse2 mouse2-fill music-note
+music-note-beamed music-note-list music-player music-player-fill newspaper nut nut-fill
+paint-bucket palette palette-fill paperclip pc pc-display pen pen-fill pencil
+pencil-fill pencil-square people people-fill person person-add person-badge
+person-badge-fill person-bounding-box person-fill person-fill-add person-fill-gear
+person-fill-lock person-gear person-hearts person-lines-fill person-lock
+person-raised-hand person-rolodex person-square person-standing person-standing-dress
+person-vcard person-vcard-fill person-video person-video2 person-video3 person-walking
+person-wheelchair person-workspace phone phone-fill phone-flip phone-landscape
+phone-landscape-fill phone-vibrate phone-vibrate-fill pie-chart pie-chart-fill
+piggy-bank piggy-bank-fill pin pin-angle pin-angle-fill pin-fill pin-map pin-map-fill
+plug plug-fill postcard postcard-fill power printer printer-fill projector
+projector-fill puzzle puzzle-fill robot rocket rocket-fill rocket-takeoff
+rocket-takeoff-fill router router-fill rss rss-fill rulers safe safe-fill save save-fill
+scissors screwdriver search send send-fill server share share-fill shield shield-fill
+shield-lock shield-lock-fill shield-shaded shop shop-window signal signpost
+signpost-fill signpost-split signpost-split-fill sliders smartwatch snow speaker
+speaker-fill speedometer stack stack-overflow stickies stickies-fill sticky sticky-fill
+stopwatch stopwatch-fill suitcase suitcase-fill suitcase-lg suitcase-lg-fill sunrise
+sunrise-fill sunset sunset-fill table tablet tablet-fill tablet-landscape
+tablet-landscape-fill tag tag-fill tags tags-fill telephone telephone-fill
+telephone-forward telephone-forward-fill telephone-inbound telephone-inbound-fill
+telephone-outbound telephone-outbound-fill terminal-fill thermometer thermometer-half
+thermometer-high thermometer-low thermometer-snow thermometer-sun ticket ticket-detailed
+ticket-detailed-fill ticket-fill ticket-perforated ticket-perforated-fill toggle-on
+toggles tools train-freight-front train-freight-front-fill train-front train-front-fill
+train-lightrail-front train-lightrail-front-fill trash trash-fill trash2 trash2-fill
+trash3 trash3-fill tree tree-fill trello trophy trophy-fill truck truck-flatbed
+truck-front truck-front-fill tv tv-fill umbrella umbrella-fill unlock unlock-fill upload
+usb usb-c usb-c-fill usb-drive usb-drive-fill usb-fill usb-plug usb-plug-fill usb-symbol
+vector-pen vinyl vinyl-fill virus volume-mute volume-mute-fill wallet wallet-fill watch
+webcam webcam-fill wifi window window-desktop window-dock window-fullscreen
+window-sidebar window-split window-stack wrench wrench-adjustable

@@ -17,6 +17,9 @@ FAMILIES = {
     # model. The western set draws few, none in display fonts or with the
     # joined fi and fl that browsers set.
     "western-headline": (WESTERN, WESTERN_LANGS, line, {"train": ["train", "display", "web"], "heldout": ["heldout"]}),
+    # Labels beside picture icons, and icons alone, for fine-tuning the western
+    # model to read nothing where an icon is.
+    "western-icons": (WESTERN, WESTERN_LANGS, line, {"train": ["train"], "heldout": ["heldout"]}),
     # Dictionary pronunciations. The held-out fonts have no phonetic letters,
     # so its held-out lines are ordinary text.
     "phonetic": (PHONETIC, {"en": 6, "fr": 1, "de": 1, "es": 1}, phonetic_line,
@@ -51,12 +54,13 @@ FAMILIES = {
 SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "indic", "indic-deva", "sea"}
 TIGHT = {"rtl-tight", "western-headline"}  # cropped by ink, as the line finder does
 HEADLINE = {"western-headline"}  # large type
+PICTURED = {"western-icons"}  # icons beside the text
 
 
 def generator(family, split="train", blank_rate=0.08):
     charset, langs, line_fn, folders = FAMILIES[family]
     return Generator(charset, langs, line_fn, folders[split], blank_rate, split, family in SHAPED, family in TIGHT,
-                     family in HEADLINE)
+                     family in HEADLINE, family in PICTURED)
 
 
 # The router reads a line's script family, so the engine can pick the model

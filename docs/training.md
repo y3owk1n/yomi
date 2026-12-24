@@ -127,9 +127,15 @@ does. Fine-tune the right-to-left model on `rtl-tight` lines and the family's ow
 
 The `western-headline` family renders large type in the line finder's crop, in the
 fonts of `fonts/display` and `fonts/web` too, with the joined fi and fl that browsers
-draw. The western model that ships averages two models' weights. A fine-tune on these
-lines and the family's own counts for 60%, and the model before it for 40%. The
-fine-tune alone reads more headlines and loses more ordinary words.
+draw.
+
+The `western-icons` family renders lines beside a picture icon, which the label leaves
+out, and lines beside a real character at the same distance, which it keeps. `icons.txt`
+lists the icons, from Lucide and Bootstrap. Leave GitHub's Octicons out of training. They
+are the test of icons the model never saw.
+
+The western model that ships averages two models' weights. A fine-tune on both families'
+lines and western's own counts for 75%, and the model before it for 25%.
 
 The phonetic model is the western one fine-tuned on `phonetic` lines and
 western's own. Its alphabet starts with western's, in the same order, so it

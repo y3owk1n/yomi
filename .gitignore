@@ -20,6 +20,7 @@ bin/
 /train/fonts/rtl-nastaliq/
 /train/fonts/display/
 /train/fonts/web/
+/train/fonts/icons/
 /train/fonts/dl/
 __pycache__/
 *.test
