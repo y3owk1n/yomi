@@ -481,6 +481,26 @@ measure when the x-height comes out near the line's height. There no row stands 
 the development websites lost 6 words and read 40 / 57 more strays. Counting inked pixels
 in place of their strength lost 9 characters on Arabic Wikipedia.
 
+**Headlines whose letters break into stems (2026-12-24).** In 30 px Poppins ExtraBold,
+"welcome more" read as welcome nmore. The finder's edge map cut each m into stems 13 px
+tall, and the finder took that as the x-height of letters 18 px tall, so the crop was
+0.7 times the right height. The rows of ink gave the right x-height for these lines, but
+the finder used it only when most of a line was over twice as tall as its x-height. Now,
+when the rows give an x-height at least 1.15 times that of the blobs, and the tallest
+glyph is at least 1.25 times as tall as that, the line gets a second crop. yomi reads a
+Western line from both and keeps the surer read.
+
+Of 280 headline rows drawn in five font families from 12 to 40 px, 255 read exactly, up
+from 242. The rendered sets and the development websites won no word and lost none. The
+held-out websites won one word at each scale and lost none. The real captures gained 1
+character. Strays did not change on the real captures, and rose by 4 / 1 on about 9,400
+on the development websites. CPU time rose by 1% on interface pages and 2% on websites.
+
+Rejected: the same crop for lines of every script, where the rendered sets and the
+development websites won 28 whole words and lost 28. That version without the test of
+the tallest glyph lost 72 characters on the real captures, most on a Vietnamese and a
+Korean page.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4

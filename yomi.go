@@ -623,6 +623,15 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 	if net.Family == "rtl" && boxes != nil {
 		p, steps = e.tallRead(frame, boxes, i, p, scale, net, steps, s)
 	}
+	// A bold headline is read again from the crop its rows of ink give, and the
+	// surer read stays. Lines of other scripts have Bold crops too, wrong ones.
+	if net == e.model.net && boxes != nil && !boxes[i].Bold.Empty() {
+		if q := e.prepare(frame, boxes, i, boxes[i].Bold, scale); q.x != nil {
+			if st := net.Steps(q.x, q.w, s); sureness(st) > sureness(steps) {
+				p, steps = q, st
+			}
+		}
+	}
 	if m, ok := e.byFamily["cjk"]; ok && net == m.net && net != e.model.net {
 		steps = e.latinRuns(p, steps, m, s)
 	}

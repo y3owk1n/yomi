@@ -1007,6 +1007,15 @@ func (l line) rowMetrics(luma []uint8, w int) (base int, xh float64, ok bool) {
 	return b.y0 + bottom, xh, share >= minXH && share <= maxXH
 }
 
+// boldXH is the least x-height rowMetrics finds, over that of the line's blobs,
+// for the blobs to be pieces of letters. A bold m breaks into stems 0.7
+// x-heights tall. boldCap is the least height of the line's tallest glyph over
+// that x-height, as capitals have. Hangul has 1.15.
+const (
+	boldXH  = 1.15
+	boldCap = 1.25
+)
+
 // noBaseline is how far above the bottom of a line's ink, as a share of its
 // height, the median bottom of its glyphs may sit and still be its baseline.
 // Latin descenders reach about a quarter, the split CJK heading that set it
@@ -1031,11 +1040,13 @@ const hanXH = 0.7
 // Box is a line found in a frame, in logical pixels. Crop is the region the
 // recognizer reads, padded around the text the way it trained. Ink bounds the
 // line's marks. Han is the crop for a line of one height that Crop pads as
-// lowercase, were its glyphs Han, and empty for any other line. Notes are the
-// footnote marks in the line.
+// lowercase, were its glyphs Han, and empty for any other line. Bold is the crop
+// of a line of display type whose x-height may be that of pieces of its letters,
+// were they Latin, and empty for any other line. Notes are the footnote marks in
+// the line.
 type Box struct {
-	Crop, Ink, Han image.Rectangle
-	Notes          []Note
+	Crop, Ink, Han, Bold image.Rectangle
+	Notes                []Note
 }
 
 // Note is a raised footnote mark in a line, as [3]. Ink bounds the mark, and
@@ -1145,6 +1156,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			f.Crop, f.Ink = f.Crop.Add(r.Min), f.Ink.Add(r.Min)
 			if !f.Han.Empty() {
 				f.Han = f.Han.Add(r.Min)
+			}
+			if !f.Bold.Empty() {
+				f.Bold = f.Bold.Add(r.Min)
 			}
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
 			if c.In(b.Ink) {
@@ -1473,15 +1487,23 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 
 	// A line of display type with no blob on its baseline, or with the height of
 	// a piece of a glyph as its x-height, is measured from its rows of ink.
+	// In other lines of display type the two may disagree. boldBases and boldXHs
+	// hold what the rows give there.
+	boldBases := make([]int, len(lines))
+	boldXHs := make([]float64, len(lines))
 	for i, ln := range lines {
-		if ln.h() < displayMinH || ln.w() < 2*ln.h() {
+		_, hs := ln.metrics()
+		if ln.h() < displayMinH || ln.w() < 2*ln.h() || len(hs) > 0 && ambiguous[i] > 0 {
 			continue
 		}
-		if _, hs := ln.metrics(); len(hs) > 0 && (ambiguous[i] > 0 || !ln.inPieces(xhs[i])) {
+		base, xh, ok := ln.rowMetrics(l, w)
+		if !ok {
 			continue
 		}
-		if base, xh, ok := ln.rowMetrics(l, w); ok {
+		if len(hs) == 0 || ln.inPieces(xhs[i]) {
 			bases[i], xhs[i], ambiguous[i] = base, xh, 0
+		} else if xh >= boldXH*xhs[i] && float64(hs[len(hs)-1]) >= boldCap*xh && absInt(base-bases[i]) <= int(xh/6) {
+			boldBases[i], boldXHs[i] = base, xh
 		}
 	}
 
@@ -1492,20 +1514,23 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 			fused[i] = fused[i] || m.h() >= fusedHeight && m.w() >= fusedWidth*m.h()
 		}
 		xh := xhs[i]
-		top := min(ln.y0-1, bases[i]-int(aboveXH*xh+0.5))
-		bot := max(ln.y1+2, bases[i]+1+int(belowXH*xh+0.5))
 		side := int(sideXH*xh + 0.5)
+		crop := func(base int, xh float64, side int) image.Rectangle {
+			top := min(ln.y0-1, base-int(aboveXH*xh+0.5))
+			bot := max(ln.y1+2, base+1+int(belowXH*xh+0.5))
+			return image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
+		}
 		b := Box{
-			Crop: image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h)),
+			Crop: crop(bases[i], xh, side),
 			Ink:  image.Rect(ln.x0, ln.y0, ln.x1+1, ln.y1+1),
 		}
 		// A line of one height that took its height as its x-height may be
 		// Han, which wants the crop of capitals.
 		if v := ambiguous[i]; v > 0 && xh == v {
-			hx := hanXH * v
-			top := min(ln.y0-1, bases[i]-int(aboveXH*hx+0.5))
-			bot := max(ln.y1+2, bases[i]+1+int(belowXH*hx+0.5))
-			b.Han = image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
+			b.Han = crop(bases[i], hanXH*v, side)
+		}
+		if bx := boldXHs[i]; bx > 0 {
+			b.Bold = crop(boldBases[i], bx, int(sideXH*bx+0.5))
 		}
 		b.Notes = notes(ln.members, bases[i])
 		out = append(out, b)
