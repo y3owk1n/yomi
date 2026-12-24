@@ -901,19 +901,15 @@ func (l line) within(b blob) bool {
 	return false
 }
 
-// sizeMin is the fewest letters on each side of a change of type size. sizeGap
-// is the gap there, and sizeBase how far apart the two baselines may be, in
-// heights of the larger side's capitals. sizeCap and sizeXH are how much larger
-// its capitals and its lowercase are, and sizeBig is its least height in pixels.
-// sizeMean is how much larger its mean height is, a cheap test made first.
+// What makes a gap in a line a change of type size.
 const (
-	sizeMin  = 3
-	sizeGap  = 0.3
-	sizeBase = 0.12
-	sizeCap  = 1.3
-	sizeXH   = 1.4
-	sizeBig  = 12
-	sizeMean = 1.2
+	sizeMin  = 3    // fewest letters on each side
+	sizeBig  = 12   // least height of the larger side's capitals, in pixels
+	sizeGap  = 0.3  // least gap, in those heights
+	sizeBase = 0.12 // most the two baselines may differ, in those heights
+	sizeCap  = 1.3  // least ratio of the capitals
+	sizeXH   = 1.4  // least ratio of the x-heights
+	sizeMean = 1.2  // least ratio of the mean heights, a cheap test made first
 )
 
 // parts cuts a line where its type size changes and crops each side to its own
@@ -939,24 +935,6 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 		}
 		return sd, true
 	}
-	// widest is the widest blank run between x0 and x1, as its two ends.
-	widest := func(x0, x1 int) (int, int) {
-		in := []blob{{x0: x1}}
-		for _, m := range marks {
-			if m.x1 > x0 && m.x0 < x1 && m.y1 >= l.y0 && m.y0 <= l.y1 {
-				in = append(in, m)
-			}
-		}
-		sort.Slice(in, func(i, j int) bool { return in[i].x0 < in[j].x0 })
-		lo, hi := x0, x0
-		for _, m := range in {
-			if m.x0-x0 > hi-lo {
-				lo, hi = x0, m.x0
-			}
-			x0 = max(x0, m.x1)
-		}
-		return lo, hi
-	}
 	ms := slices.Clone(l.members)
 	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
 	total := 0
@@ -974,16 +952,13 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 			continue
 		}
 		// Text of one size has about the same mean height on both sides.
-		n, o := float64(k), float64(len(ms)-k)
-		left, right := float64(sum)/n, float64(total-sum)/o
+		nl, nr := float64(k), float64(len(ms)-k)
+		left, right := float64(sum)/nl, float64(total-sum)/nr
 		if max(left, right) < sizeMean*min(left, right) {
 			continue
 		}
-		lo, hi = widest(lo, hi)
+		lo, hi = l.widestGap(marks, lo, hi)
 		gap := float64(hi - lo - 1)
-		if gap < sizeGap*sizeBig {
-			continue
-		}
 		p, ok1 := measure(ms[:k])
 		q, ok2 := measure(ms[k:])
 		if !ok1 || !ok2 {
@@ -998,7 +973,7 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 			continue
 		}
 		// the cut that best divides the heights in two
-		if v := n * o * (left - right) * (left - right); v > best {
+		if v := nl * nr * (left - right) * (left - right); v > best {
 			cut, at, best, a, b = k, (lo+hi+1)/2, v, p, q
 		}
 	}
@@ -1010,8 +985,7 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 		for _, m := range ms {
 			y0, y1 = min(y0, m.y0), max(y1, m.y1)
 		}
-		top := min(y0-1, s.base-int(aboveXH*s.xh+0.5))
-		bot := max(y1+2, s.base+1+int(belowXH*s.xh+0.5))
+		top, bot := cropRows(y0, y1, s.base, s.xh)
 		return Box{
 			Crop: image.Rect(x0, top, x1, bot).Intersect(frame),
 			Ink:  image.Rect(x0, y0, x1, y1+1).Intersect(frame),
@@ -1021,6 +995,32 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 		box(l.x0-int(sideXH*a.xh+0.5), at, ms[:cut], a),
 		box(at, l.x1+1+int(sideXH*b.xh+0.5), ms[cut:], b),
 	}
+}
+
+// widestGap returns the ends of the widest run of columns between x0 and x1
+// with none of marks in l's rows.
+func (l line) widestGap(marks []blob, x0, x1 int) (int, int) {
+	in := []blob{{x0: x1}}
+	for _, m := range marks {
+		if m.x1 > x0 && m.x0 < x1 && m.y1 >= l.y0 && m.y0 <= l.y1 {
+			in = append(in, m)
+		}
+	}
+	sort.Slice(in, func(i, j int) bool { return in[i].x0 < in[j].x0 })
+	lo, hi := x0, x0
+	for _, m := range in {
+		if m.x0-x0 > hi-lo {
+			lo, hi = x0, m.x0
+		}
+		x0 = max(x0, m.x1)
+	}
+	return lo, hi
+}
+
+// cropRows returns the top and bottom of the crop of a line with ink from y0 to
+// y1.
+func cropRows(y0, y1, base int, xh float64) (int, int) {
+	return min(y0-1, base-int(aboveXH*xh+0.5)), max(y1+2, base+1+int(belowXH*xh+0.5))
 }
 
 // metrics returns a line's baseline (the lower median blob bottom) and the
@@ -1165,13 +1165,12 @@ const hanXH = 0.7
 // lowercase, were its glyphs Han, and empty for any other line. Bold is the crop
 // of a line of display type whose x-height may be that of pieces of its letters,
 // were they Latin, and empty for any other line. Notes are the footnote marks in
-// the line.
+// the line. Parts are the line in two, cut where its type size changes, as at a
+// headword beside its smaller pronunciation, and nil for any other line.
 type Box struct {
 	Crop, Ink, Han, Bold image.Rectangle
 	Notes                []Note
-	// Parts are the line in two, cut where its type size changes, as at a
-	// headword beside its smaller pronunciation. Nil for most lines.
-	Parts []Box
+	Parts                []Box
 }
 
 // Note is a raised footnote mark in a line, as [3]. Ink bounds the mark, and
@@ -1644,8 +1643,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		xh := xhs[i]
 		side := int(sideXH*xh + 0.5)
 		crop := func(base int, xh float64, side int) image.Rectangle {
-			top := min(ln.y0-1, base-int(aboveXH*xh+0.5))
-			bot := max(ln.y1+2, base+1+int(belowXH*xh+0.5))
+			top, bot := cropRows(ln.y0, ln.y1, base, xh)
 			return image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
 		}
 		b := Box{

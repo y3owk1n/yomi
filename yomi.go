@@ -1035,10 +1035,10 @@ func mostlyASCII(steps []nn.Step, alpha []rune) bool {
 const loneFloor = 0.5
 
 // boxFloor is the confidence a lone character drawn as a box or a ring needs.
-// An empty checkbox or radio button reads as one.
+// An empty checkbox or radio button reads as one. boxShapes are those
+// characters.
 const boxFloor = 0.75
 
-// boxShapes are those characters.
 const boxShapes = "Oo0□○口品回日田ロ"
 
 // gapBreak is the gap between two characters, as a share of the line's
