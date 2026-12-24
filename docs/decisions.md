@@ -156,6 +156,29 @@ The stops and commas still missed on Korean pages are in the middle of a line.
 Training text sets two thirds of its Korean full stops after a space, which Korean
 never does.
 
+**One read reuses what the last one allocated (2026-12-24).** Each read made new
+buffers, 196 MB for a 4K frame at 1x. The line finder, the preparation and the networks now
+keep theirs in pools. Three passes also changed, with the same results. The finder joins runs
+of ink into blobs, where it had joined pixels. It bridges cuts row by row. The background
+under a line is opened and closed eight pixels at a time. Medians on an M-series Mac with
+every recognizer, as Neru runs it:
+
+| Frame | Time before | after | CPU time before | after | Allocated before | after |
+|---|---|---|---|---|---|---|
+| 1080p at 1x | 12.4 ms | 8.5 ms | 65 ms | 46 ms | 52 MB | 5 MB |
+| 4K at 1x | 39 ms | 23 ms | 246 ms | 153 ms | 196 MB | 15 MB |
+| GitHub page at 2x | 39 ms | 34 ms | 277 ms | 258 ms | 51 MB | 18 MB |
+| Chinese Wikipedia at 2x | 85 ms | 72 ms | 636 ms | 568 ms | 160 MB | 24 MB |
+| YouTube at 2x | 101 ms | 79 ms | 771 ms | 621 ms | 181 MB | 38 MB |
+
+The text, boxes and confidence of 1,230 reads stayed the same to the last bit, in shuffled
+order and three at a time. They are of the evaluation sets, the development websites and
+real captures.
+
+**Not adopted: keeping the reads of a line (2026-12-24).** Some steps read a line again with a
+network that read it before. On 28 real captures that was 1.7% of the width the networks
+read, too little for a cache.
+
 ## Routing
 
 **Route every line before reading any (2026-11-22).** The router sent icons
