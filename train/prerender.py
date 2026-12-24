@@ -6,7 +6,7 @@ read. OUT.npz holds the offsets, widths and labels, and OUT.txt the texts.
 
 Usage: python prerender.py FAMILY OUT COUNT [SEED]   (PROCS caps the workers)
 FAMILY "router" renders every routed family, each line labelled with its
-family's index.
+family's index, and "router-sea" the Southeast Asian lines it was least sure of.
 
 Each worker retires after four chunks, so the font faces it caches never
 grow without bound.
@@ -26,7 +26,7 @@ from families import generator, router_generator  # noqa: E402
 
 def chunk(args):
     family, seed, n = args
-    gen = router_generator() if family == "router" else generator(family)
+    gen = router_generator(family=family) if family.startswith("router") else generator(family)
     rng = random.Random(seed)
     out = []
     for _ in range(n):

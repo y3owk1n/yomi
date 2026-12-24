@@ -154,6 +154,23 @@ data/eval-phonetic phonetic:en,zh,fr,de,es 4`.
 The router trains with `train_router.py OUTDIR --data data/router` on lines
 from every family, rendered by `prerender.py router`.
 
+The router that ships is a fine-tune of an older one, `runs/pg-router-3`, which was unsure
+of Burmese and of Thai without loops. `prerender.py router-sea` renders such lines. The
+lines of `--add`, and those of the family `--learn` names, learn their label. Every other
+line learns the scores the `--init` router gives it. Without that the other scripts read
+worse.
+
+```sh
+uv run python prerender.py router-sea data/router-sea-70000 70000 61
+uv run python train_router.py runs/router-sea --init runs/pg-router-3/last.pt \
+  --data data/router-d-300000 data/pagegen/{multi1,multi2,cjk3,sea3,rtl4,indic4}-set-router \
+  data/pagegen/pilot3-router-{cjk,western} --learn sea \
+  --add data/router-sea-70000 --keep data/western-phonetic-100000 --steps 3000 --lr 3e-4
+```
+
+Before you score such a router, compare its leads with the older one's on lines it did not
+train on. The margins in `route.go` were fitted to those leads.
+
 ## Score
 
 ```sh

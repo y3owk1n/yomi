@@ -32,7 +32,7 @@ repository.
 | :----- | :--- | :---- |
 | `model.py` | The recognizer network | module |
 | `train.py` | Trains or fine-tunes a recognizer | `train.py OUT --family F --data SET... [--init CKPT_OR_DIR]` |
-| `train_router.py` | Trains the router | `train_router.py OUTDIR --data data/router` |
+| `train_router.py` | Trains the router | `train_router.py OUTDIR --data data/router [--init CKPT --add data/router-sea --learn sea]` |
 | `exported.py` | Loads an exported model back into PyTorch, and prints its flags | `exported.py ../models/FAMILY` |
 | `export.py` | Writes `model.json`, `weights.bin` and reference outputs | `export.py CHECKPOINT OUTDIR [FAMILY]` |
 

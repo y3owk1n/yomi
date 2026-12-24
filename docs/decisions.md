@@ -205,7 +205,8 @@ of the loss. It fell from 70 to 12% at 1x, since the router no longer finds Thai
 page is mostly short menu words. Only one of its lines, a bold heading, passed `pageMargin`
 before. The new crop still holds the whole heading but is five rows shorter, and the router's
 lead on it went from 13 to 7. On the development sets the router is as sure of Thai lines as
-before. The router needs training on short Thai labels.
+before. Its fonts were the cause, not its short words. See "Thai without loops, and
+Burmese" under Routing.
 
 Rejected: putting a script on the page by the sum of its lines' leads. On development pages,
 scripts that are not there sum to up to twice what Thai has on that page. Rejected: falling
@@ -263,6 +264,51 @@ Myanmar, which it trained on. There 31 of 116 labels read exactly, and 65 with t
 Southeast Asian recognizer reading every line. Hindi loses almost nothing on real
 labels. Most of its loss in the menus was a danda after a Latin word, as unsecured।,
 which the random words made.
+
+**Thai without loops, and Burmese (2026-12-25).** Many Thai fonts for the web, such as
+Prompt, Kanit and Mitr, draw the letters without their loops, so they look like Latin
+letters. The router led by `pageMargin` on 0 to 20% of five-word lines in those three, and
+on 85 to 100% in fonts with loops. It did so on almost no Burmese line in most fonts. The
+length of the line mattered less. The router now also trains on 70,000 such lines, from
+open fonts.
+
+The fine-tunes of 2026-12-15 made Indic lines read worse. In this one the new lines and
+the older Southeast Asian ones learn their label, and every other line learns the scores
+the router before gave it. On lines it did not train on, its leads for the other scripts
+are the same as before. Its leads for Southeast Asian ones are 27% larger.
+
+| | Before | After |
+| :- | :----- | :---- |
+| Small windows of Burmese that find the script | 144 of 240 | 224 of 240 |
+| Small windows of Thai without loops | 184 of 240 | 232 of 240 |
+| Small windows of Indic scripts | 374 of 400 | 375 of 400 |
+| Small Western windows that let another script on, of 600 | 19 | 15 |
+| Burmese, open set, characters | 55.5% / 55.6% | 57.2% / 56.5% |
+| Burmese, held-out words, characters | 90.1% / 89.0% | 91.1% / 90.3% |
+| Held-out websites, share of Vision's text | 90.0% / 91.0% | 91.0% / 91.0% |
+
+The evaluation sets and development websites won 12 words and lost 6. No language lost
+more than one at either scale. The held-out words of the other scripts read the same or up
+to 0.2 points better. Real captures have 3 more characters right of 24,700.
+
+One Thai page is nearly all of the gain on the websites. It went from 12 to 72% at 1x. The
+problem was found on that page, so it is no longer a blind test of this. A Czech page lost
+1.2 points at 2x, and there are 5 more strays at 1x.
+
+Rejected: training the other scripts to the old scores with a KL divergence. It weighs each
+score by its probability, so it gives the runner-up almost no weight, and the engine goes by
+the lead over the runner-up. The Southeast Asian score rose by 3 nats on Indic lines and 9
+on CJK ones. The leads shrank to 0.8 to 0.9 of their size, and the script was found in 285
+of 320 Indic windows, down from 297. With four times the weight on the divergence it was
+289. Rejected: scaling the last layer up to restore the leads. It found the script in two
+more of those windows and let more wrong scripts on.
+
+**A pronunciation the CJK model is sure of (2026-12-25).** With the new router, a few
+pronunciations on Chinese pages read with the CJK model, which gave [bʊk] as [bok] with
+every character above `phoneticDoubt`. The phonetic model then never read the line. The base
+model reads such a line too and is under `phoneticDoubt` on the o. Either model under it is
+now enough. Eight words of the phonetic set came back. With the router before, no set read
+differently.
 
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
@@ -1180,8 +1226,9 @@ same pixels.
 - Lao in Lao Sangam MN, the font macOS draws it in, reads 90% of characters. It
   still loses about half of the letter າ. Dhyana and Souliyo read 95 to 97%.
 - Burmese at 22 px and above reads far worse than at 12 to 17 px.
-- On a page of short Thai menu words, the router may lead by `pageMargin` on no
-  line. No line then reads as Thai, as on one of the held-out websites.
+- In a small window of Burmese, or of Thai in a font without loops, the router may
+  not find the script, and then no line reads in it. This happened in 16 of 240
+  Burmese windows and 8 of 240 Thai ones.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than

@@ -393,6 +393,23 @@ func TestEngine_Read_KeepsMarksWithTheirRow(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_FindsTheScriptOfSmallWindows reads small windows of Thai in a
+// font without loops, whose letters look like Latin ones, and of Burmese labels.
+func TestEngine_Read_FindsTheScriptOfSmallWindows(t *testing.T) {
+	for file, want := range map[string]string{
+		"thai-loopless@2x.png":  "ดอลลาร์สหรัฐฯ",
+		"myanmar-labels@2x.png": "တရုတ်နိုင်ငံ",
+	} {
+		lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/"+file), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := text(lines); !strings.Contains(got, want) {
+			t.Errorf("%s: %q not read; read:\n%s", file, want, got)
+		}
+	}
+}
+
 // TestEngine_Read_CanceledContextReadsNothing checks that a canceled read
 // returns the context's error rather than partial lines.
 func TestEngine_Read_CanceledContextReadsNothing(t *testing.T) {
@@ -757,6 +774,22 @@ func TestEngine_Read_ReadsPronunciationsWithThePhoneticModel(t *testing.T) {
 		if !strings.Contains("\n"+got, "\n"+want+" \n") {
 			t.Errorf("did not read %q; read:\n%s", want, got)
 		}
+	}
+}
+
+// TestEngine_Read_ReadsAPronunciationTheCJKModelReadsAsLatin reads a line of a
+// Chinese page that the CJK model reads as [bok], surer than the base model is.
+func TestEngine_Read_ReadsAPronunciationTheCJKModelReadsAsLatin(t *testing.T) {
+	m, err := phonetic.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/phonetic-between-chinese@1x.png"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "UK [bʊk] US [bʊk]"; !strings.Contains(got, want) {
+		t.Errorf("%q not read; read:\n%s", want, got)
 	}
 }
 
