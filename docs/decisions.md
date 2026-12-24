@@ -547,6 +547,16 @@ scripts whose letters vary in height. Also rejected: comparing the reads of the 
 line, which read 81 headwords. The smaller side reads the same both ways and hid the
 headword's gain.
 
+**Headwords beside a pronunciation (2026-12-24).** The split above skipped lines that the
+phonetic model reads, since it had misread two pronunciations there. That was measured
+without the phonetic model in the engine, and Neru runs yomi with it. The phonetic model
+took the reported row at all five sizes tried, so Alzheimer's disease still misread. Lines
+that the phonetic model reads now split too.
+
+With the phonetic model on, 85 of the 105 headwords read exactly, up from 83. The rendered
+sets, the development websites and the real captures did not change. The test now runs
+with and without that model.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4

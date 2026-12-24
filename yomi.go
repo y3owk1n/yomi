@@ -639,7 +639,7 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 		steps = endMark(p, steps, net, s)
 	}
 	words := e.words(frame, p, scale, net, steps)
-	if net == e.model.net && boxes != nil && boxes[i].Parts != nil {
+	if (net == e.model.net || net.Family == phoneticFamily) && boxes != nil && boxes[i].Parts != nil {
 		return e.readParts(frame, boxes[i].Parts, words, scale, page, hinted)
 	}
 	return words
