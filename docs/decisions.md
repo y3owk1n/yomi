@@ -1108,6 +1108,40 @@ the shipped models were never published. `train.py --init` now loads an
 exported model directly, rebuilding the network from its weights with the
 folded batch norms frozen, so anyone can fine-tune what ships.
 
+**Lao with curved stems (2026-12-24).** The Lao font macOS uses, Lao Sangam MN, has curved
+stems. The old model read 6 or 7 of 63 າ in it, and all 63 in the open fonts, which have
+straight stems. The new one reads 31 to 35. We found no open font with curved ones, so `bend.py` bends the outlines of
+four open Lao families. Apple's fonts stay out of training and are only the test.
+
+The `sea-tight` family draws those, seven more open Lao and Khmer fonts, and all the older
+ones in the line finder's crops. 120,000 of its lines, counted twice, joined the family's
+600,000 and the 105,000 from pages, for 4,000 steps from the model that shipped. The new
+model is 75% of that run and 25% of the old one.
+
+Characters read at 2x in the Mac's fonts, with the new line finding in both columns:
+
+| | Old model | New model |
+| :- | :- | :- |
+| Lao | 81.3% | 90.4% |
+| Myanmar | 82.4% | 83.0% |
+| Khmer | 83.8% | 84.0% |
+
+In held-out serif fonts Lao went from 84.8 to 91.9% at 1x. The Southeast Asian evaluation
+sets won 358 words and lost 196. Thai is up 0.1 points on the interface set. The real
+captures gained 12 characters. No other script changed, and the model is the same size.
+
+Rejected: the run by itself, and half of each model. They made 3 and 21 more mistakes over
+the development sets.
+
+The held-out websites lost 0.9 points at 1x and gained 0.1 at 2x, all from the line finding
+of the same day. One Thai page is nearly all of the loss. It is mostly short menu words, and
+only one of its lines ever passed `pageMargin`. That line is now joined with the rest of its
+row and no longer passes, so the page went from 70 to 12%. On the development sets the new
+line finding left the router as sure of Thai lines as before. Two rules were looked at and
+dropped. Adding up the leads of many lines lets false scripts on, up to twice the lead Thai
+has there. Falling back to the best script other than Western would send English pages to
+the CJK model. The router needs training on short Thai labels.
+
 ## Evaluation
 
 **Wrapped sentences count line by line (2026-11-22).** The answer keys
@@ -1137,9 +1171,11 @@ same pixels.
 
 - Arabic trails Vision by 4 to 8 points on the open set.
 - Short Persian labels still misread often, as دانلود does at some sizes.
-- Lao in Lao Sangam MN, the font macOS draws it in, loses its narrow letters,
-  mostly າ. Of 68 labels at 14 px, 8 read exactly there and 54 in Noto Serif Lao,
-  which training never saw. Training has Lao in four open families only.
+- Lao in Lao Sangam MN, the font macOS draws it in, reads 90% of characters. It
+  still loses about half of the letter າ. Dhyana and Souliyo read 95 to 97%.
+- Burmese at 22 px and above reads far worse than at 12 to 17 px.
+- A page of short Thai menu words can have no line the router leads on by
+  `pageMargin`, and then no line of it reads as Thai. One of the held-out websites does.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
