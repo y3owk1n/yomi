@@ -602,6 +602,9 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 		if i == 0 && v == 0 && p.w < pageWidth {
 			break
 		}
+		if n.Family == "cjk" && cjkChars(st, []rune(n.Alphabet)) >= 2 {
+			v += cjkLead
+		}
 		if net == nil || v > sure {
 			net, steps, sure = n, st, v
 		}
@@ -629,9 +632,10 @@ func (e *Engine) readPrepared(frame *image.RGBA, boxes []linefind.Box, i int, p 
 			net, steps = e.model.net, base
 		}
 	}
-	// The phonetic recognizer rereads a line of Latin read under phoneticDoubt.
+	// The phonetic recognizer rereads a line of Latin with a character under
+	// phoneticDoubt.
 	// Its read stands when it has a phonetic letter.
-	if m, ok := e.byFamily[phoneticFamily]; ok && latin && net != m.net && sureness(steps) < phoneticDoubt {
+	if m, ok := e.byFamily[phoneticFamily]; ok && latin && net != m.net && leastSure(steps, []rune(net.Alphabet)) < phoneticDoubt {
 		st := m.net.Steps(p.x, p.w, s)
 		if latinBeyond(st, []rune(m.net.Alphabet), []rune(e.model.net.Alphabet)) {
 			net, steps = m.net, st
@@ -740,13 +744,21 @@ func (e *Engine) words(frame *image.RGBA, p prepared, scale float64, net *nn.Mod
 }
 
 // phoneticFamily is the family of models/phonetic. The router has no class for
-// it. phoneticDoubt is the mean character probability under which the phonetic
-// recognizer rereads a line. The other recognizers read most pronunciations
-// under it.
+// it. phoneticDoubt is the probability of a line's least sure character under
+// which the phonetic recognizer rereads the line. The other recognizers read
+// 741 of 808 lines with a phonetic letter under it. The mean of the line hides
+// one such letter among many sure ones.
 const (
 	phoneticFamily = "phonetic"
-	phoneticDoubt  = 0.97
+	phoneticDoubt  = 0.9
 )
+
+// cjkLead is added to the sureness of a CJK read with two or more CJK
+// characters when it is compared with another recognizer's. The base recognizer
+// reads a character it lacks as nothing, as it does an icon, and can then be
+// the surer one, as of the digits of 10월 31일. An icon read as Han is mostly
+// a single character.
+const cjkLead = 0.1
 
 // cjkLabelSure is the mean character probability at which cjkLabel takes
 // the CJK recognizer's read. Chinese labels read at 0.7 to 1.0. Of 4,629
@@ -1060,7 +1072,7 @@ const loneFloor = 0.5
 // boxFloor is the confidence a lone character drawn as a box or a ring needs.
 // An empty checkbox or radio button reads as one. boxShapes are those
 // characters.
-const boxFloor = 0.75
+const boxFloor = 0.85
 
 const boxShapes = "Oo0□○口品回日田ロ"
 

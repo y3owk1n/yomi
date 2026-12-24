@@ -223,6 +223,22 @@ func sureness(steps []nn.Step) float64 {
 	return sum / float64(n)
 }
 
+// leastSure returns the probability of the least sure character of steps,
+// spaces aside, or 1 when there is none.
+func leastSure(steps []nn.Step, alpha []rune) float64 {
+	low := 1.0
+	for t := 0; t < len(steps); {
+		c, prob := steps[t].Class, 0.0
+		for ; t < len(steps) && steps[t].Class == c; t++ {
+			prob = max(prob, float64(steps[t].Prob))
+		}
+		if c != 0 && alpha[c-1] != ' ' {
+			low = min(low, prob)
+		}
+	}
+	return low
+}
+
 // roundIcon is what the CJK recognizer reads a round icon as. Nearly every 〇
 // standing alone on a screen is an icon rather than the ideographic zero, and
 // on the layout scenes they are half of the stray words routing adds. Other

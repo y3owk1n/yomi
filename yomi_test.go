@@ -7,6 +7,7 @@ import (
 	"image/draw"
 	"image/png"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -288,6 +289,22 @@ func TestEngine_Read_ReadsRowsTheEdgeCuts(t *testing.T) {
 	}
 	if got, want := text(lines), "My documents \nShared with you \nArchived messages \nSearch the archives \n"; got != want {
 		t.Errorf("read:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestEngine_Read_SkipsIconsBesideLabels reads a sidebar with GitHub's Octicons
+// (MIT), which training never drew. Several once read as E, [] or ?. The marks of its last
+// row stand where an icon would, and stay.
+func TestEngine_Read_SkipsIconsBesideLabels(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/icons-beside-labels@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Fields(text(lines))
+	slices.Sort(got)
+	want := strings.Fields("# 3 8 89 Branches Discussions Inbox Notifications Packages Preferences Projects Releases Security Settings Storage files forks general issues policy")
+	if !slices.Equal(got, want) {
+		t.Errorf("read %q, want %q", got, want)
 	}
 }
 

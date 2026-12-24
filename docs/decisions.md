@@ -529,6 +529,51 @@ Rejected: 80,000 lines of controls alone, labelled as no text, added in two more
 of training. The model learned the drawn ones and still read the real checkbox as O.
 Those rounds also misread dates and pronunciations that the tests cover.
 
+**A western model that skips icons (2026-12-24).** In a sidebar, an icon beside a label
+often read as a letter, as E, [ or $. The western model made 91% of these reads. The new
+`western-icons` family draws 45% of its lines beside one of 1,309 icons from Lucide and
+Bootstrap, with a label that leaves the icon out. Icons that are a character or look like
+one, as ✓ or ★, are not drawn. The shipped weights are 75% of a model fine-tuned on these
+lines and 25% of the one before. The network and its file are the same size.
+
+The test is 24 pages of GitHub's Octicons, which training never drew, beside interface
+labels. A second test has real single characters where the icons would stand. Scores are
+at 2x.
+
+| | Before | After |
+|---|---|---|
+| Icons before a label read as characters | 661 of 1,677 | 188 |
+| Icons after a label read as characters | 170 of 368 | 67 |
+| Icons alone read as characters | 364 of 1,224 | 221 |
+| Words of the labels read exactly | 3,314 of 3,346 | 3,303 |
+| Real single characters read exactly | 1,970 of 2,184 | 2,016 |
+| Characters right in the real captures | 23,383 of 24,700 | 23,402 |
+| Strays in the real captures | 2,160 | 2,142 |
+| Headline rows read exactly, ten fonts not in training | 1,065 of 1,568 | 1,112 |
+
+The rendered sets and the development websites won 286 words and lost 202, with 7 fewer
+strays. The held-out websites won 29 and lost 23 at 1x, and won 35 and lost 22 at 2x, with
+261 and 40 fewer strays. That check ran before the phonetic change below and was not
+repeated. An icon of two people still reads as A.
+
+Three rules changed with the model.
+
+- It is surer of its reads, so fewer pronunciations fell under the mean of 0.97 that sent
+  a line to the phonetic model. A line now goes there when any character is under 0.9.
+  That catches 741 of 808 lines with a phonetic letter, up from 653, and rereads 16% of
+  the line width on the development websites, down from 27%. A mean of 0.99 caught 775 and
+  reread 45%, which cost 6 to 10% more CPU time.
+- It reads a Hangul or Han character as nothing, as it does an icon, and can then be surer
+  than the CJK model. A CJK read with two or more such characters now gets a lead of 0.1.
+- It reads an empty checkbox as O at 0.77. A lone character drawn as a box or a ring now
+  needs 0.85, up from 0.75. That cost five lone O and 0 in the sets it was tested on.
+
+CPU time with the phonetic model did not rise on the layout scenes or the development
+websites.
+
+Rejected: a first round with icons and no real characters at the same distance. It learned
+that a wide gap means no space and read 3 Issues as 3Issues.
+
 **Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
 disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
 pronunciation, outnumbered its letters and set the crop, which cut the headword's tops
