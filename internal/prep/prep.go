@@ -3,9 +3,11 @@
 package prep
 
 import (
+	"encoding/binary"
 	"image"
 	"math"
 	"slices"
+	"sync"
 )
 
 // bgBand is how far either side of a luma the background's band reaches, and
@@ -22,6 +24,23 @@ const (
 // clamp) to Height rows.
 func Prepare(img *image.RGBA, r image.Rectangle, height int) ([]float32, int) {
 	return PrepareBlanked(img, r, height, image.Rectangle{}, nil, nil, false)
+}
+
+// scratch holds the buffers one call reuses. Each keeps what its last use left
+// in it.
+type scratch struct {
+	grey, ground, pre, suf []uint8
+	ink, shrunk            []float32
+}
+
+var pool = sync.Pool{New: func() any { return &scratch{} }}
+
+// grow returns n values of b, which it makes larger when it is too small.
+func grow[T any](b *[]T, n int) []T {
+	if cap(*b) < n {
+		*b = make([]T, n)
+	}
+	return (*b)[:n]
 }
 
 // PrepareBlanked is Prepare with the pixels in blank, other lines' marks
@@ -41,7 +60,9 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	if in.Dy() < 2 || w < 2 {
 		return nil, 0
 	}
-	g := make([]uint8, h*w)
+	s := pool.Get().(*scratch)
+	defer pool.Put(s)
+	g := grow(&s.grey, h*w)
 	for y := in.Min.Y - r.Min.Y; y < in.Max.Y-r.Min.Y; y++ {
 		row := img.Pix[(r.Min.Y+y-img.Rect.Min.Y)*img.Stride:]
 		for x := range w {
@@ -116,9 +137,11 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	kh, kw := h/4*2+1, h/2*4+1
 	// On a flat background the first pass already gives bg everywhere, and
 	// so would the second, so the second runs only when the first does not.
-	b := morph(g, h, w, kh, kw, sign > 0)
+	b := grow(&s.ground, h*w)
+	copy(b, g)
+	s.morph(b, h, w, kh, kw, sign > 0)
 	if slices.ContainsFunc(b, func(v uint8) bool { return int32(v) != bg }) {
-		b = morph(b, h, w, kh, kw, sign < 0)
+		s.morph(b, h, w, kh, kw, sign < 0)
 	}
 	// A resampled frame, as a scaled display downsampled with a Lanczos
 	// filter, rings: beside every stroke sits a halo a little past the
@@ -136,7 +159,7 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 			}
 		}
 	}
-	x := make([]float32, h*w)
+	x := grow(&s.ink, h*w)
 	for i, v := range g {
 		span := float32(max(32, abs32(int32(b[i])-far)))
 		x[i] = min(1, max(0, (float32(b[i])-float32(v))*sign/span))
@@ -145,17 +168,17 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 
 	if k := h / height; k >= 2 {
 		nh, nw := h/k, w/k
-		d := make([]float32, nh*nw)
+		d := grow(&s.shrunk, nh*nw)
 		inv := 1 / float32(k*k)
 		for y := range nh {
 			for xx := range nw {
-				var s float32
+				var sum float32
 				for dy := range k {
 					for dx := range k {
-						s += x[(y*k+dy)*w+xx*k+dx]
+						sum += x[(y*k+dy)*w+xx*k+dx]
 					}
 				}
-				d[y*nw+xx] = s * inv
+				d[y*nw+xx] = sum * inv
 			}
 		}
 		x, h, w = d, nh, nw
@@ -164,24 +187,19 @@ func PrepareBlanked(img *image.RGBA, r image.Rectangle, height int, keep image.R
 	return bilinear(x, h, w, height, ow), ow
 }
 
-// morph returns g, h rows of w, with each pixel the largest, when hi is set,
-// or else the smallest of the kh rows by kw columns around it, cut at the
-// crop's edges. kh and kw are odd. The smallest is the largest of the
-// inverted values, inverted back.
-func morph(g []uint8, h, w, kh, kw int, hi bool) []uint8 {
-	out := slices.Clone(g)
+// morph sets each pixel of g, h rows of w, to the largest, when hi is set, or
+// else the smallest of the kh rows by kw columns around it, cut at the crop's
+// edges. kh and kw are odd. The smallest is the largest of the inverted
+// values, inverted back.
+func (s *scratch) morph(g []uint8, h, w, kh, kw int, hi bool) {
 	if !hi {
-		invert(out)
+		invert(g)
 	}
-	pre, suf := make([]uint8, w+kw), make([]uint8, w+kw)
-	for y := range h {
-		dilateRow(out[y*w:y*w+w], pre, suf, kw)
-	}
-	dilateCols(out, h, w, kh)
+	s.dilateRows(g, w, kw)
+	s.dilateCols(g, h, w, kh)
 	if !hi {
-		invert(out)
+		invert(g)
 	}
-	return out
 }
 
 func invert(g []uint8) {
@@ -190,60 +208,74 @@ func invert(g []uint8) {
 	}
 }
 
-// dilateRow sets each value of row to the largest within kw/2 of it, by van
-// Herk / Gil-Werman. It splits the row into blocks of kw and keeps running
-// maxima forward and backward within each. A window's largest is the larger
-// of the backward maximum at its start and the forward maximum at its end.
-// pre and suf are scratch, at least len(row)+kw long.
-func dilateRow(row, pre, suf []uint8, kw int) {
-	r, n := kw/2, len(row)
-	m := n + 2*r
-	pre, suf = pre[:m], suf[:m]
-	clear(pre)
-	copy(pre[r:], row)
-	copy(suf, pre)
-	for s := 0; s < m; s += kw {
-		e := min(s+kw, m)
-		for j := s + 1; j < e; j++ {
-			pre[j] = max(pre[j-1], pre[j])
-		}
-		for j := e - 2; j >= s; j-- {
-			suf[j] = max(suf[j+1], suf[j])
-		}
+// maxInto sets each byte of dst to the larger of a's and b's, eight at a time.
+// a and b are at least as long as dst. dst may be a, or start before b.
+func maxInto(dst, a, b []uint8) {
+	const top = 0x8080808080808080
+	n := len(dst)
+	a, b = a[:n], b[:n]
+	i := 0
+	for ; i+8 <= n; i += 8 {
+		p, q := binary.LittleEndian.Uint64(a[i:i+8]), binary.LittleEndian.Uint64(b[i:i+8])
+		// The top bit of a byte of ge is set where p's byte is at least q's.
+		// There p's top bit is larger, or the top bits agree and p's low bits
+		// are at least q's.
+		ge := (p&^q | ^(p^q)&(p|top-q&^top)) & top
+		mask := ge >> 7 * 0xff
+		binary.LittleEndian.PutUint64(dst[i:i+8], p&mask|q&^mask)
 	}
-	for i := range row {
-		row[i] = max(suf[i], pre[i+kw-1])
+	for ; i < n; i++ {
+		dst[i] = max(a[i], b[i])
 	}
 }
 
-// dilateCols is dilateRow down the columns of g, h rows of w, a row at a time.
-func dilateCols(g []uint8, h, w, kh int) {
+// dilateRows sets each value of g, rows of w, to the largest within kw/2 of it
+// in its row. The largest of a window comes from the largest of two half as
+// long, so the windows double until two of them cover kw.
+func (s *scratch) dilateRows(g []uint8, w, kw int) {
+	r := min(kw/2, w-1)
+	kw = 2*r + 1
+	buf := grow(&s.pre, w+2*r)
+	for ; len(g) >= w; g = g[w:] {
+		clear(buf[:r])
+		copy(buf[r:], g[:w])
+		clear(buf[r+w:])
+		n, span := len(buf), 1
+		for ; span*2 <= kw; span *= 2 {
+			n -= span
+			maxInto(buf[:n], buf, buf[span:])
+		}
+		maxInto(g[:w], buf, buf[kw-span:])
+	}
+}
+
+// dilateCols sets each value of g, h rows of w, to the largest within kh/2 of
+// it in its column, by van Herk / Gil-Werman. It splits the rows into blocks of
+// kh and keeps running maxima down and up within each. A window's largest is
+// the larger of the upward maximum at its start and the downward maximum at its
+// end.
+func (s *scratch) dilateCols(g []uint8, h, w, kh int) {
 	r := kh / 2
 	m := h + 2*r
-	pre, suf := make([]uint8, m*w), make([]uint8, m*w)
+	pre, suf := grow(&s.pre, m*w), grow(&s.suf, m*w)
+	clear(pre[:r*w])
 	copy(pre[r*w:], g)
+	clear(pre[(r+h)*w:])
 	copy(suf, pre)
 	for j := 1; j < m; j++ {
 		if j%kh != 0 {
-			cur, prev := pre[j*w:j*w+w], pre[(j-1)*w:j*w]
-			for x := range cur {
-				cur[x] = max(prev[x], cur[x])
-			}
+			cur := pre[j*w : j*w+w]
+			maxInto(cur, cur, pre[(j-1)*w:])
 		}
 	}
 	for j := m - 2; j >= 0; j-- {
 		if j%kh != kh-1 {
-			cur, next := suf[j*w:j*w+w], suf[(j+1)*w:(j+2)*w]
-			for x := range cur {
-				cur[x] = max(next[x], cur[x])
-			}
+			cur := suf[j*w : j*w+w]
+			maxInto(cur, cur, suf[(j+1)*w:])
 		}
 	}
 	for y := range h {
-		out, a, b := g[y*w:y*w+w], suf[y*w:y*w+w], pre[(y+kh-1)*w:(y+kh)*w]
-		for x := range out {
-			out[x] = max(a[x], b[x])
-		}
+		maxInto(g[y*w:y*w+w], suf[y*w:], pre[(y+kh-1)*w:])
 	}
 }
 
