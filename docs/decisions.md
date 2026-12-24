@@ -303,6 +303,13 @@ of 320 Indic windows, down from 297. With four times the weight on the divergenc
 289. Rejected: scaling the last layer up to restore the leads. It found the script in two
 more of those windows and let more wrong scripts on.
 
+**A pronunciation the CJK model is sure of (2026-12-25).** With the new router, a few
+pronunciations on Chinese pages read with the CJK model, which gave [bʊk] as [bok] with
+every character above `phoneticDoubt`. The phonetic model then never read the line. The base
+model reads such a line too and is under `phoneticDoubt` on the o. Either model under it is
+now enough. Eight words of the phonetic set came back. With the router before, no set read
+differently.
+
 **Second reads (2026-11-22).** A line whose runner-up family comes within 2
 nats per step is read by both recognizers and the surer read kept. Rejected:
 a second read whenever confidence is low, since a recognizer reading a script

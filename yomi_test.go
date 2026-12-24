@@ -777,6 +777,22 @@ func TestEngine_Read_ReadsPronunciationsWithThePhoneticModel(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAPronunciationTheCJKModelReadsAsLatin reads a line of a
+// Chinese page that the CJK model reads as [bok], surer than the base model is.
+func TestEngine_Read_ReadsAPronunciationTheCJKModelReadsAsLatin(t *testing.T) {
+	m, err := phonetic.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/phonetic-between-chinese@1x.png"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "UK [bʊk] US [bʊk]"; !strings.Contains(got, want) {
+		t.Errorf("%q not read; read:\n%s", want, got)
+	}
+}
+
 // TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine reads 402.84 GB in a
 // Traditional Chinese Disk Utility window. Its GB once read as SB.
 func TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine(t *testing.T) {

@@ -16,8 +16,8 @@ func (p *page) read(i int, l prepared) []Word {
 	if l.x == nil {
 		return nil
 	}
-	r, latin := p.recognize(l)
-	if latin {
+	r, leastSure := p.recognize(l)
+	if leastSure < phoneticDoubt {
 		r = p.readPhonetic(l, r)
 	}
 	if c := p.cjkLabel(l, r); c.by != nil {
@@ -46,9 +46,10 @@ func (p *page) read(i int, l prepared) []Word {
 	return words
 }
 
-// recognize returns the surest reading of l, and whether it reads the line as
-// Latin. The reading is of no recognizer when none was tried.
-func (p *page) recognize(l prepared) (r reading, latin bool) {
+// recognize returns the surest reading of l, and for a line it reads as Latin
+// the probability of its least sure character, else 1. The reading is of no
+// recognizer when none was tried.
+func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 	var (
 		sure float64
 		base reading // the base model's, if it was tried
@@ -73,8 +74,11 @@ func (p *page) recognize(l prepared) (r reading, latin bool) {
 			r, sure = c, v
 		}
 	}
-	if r.by == nil || r.by == p.base || !r.mostlyASCII() {
-		return r, r.by == p.base
+	if r.by == p.base {
+		return r, r.leastSure()
+	}
+	if r.by == nil || !r.mostlyASCII() {
+		return r, 1
 	}
 	// A line another script's recognizer reads as mostly ASCII is Latin it was
 	// sent away from, often for an arrow or icon beside a word, and the base
@@ -84,7 +88,7 @@ func (p *page) recognize(l prepared) (r reading, latin bool) {
 	if !slices.Contains(tried, p.base) && r.count(isCJK) == 0 {
 		base = p.base.read(l.x, l.w)
 		if base.sureness() >= sure {
-			return base, true
+			return base, base.leastSure()
 		}
 	}
 	// The CJK recognizer has no æ or é, and can be surer of the @ or 6 it reads
@@ -94,19 +98,20 @@ func (p *page) recognize(l prepared) (r reading, latin bool) {
 			base = p.base.read(l.x, l.w)
 		}
 		if base.latinBeyond(r.by) {
-			return base, true
+			return base, base.leastSure()
 		}
-		return r, true
+		// It can also be sure of the o it reads for a ʊ, which the base
+		// recognizer doubts.
+		return r, min(r.leastSure(), base.leastSure())
 	}
-	return r, false
+	return r, 1
 }
 
-// readPhonetic reads l again with the phonetic recognizer when r, a reading of
-// Latin, has a character under phoneticDoubt. The new reading stays when it has
-// a phonetic letter.
+// readPhonetic reads l, a line of Latin read as r, again with the phonetic
+// recognizer. The new reading stays when it has a phonetic letter.
 func (p *page) readPhonetic(l prepared, r reading) reading {
 	m, ok := p.byFamily[phoneticFamily]
-	if !ok || r.by == m || r.leastSure() >= phoneticDoubt {
+	if !ok || r.by == m {
 		return r
 	}
 	if q := m.read(l.x, l.w); q.latinBeyond(p.base) {
