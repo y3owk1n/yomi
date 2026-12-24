@@ -151,9 +151,14 @@ type tensor struct {
 	data    []float32
 }
 
-// Scratch holds the two buffers one forward pass reuses. One per goroutine.
-type Scratch struct{ a, b, tile, planes []float32 }
+// Scratch holds the buffers one forward pass reuses. One per goroutine. a and b
+// take the layers' outputs in turn, and the rest belong to one step each.
+type Scratch struct {
+	a, b, tile, planes       []float32
+	open, proj, rows, logits []float32
+}
 
+// get returns n floats of which. They hold what the last use left in them.
 func (s *Scratch) get(which *[]float32, n int) []float32 {
 	if cap(*which) < n {
 		*which = make([]float32, n)
@@ -162,12 +167,13 @@ func (s *Scratch) get(which *[]float32, n int) []float32 {
 }
 
 // Forward runs the network on an ink map of Height rows and returns the
-// logits, T rows of len(Alphabet)+1 classes, T = width / Stride.
+// logits, T rows of len(Alphabet)+1 classes, T = width / Stride. They stand
+// until s is used again.
 func (m *Model) Forward(in []float32, w int, s *Scratch) ([]float32, int, int) {
 	x := m.run(in, w, s, len(m.Layers))
 	// x is (classes, 1, T): return it as T rows of classes.
 	t, c := x.w, x.c
-	out := make([]float32, t*c)
+	out := s.get(&s.logits, t*c)
 	for k := range c {
 		for j := range t {
 			out[j*c+k] = x.data[k*t+j]
@@ -222,12 +228,12 @@ func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
 		}
 		return steps
 	}
-	return gated(last, m.run(in, w, s, len(m.Layers)-1))
+	return gated(last, m.run(in, w, s, len(m.Layers)-1), s)
 }
 
 // gated applies a gated head to features x (C channels, one row, T steps).
 // The steps it opens share one pass over the character weights.
-func gated(l *layer, x tensor) []Step {
+func gated(l *layer, x tensor, scratch *Scratch) []Step {
 	t, c := x.w, x.c
 	steps := make([]Step, t)
 	var open []int
@@ -251,7 +257,7 @@ func gated(l *layer, x tensor) []Step {
 		return steps
 	}
 	n := len(open)
-	z := charLogits(l, project(l, x, open), n)
+	z := charLogits(l, project(l, x, open, scratch), scratch)
 	arg := make([]int, n)
 	sum := make([]float64, n)
 	for s := range n {
@@ -286,45 +292,39 @@ func gated(l *layer, x tensor) []Step {
 	return steps
 }
 
-// charLogits computes the character logits of n open steps, whose
-// projections h holds (Rank each): z[s*Classes+c] = cb[c] + cw[c] . h[s]. For
-// each run of four classes, charTile works through the steps its register
-// tile covers, reading each class's weights once per tile. Steps left over go
-// one at a time.
 // project returns the projections of x's steps in open, Rank each. The steps
 // are the positions of one pointwise convolution, so the projection runs in
-// the same kernel.
-func project(l *layer, x tensor, open []int) []float32 {
+// the same kernel. Steps of zeros follow, up to a multiple of four, so every
+// step goes through charTile.
+func project(l *layer, x tensor, open []int, s *Scratch) []float32 {
 	t, c, n := x.w, x.c, len(open)
-	in := make([]float32, c*n)
+	in := s.get(&s.open, c*n)
 	for k := range c {
 		row := x.data[k*t : (k+1)*t]
-		for s, j := range open {
-			in[k*n+s] = row[j]
+		for i, j := range open {
+			in[k*n+i] = row[j]
 		}
 	}
-	out := make([]float32, l.Rank*n)
-	matmul(l.pwt, l.pb, in, out, c, l.Rank, n, false, nil)
-	h := make([]float32, n*l.Rank)
+	out := s.get(&s.proj, l.Rank*n)
+	matmul(l.pwt, l.pb, in, out, c, l.Rank, n, false, s)
+	h := s.get(&s.rows, (n+3)&^3*l.Rank)
 	for r := range l.Rank {
-		for s := range n {
-			h[s*l.Rank+r] = out[r*n+s]
+		for i := range n {
+			h[i*l.Rank+r] = out[r*n+i]
 		}
 	}
+	clear(h[n*l.Rank:])
 	return h
 }
 
-func charLogits(l *layer, h []float32, n int) []float32 {
+// charLogits computes the character logits of the steps whose projections h
+// holds, Rank each: z[s*Classes+c] = cb[c] + cw[c] . h[s]. For each run of four
+// classes, charTile works through the steps its register tile covers, reading
+// each class's weights once per tile. Steps left over go one at a time.
+func charLogits(l *layer, h []float32, scratch *Scratch) []float32 {
 	r, c := l.Rank, l.Classes
-	// Steps pad to a multiple of four with zero projections, so every step
-	// goes through charTile, and the padding's logits are cut off at the end.
-	n4 := (n + 3) &^ 3
-	if n4 != n {
-		h = append(h[:n*r:n*r], make([]float32, (n4-n)*r)...)
-	}
-	z := make([]float32, n4*c)
-	steps := n
-	n = n4
+	n := len(h) / r
+	z := scratch.get(&scratch.logits, n*c)
 	ci := 0
 	for ; ci+4 <= c; ci += 4 {
 		w0, w1, w2, w3 := l.cw[ci*r:(ci+1)*r], l.cw[(ci+1)*r:(ci+2)*r], l.cw[(ci+2)*r:(ci+3)*r], l.cw[(ci+3)*r:(ci+4)*r]
@@ -350,7 +350,7 @@ func charLogits(l *layer, h []float32, n int) []float32 {
 			z[s*c+ci] = v
 		}
 	}
-	return z[:steps*c]
+	return z
 }
 
 func sigmoid(v float32) float32 { return float32(1 / (1 + math.Exp(-float64(v)))) }
@@ -419,7 +419,7 @@ func pointwise(l *layer, x, y tensor, s *Scratch) {
 
 // matmul writes out[co*n+p] = bias[co] + sum over ci of w[co][ci] * in[ci*n+p]
 // for cout channels and n positions, w tiled by tile4, clamped at zero when
-// relu is set. s, when not nil, lends the buffer a short last tile runs into.
+// relu is set. s lends the buffer a short last tile runs into.
 func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scratch) {
 	run := blockRun()
 	if run == 0 || n < run || cin == 0 || cout < 4 {
@@ -458,12 +458,7 @@ func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scr
 			// The last tile of a width not a multiple of four, as a head's
 			// classes often are. Its weights pad with zeros, so the vector
 			// kernel runs it whole into four rows and the real ones are kept.
-			var tmp []float32
-			if s != nil {
-				tmp = s.get(&s.tile, 4*n)
-			} else {
-				tmp = make([]float32, 4*n)
-			}
+			tmp := s.get(&s.tile, 4*n)
 			if positions(w, b, in, tmp, n, 4, relu) == n {
 				copy(out[co*n:], tmp[:nco*n])
 				continue
@@ -485,9 +480,6 @@ func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scr
 	}
 }
 
-// depthwise convolves each channel with its own kernel. Each kernel tap adds
-// a scaled run of an input row over the output columns it reaches, so the
-// inner loops carry no bounds tests.
 // addScaled adds k times src to dst, as far as the shorter runs.
 func addScaled(dst, src []float32, k float32) {
 	n := min(len(dst), len(src))
@@ -496,6 +488,9 @@ func addScaled(dst, src []float32, k float32) {
 	}
 }
 
+// depthwise convolves each channel with its own kernel. Each kernel tap adds
+// a scaled run of an input row over the output columns it reaches, so the
+// inner loops carry no bounds tests.
 func depthwise(l *layer, x, y tensor, s *Scratch) {
 	// At a stride of two, a tap reads every other column. Each channel splits
 	// into its even and odd columns first, so every tap reads a run.

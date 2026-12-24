@@ -17,14 +17,19 @@ func positions(wt []float32, b [4]float32, in, out []float32, n, nco int, relu b
 	if relu {
 		r = 1
 	}
-	kernel, run := pointwise4x16, 16
+	// A call through a variable would put b on the heap, so each kernel is
+	// called by name.
 	if n < 16 {
-		kernel, run = pointwise4x8, 8
+		pointwise4x8(&wt[0], &in[0], &out[0], &b, cin, n, 8, r)
+		if n > 8 {
+			pointwise4x8(&wt[0], &in[n-8], &out[n-8], &b, cin, n, 8, r)
+		}
+		return n
 	}
-	end := n / run * run
-	kernel(&wt[0], &in[0], &out[0], &b, cin, n, end, r)
+	end := n &^ 15
+	pointwise4x16(&wt[0], &in[0], &out[0], &b, cin, n, end, r)
 	if end < n {
-		kernel(&wt[0], &in[n-run], &out[n-run], &b, cin, n, run, r)
+		pointwise4x16(&wt[0], &in[n-16], &out[n-16], &b, cin, n, 16, r)
 	}
 	return n
 }
