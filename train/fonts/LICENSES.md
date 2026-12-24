@@ -294,6 +294,13 @@
 | Bayon-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/bayon/Bayon-Regular.ttf |
 | Moulpali-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/moulpali/Moulpali-Regular.ttf |
 | Preahvihear-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/preahvihear/Preahvihear-Regular.ttf |
+| Siemreap.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/siemreap/Siemreap.ttf |
+| Content-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/content/Content-Regular.ttf |
+| Metal-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/metal/Metal-Regular.ttf |
+| OdorMeanChey-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/odormeanchey/OdorMeanChey-Regular.ttf |
+| Dhyana-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/dhyana/Dhyana-Regular.ttf |
+| Dhyana-Bold.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/dhyana/Dhyana-Bold.ttf |
+| Souliyo-Regular.ttf | sea-train | OFL-1.1 | https://raw.githubusercontent.com/google/fonts/main/ofl/souliyo/Souliyo-Regular.ttf |
 | TlwgMono.ttf | sea-train | GPL-2.0-with-font-exception | https://github.com/tlwg/fonts-tlwg/releases/download/v0.7.4/ttf-tlwg-0.7.4.zip |
 | TlwgMono-Bold.ttf | sea-train | GPL-2.0-with-font-exception | https://github.com/tlwg/fonts-tlwg/releases/download/v0.7.4/ttf-tlwg-0.7.4.zip |
 | TlwgTypewriter.ttf | sea-train | GPL-2.0-with-font-exception | https://github.com/tlwg/fonts-tlwg/releases/download/v0.7.4/ttf-tlwg-0.7.4.zip |
