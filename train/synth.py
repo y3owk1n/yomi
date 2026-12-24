@@ -306,7 +306,8 @@ def finder_pads(rng, a, jitter=0.0):
     return [side - int(cols[0]), -top, int(cols[-1]) + 1 + side - a.shape[1], bottom - a.shape[0]]
 
 
-def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False, pictured=False, mark=""):
+def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False,
+           pictured=False, mark=""):
     """The line as an RGB crop, and its label: text as written, or in visual
     order for shaped lines. A tight line is cropped by its ink, not its font. A
     headline is large type, with its neighbours close. A pictured line has an
@@ -358,6 +359,7 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
     chans = a if subpixel else None
     if subpixel:
         a = a.mean(axis=2)
+    ctl = None
     if pictured:
         size = max(8, int(line_h * rng.uniform(0.7, 1.15)))
         if size > a.shape[0]:
@@ -366,16 +368,9 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
             a = np.pad(a, pad)
             if subpixel:
                 chans = np.pad(chans, (*pad, (0, 0)))
-        pic = icon(rng, size) * rng.choice([1, 1, rng.uniform(0.45, 1)])
+        ctl = icon(rng, size) * rng.choice([1, 1, rng.uniform(0.45, 1)])
         gap = int(line_h * rng.uniform(0.15, 0.8))
         y0 = min(max(0, (a.shape[0] - size) // 2 + int(line_h * rng.uniform(-0.08, 0.08))), a.shape[0] - size)
-        col = np.zeros((a.shape[0], size + gap), np.float32)
-        before = rng.random() < 0.8
-        col[y0:y0 + size, :size] = pic if before else pic[:, ::-1]
-        a = np.hstack([col, a] if before else [a, col[:, ::-1]])
-        if subpixel:
-            c3 = np.repeat(col[..., None], 3, axis=2)
-            chans = np.concatenate([c3, chans] if before else [chans, c3[:, ::-1]], axis=1)
     elif rng.random() < 0.12 and not tight:
         # A control beside the label, as radio buttons and checkboxes sit in
         # forms. The label stays the text alone, so the model learns to read
@@ -384,9 +379,12 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         ctl = control(rng, size)
         gap = int(line_h * rng.uniform(0.25, 0.6))
         y0 = max(0, (a.shape[0] - size) // 2 + int(line_h * rng.uniform(-0.05, 0.1)))
+    if ctl is not None:
         col = np.zeros((a.shape[0], ctl.shape[1] + gap), np.float32)
-        col[y0:y0 + size, :ctl.shape[1]] = ctl[: a.shape[0] - y0]
         before = rng.random() < 0.8
+        if pictured and not before:
+            ctl = ctl[:, ::-1]  # flipped back with col below
+        col[y0:y0 + size, :ctl.shape[1]] = ctl[: a.shape[0] - y0]
         a = np.hstack([col, a] if before else [a, col[:, ::-1]])
         if subpixel:
             c3 = np.repeat(col[..., None], 3, axis=2)
@@ -507,7 +505,8 @@ class Generator:
     split half of the words), primary fonts from the folders, labels in the
     family's alphabet."""
 
-    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False, headline=False, pictured=False):
+    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False,
+                 headline=False, pictured=False):
         self.shaped, self.tight, self.headline, self.pictured = shaped, tight, headline, pictured
         self.alphabet = Alphabet(charset)
         self.charset = set(charset)
