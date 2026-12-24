@@ -10,6 +10,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // layer is one step of the network as export.py writes it: a convolution
@@ -151,15 +152,17 @@ type tensor struct {
 	data    []float32
 }
 
-// Scratch holds the buffers one forward pass reuses. One per goroutine. a and b
-// take the layers' outputs in turn, and the rest belong to one step each.
-type Scratch struct {
+// scratch holds the buffers one forward pass reuses. a and b take the layers'
+// outputs in turn, and the rest belong to one step each.
+type scratch struct {
 	a, b, tile, planes       []float32
 	open, proj, rows, logits []float32
 }
 
+var pool = sync.Pool{New: func() any { return &scratch{} }}
+
 // get returns n floats of which. They hold what the last use left in them.
-func (s *Scratch) get(which *[]float32, n int) []float32 {
+func (s *scratch) get(which *[]float32, n int) []float32 {
 	if cap(*which) < n {
 		*which = make([]float32, n)
 	}
@@ -167,13 +170,14 @@ func (s *Scratch) get(which *[]float32, n int) []float32 {
 }
 
 // Forward runs the network on an ink map of Height rows and returns the
-// logits, T rows of len(Alphabet)+1 classes, T = width / Stride. They stand
-// until s is used again.
-func (m *Model) Forward(in []float32, w int, s *Scratch) ([]float32, int, int) {
+// logits, T rows of len(Alphabet)+1 classes, T = width / Stride.
+func (m *Model) Forward(in []float32, w int) ([]float32, int, int) {
+	s := pool.Get().(*scratch)
+	defer pool.Put(s)
 	x := m.run(in, w, s, len(m.Layers))
 	// x is (classes, 1, T): return it as T rows of classes.
 	t, c := x.w, x.c
-	out := s.get(&s.logits, t*c)
+	out := make([]float32, t*c)
 	for k := range c {
 		for j := range t {
 			out[j*c+k] = x.data[k*t+j]
@@ -192,7 +196,9 @@ type Step struct {
 // Steps runs the network and returns each time step's most likely class. A
 // gated head computes character logits only at the steps its blank logit
 // leaves open.
-func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
+func (m *Model) Steps(in []float32, w int) []Step {
+	s := pool.Get().(*scratch)
+	defer pool.Put(s)
 	last := &m.Layers[len(m.Layers)-1]
 	if last.Op != "gated" {
 		// x is (classes, 1, T). Walking it a class row at a time reads memory
@@ -233,7 +239,7 @@ func (m *Model) Steps(in []float32, w int, s *Scratch) []Step {
 
 // gated applies a gated head to features x (C channels, one row, T steps).
 // The steps it opens share one pass over the character weights.
-func gated(l *layer, x tensor, scratch *Scratch) []Step {
+func gated(l *layer, x tensor, buf *scratch) []Step {
 	t, c := x.w, x.c
 	steps := make([]Step, t)
 	var open []int
@@ -257,7 +263,7 @@ func gated(l *layer, x tensor, scratch *Scratch) []Step {
 		return steps
 	}
 	n := len(open)
-	z := charLogits(l, project(l, x, open, scratch), scratch)
+	z := charLogits(l, project(l, x, open, buf), buf)
 	arg := make([]int, n)
 	sum := make([]float64, n)
 	for s := range n {
@@ -296,7 +302,7 @@ func gated(l *layer, x tensor, scratch *Scratch) []Step {
 // are the positions of one pointwise convolution, so the projection runs in
 // the same kernel. Steps of zeros follow, up to a multiple of four, so every
 // step goes through charTile.
-func project(l *layer, x tensor, open []int, s *Scratch) []float32 {
+func project(l *layer, x tensor, open []int, s *scratch) []float32 {
 	t, c, n := x.w, x.c, len(open)
 	in := s.get(&s.open, c*n)
 	for k := range c {
@@ -321,10 +327,10 @@ func project(l *layer, x tensor, open []int, s *Scratch) []float32 {
 // holds, Rank each: z[s*Classes+c] = cb[c] + cw[c] . h[s]. For each run of four
 // classes, charTile works through the steps its register tile covers, reading
 // each class's weights once per tile. Steps left over go one at a time.
-func charLogits(l *layer, h []float32, scratch *Scratch) []float32 {
+func charLogits(l *layer, h []float32, buf *scratch) []float32 {
 	r, c := l.Rank, l.Classes
 	n := len(h) / r
-	z := scratch.get(&scratch.logits, n*c)
+	z := buf.get(&buf.logits, n*c)
 	ci := 0
 	for ; ci+4 <= c; ci += 4 {
 		w0, w1, w2, w3 := l.cw[ci*r:(ci+1)*r], l.cw[(ci+1)*r:(ci+2)*r], l.cw[(ci+2)*r:(ci+3)*r], l.cw[(ci+3)*r:(ci+4)*r]
@@ -356,7 +362,7 @@ func charLogits(l *layer, h []float32, scratch *Scratch) []float32 {
 func sigmoid(v float32) float32 { return float32(1 / (1 + math.Exp(-float64(v)))) }
 
 // run applies the first n layers to an ink map of Height rows.
-func (m *Model) run(in []float32, w int, s *Scratch, n int) tensor {
+func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 	x := tensor{1, m.Height, w, in}
 	useA := true
 	for i := range n {
@@ -413,14 +419,14 @@ func tile4(w []float32, cout, cin int) []float32 {
 // w[co][ci] * in[ci][p]. For each tile of four output channels, positions
 // works through the positions its register tile covers, summing every input
 // channel before one store. Positions left over go one at a time.
-func pointwise(l *layer, x, y tensor, s *Scratch) {
+func pointwise(l *layer, x, y tensor, s *scratch) {
 	matmul(l.wt, l.b, x.data, y.data, l.Cin, l.Cout, x.h*x.w, l.Relu, s)
 }
 
 // matmul writes out[co*n+p] = bias[co] + sum over ci of w[co][ci] * in[ci*n+p]
 // for cout channels and n positions, w tiled by tile4, clamped at zero when
 // relu is set. s lends the buffer a short last tile runs into.
-func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scratch) {
+func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	run := blockRun()
 	if run == 0 || n < run || cin == 0 || cout < 4 {
 		matmulRows(wt, bias, in, out, cin, cout, n, relu, s)
@@ -447,7 +453,7 @@ func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scratch
 }
 
 // matmulRows is matmul a tile at a time over whole rows.
-func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *Scratch) {
+func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	for tile := 0; tile*4 < cout; tile++ {
 		co := tile * 4
 		w := wt[tile*cin*4 : (tile+1)*cin*4]
@@ -491,7 +497,7 @@ func addScaled(dst, src []float32, k float32) {
 // depthwise convolves each channel with its own kernel. Each kernel tap adds
 // a scaled run of an input row over the output columns it reaches, so the
 // inner loops carry no bounds tests.
-func depthwise(l *layer, x, y tensor, s *Scratch) {
+func depthwise(l *layer, x, y tensor, s *scratch) {
 	// At a stride of two, a tap reads every other column. Each channel splits
 	// into its even and odd columns first, so every tap reads a run.
 	var even, odd []float32

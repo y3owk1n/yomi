@@ -52,10 +52,10 @@ func TestModel_Forward_MatchesTrainingReference(t *testing.T) {
 				base := meta[:len(meta)-len(".json")]
 				in := readF32(t, base+".in")
 				if _, err := os.Stat(base + ".classes"); err == nil {
-					checkSteps(t, m.Steps(in, d.W, &Scratch{}), base, d.T)
+					checkSteps(t, m.Steps(in, d.W), base, d.T)
 					return
 				}
-				got, steps, classes := m.Forward(in, d.W, &Scratch{})
+				got, steps, classes := m.Forward(in, d.W)
 				want := readF32(t, base+".logits")
 				if steps != d.T || classes != d.C {
 					t.Fatalf("shape %dx%d, want %dx%d", steps, classes, d.T, d.C)

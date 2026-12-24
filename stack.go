@@ -31,7 +31,8 @@ type stack struct {
 // one row for two lines. An unsure line and the boxes that touch or nearly
 // touch it are read again as one row, which stands when it is surer than they
 // were. Two rows of text read as one row are noise, and unsure.
-func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []linefind.Box, lines []Line, scale float64, page map[string]int) []Line {
+func (p *page) joinStacked(ctx context.Context, lines []Line) []Line {
+	boxes := p.boxes
 	sure := make([]float64, len(lines))
 	for i, l := range lines {
 		sure[i], _, _ = lineSureness(l.Words)
@@ -43,24 +44,22 @@ func (e *Engine) joinStacked(ctx context.Context, frame *image.RGBA, boxes []lin
 	for _, limit := range []float64{stackDoubt, 2} {
 		stacks := findStacks(boxes, tried, func(j int) bool { return !gone[j] && sure[j] < stackDoubt },
 			func(j int) bool { return !gone[j] && sure[j] < limit })
-		order := make([]int, len(stacks))
-		for k := range order {
-			order[k] = k
-		}
-		e.each(ctx, order, func(k int) {
+		p.each(ctx, indices(len(stacks)), func(k int) {
 			st := &stacks[k]
-			around := []linefind.Box{st.row}
+			q := *p
+			q.hinted = true
+			q.boxes = []linefind.Box{st.row}
 			for j, b := range boxes {
 				if !gone[j] && !slices.Contains(st.in, j) {
-					around = append(around, b)
+					q.boxes = append(q.boxes, b)
 				}
 			}
 			// The router is cheap, and rules out most icons and photographs.
-			p := e.prepare(frame, around, 0, st.row.Crop, scale)
-			if r := p.route; p.x == nil || r.labels[0] != "cjk" || r.scores[0]-r.scores[1] < hanMargin {
+			l := q.prepare(0, st.row.Crop)
+			if l.x == nil || l.route.labels[0] != "cjk" || l.route.margin() < hanMargin {
 				return
 			}
-			words := e.readPrepared(frame, around, 0, p, scale, page, true)
+			words := q.read(0, l)
 			fitInk(words, st.row.Ink)
 			st.line = Line{Box: st.row.Crop, Words: words}
 		})
