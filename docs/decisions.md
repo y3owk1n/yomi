@@ -191,17 +191,29 @@ Hindi letters are tall enough to start lines of their own. They read as stray ch
 the crop of their row cut through them. A tall letter beside one looked like marks fused
 across two rows, so the row stayed in two pieces. The finder now folds a line of up to four
 small marks into the nearest row. It also joins the pieces of a row on both sides of a glyph
-that touches the next row, when their tops and bottoms agree.
+that touches the next row, when their tops and bottoms agree. Folded marks widen the crop
+and have no say in the size of the row's letters.
 
-On pages of training words in the Mac's fonts, Burmese went from 81.2 to 85.8% of characters
+On pages of training words in the Mac's fonts, Burmese went from 81.2 to 85.4% of characters
 and Khmer from 93.3 to 93.5%. The evaluation sets and development websites won 95 words and
-lost 45. In 28 real captures 20 more characters are right, there are 16 fewer strays, and one
-of 1,071 labels is lost. That is a ञ in a table of letters, which had read only as part of
-ञ]ट.
+lost 46. Kannada in the Mac's font lost 10 of 515 words. In 28 real captures 17 more
+characters are right, there are 15 fewer strays, and one of 1,071 labels is lost. That is a ञ
+in a table of letters, which had read only as part of ञ]ट. Reads take as long as before.
+
+The held-out websites lost 0.9 points at 1x and gained 0.1 at 2x. One Thai page is nearly all
+of the loss. It fell from 70 to 12% at 1x, since the router no longer finds Thai on it. The
+page is mostly short menu words, and only one of its lines, a bold heading, ever passed
+`pageMargin`. That heading's crop still holds all of it but is five rows tighter, and the
+router's lead on it went from 13 to 7. On the development sets the router is as sure of Thai
+lines as before. Two rules were looked at and dropped. Adding up the leads of many lines lets
+false scripts on, with up to twice the total Thai has there. Falling back to the best script
+other than Western would send English pages to the CJK model. The router needs training on
+short Thai labels.
 
 Rejected: giving marks to the first row in reach. The parts below one Kannada row went to the
 next, and 13 of 649 words were lost. Rejected: joining pieces of any height. A row of tight
-Myanmar took in the row above.
+Myanmar took in the row above. Rejected: counting the marks in the row's bounds before its
+letters are measured. The crop of 22 rows in 725 pages came out too tight.
 
 ## Routing
 
@@ -1123,24 +1135,17 @@ Characters read at 2x in the Mac's fonts, with the new line finding in both colu
 | | Old model | New model |
 | :- | :- | :- |
 | Lao | 81.3% | 90.4% |
-| Myanmar | 82.4% | 83.0% |
-| Khmer | 83.8% | 84.0% |
+| Myanmar | 82.3% | 83.0% |
+| Khmer | 83.9% | 84.0% |
 
 In held-out serif fonts Lao went from 84.8 to 91.9% at 1x. The Southeast Asian evaluation
-sets won 358 words and lost 196. Thai is up 0.1 points on the interface set. The real
+sets won 357 words and lost 197. Thai is up 0.1 points on the interface set. The real
 captures gained 12 characters. No other script changed, and the model is the same size.
 
 Rejected: the run by itself, and half of each model. They made 3 and 21 more mistakes over
 the development sets.
 
-The held-out websites lost 0.9 points at 1x and gained 0.1 at 2x, all from the line finding
-of the same day. One Thai page is nearly all of the loss. It is mostly short menu words, and
-only one of its lines ever passed `pageMargin`. That line is now joined with the rest of its
-row and no longer passes, so the page went from 70 to 12%. On the development sets the new
-line finding left the router as sure of Thai lines as before. Two rules were looked at and
-dropped. Adding up the leads of many lines lets false scripts on, up to twice the lead Thai
-has there. Falling back to the best script other than Western would send English pages to
-the CJK model. The router needs training on short Thai labels.
+The held-out websites read the same with either model.
 
 ## Evaluation
 
