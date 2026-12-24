@@ -141,8 +141,8 @@ are the test of icons the model never saw.
 The western model that ships averages two models' weights. A fine-tune on both families'
 lines and western's own counts for 75%, and the model before it for 25%.
 
-The Southeast Asian model that ships is averaged the same way, 75% from a fine-tune on
-`sea-tight` lines, the page sets and the family's own.
+The Southeast Asian model that ships is averaged the same way. A fine-tune on `sea-tight`
+lines, the page sets and the family's own lines counts for 75%.
 
 The phonetic model is the western one fine-tuned on `phonetic` lines and
 western's own. Its alphabet starts with western's, in the same order, so it

@@ -190,9 +190,9 @@ footnote marks, so yomi missed the [3] after a bold Thai headline. It now reads 
 Hindi letters are tall enough to start lines of their own. They read as stray characters, and
 the crop of their row cut through them. A tall letter beside one looked like marks fused
 across two rows, so the row stayed in two pieces. The finder now folds a line of up to four
-small marks into the nearest row. It also joins the pieces of a row on both sides of a glyph
-that touches the next row, when their tops and bottoms agree. Folded marks widen the crop
-and have no say in the size of the row's letters.
+small marks into the nearest row. Where a glyph touches the next row, the finder also joins
+the pieces of its own row on both sides, when their tops and bottoms agree. Folded marks widen
+the crop and do not count in the size of the row's letters.
 
 On pages of training words in the Mac's fonts, Burmese went from 81.2 to 85.4% of characters
 and Khmer from 93.3 to 93.5%. The evaluation sets and development websites won 95 words and
@@ -202,18 +202,19 @@ in a table of letters, which had read only as part of ञ]ट. Reads take as lon
 
 The held-out websites lost 0.9 points at 1x and gained 0.1 at 2x. One Thai page is nearly all
 of the loss. It fell from 70 to 12% at 1x, since the router no longer finds Thai on it. The
-page is mostly short menu words, and only one of its lines, a bold heading, ever passed
-`pageMargin`. That heading's crop still holds all of it but is five rows tighter, and the
-router's lead on it went from 13 to 7. On the development sets the router is as sure of Thai
-lines as before. Two rules were looked at and dropped. Adding up the leads of many lines lets
-false scripts on, with up to twice the total Thai has there. Falling back to the best script
-other than Western would send English pages to the CJK model. The router needs training on
-short Thai labels.
+page is mostly short menu words. Only one of its lines, a bold heading, passed `pageMargin`
+before. The new crop still holds the whole heading but is five rows shorter, and the router's
+lead on it went from 13 to 7. On the development sets the router is as sure of Thai lines as
+before. The router needs training on short Thai labels.
+
+Rejected: putting a script on the page by the sum of its lines' leads. On development pages,
+scripts that are not there sum to up to twice what Thai has on that page. Rejected: falling
+back to the best script other than Western. English pages would go to the CJK model.
 
 Rejected: giving marks to the first row in reach. The parts below one Kannada row went to the
 next, and 13 of 649 words were lost. Rejected: joining pieces of any height. A row of tight
-Myanmar took in the row above. Rejected: counting the marks in the row's bounds before its
-letters are measured. The crop of 22 rows in 725 pages came out too tight.
+Burmese took in the row above. Rejected: counting the marks in the row's bounds before its
+letters are measured. On 725 pages that made the crops of 22 rows smaller, against 10 now.
 
 ## Routing
 
@@ -1122,30 +1123,30 @@ folded batch norms frozen, so anyone can fine-tune what ships.
 
 **Lao with curved stems (2026-12-24).** The Lao font macOS uses, Lao Sangam MN, has curved
 stems. The old model read 6 or 7 of 63 າ in it, and all 63 in the open fonts, which have
-straight stems. The new one reads 31 to 35. We found no open font with curved ones, so `bend.py` bends the outlines of
-four open Lao families. Apple's fonts stay out of training and are only the test.
+straight stems. The new model reads 31 to 35 in Lao Sangam MN. We found no open font with
+curved stems, so `bend.py` bends the outlines of four open Lao families. Apple's fonts stay
+out of training and are only the test.
 
-The `sea-tight` family draws those, seven more open Lao and Khmer fonts, and all the older
-ones in the line finder's crops. 120,000 of its lines, counted twice, joined the family's
-600,000 and the 105,000 from pages, for 4,000 steps from the model that shipped. The new
-model is 75% of that run and 25% of the old one.
+The `sea-tight` family draws the bent fonts, seven more open Lao and Khmer fonts, and the
+older ones, all in the line finder's crops. The run trained on 120,000 of its lines, counted
+twice, with the `sea` family's 600,000 and 105,000 from pages. It took 4,000 steps from the
+old model. The new model is 75% of that run and 25% of the old one.
 
 Characters read at 2x in the Mac's fonts, with the new line finding in both columns:
 
 | | Old model | New model |
 | :- | :- | :- |
 | Lao | 81.3% | 90.4% |
-| Myanmar | 82.3% | 83.0% |
+| Burmese | 82.3% | 83.0% |
 | Khmer | 83.9% | 84.0% |
 
 In held-out serif fonts Lao went from 84.8 to 91.9% at 1x. The Southeast Asian evaluation
 sets won 357 words and lost 197. Thai is up 0.1 points on the interface set. The real
-captures gained 12 characters. No other script changed, and the model is the same size.
+captures gained 12 characters. The other scripts and the held-out websites read the same with
+either model, and the model is the same size.
 
 Rejected: the run by itself, and half of each model. They made 3 and 21 more mistakes over
 the development sets.
-
-The held-out websites read the same with either model.
 
 ## Evaluation
 
@@ -1179,8 +1180,8 @@ same pixels.
 - Lao in Lao Sangam MN, the font macOS draws it in, reads 90% of characters. It
   still loses about half of the letter າ. Dhyana and Souliyo read 95 to 97%.
 - Burmese at 22 px and above reads far worse than at 12 to 17 px.
-- A page of short Thai menu words can have no line the router leads on by
-  `pageMargin`, and then no line of it reads as Thai. One of the held-out websites does.
+- On a page of short Thai menu words, the router may lead by `pageMargin` on no
+  line. No line then reads as Thai, as on one of the held-out websites.
 - Hindi trails Vision by 1.4 to 1.9 points, mostly इ after a vowel sign read
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
