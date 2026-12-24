@@ -890,6 +890,22 @@ fewer strays in the real captures. It also dropped 66 right words in the rendere
 the development websites, as "a" and "so" alone on a line. At 0.7 it dropped 126, and at
 0.8 it dropped 246.
 
+**Not adopted: more icon sets in training (2026-12-24).** A fourth round of 6,000 steps drew
+4,659 icon drawings in place of 1,309, with Phosphor in five weights and Tabler outlined and
+filled. The scores are of 60% of that model and 40% of the one that ships.
+
+| At 2x | Ships | Fourth round |
+|---|---|---|
+| Icons before a label read as characters, of 1,677 | 188 | 148 |
+| Icons alone read as characters, of 1,224 | 221 | 185 |
+| Real single characters read exactly, of 2,184 | 2,016 | 2,022 |
+| Characters right in the real captures, of 24,700 | 23,402 | 23,402 |
+| Strays in the real captures | 2,142 | 2,167 |
+
+The rendered sets and the development websites won 96 whole words and lost 151. At 80% they
+won 125 and lost 178. A test of tightly set Burmese rows failed at 40, 60 and 80%. Remix
+Icon was left out. Its package says Apache-2.0, but the licence inside it restricts use.
+
 **Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
 read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
 tall. In a trial, yomi read an unsure Western line again at 1.1 and 1.2 times and kept
