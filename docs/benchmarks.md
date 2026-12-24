@@ -43,7 +43,7 @@ sentence that wraps counts line by line.
 | Hebrew | **87.4% / 87.9%** | 2.2% / 2.3% | no recognizer |
 | Hindi | 90.2% / 91.0% | **92.1% / 92.4%** | 83.1% / 86.7% |
 | Thai | **98.1% / 98.1%** | 93.3% / 92.6% | 97.1% / 92.7% |
-| Lao, Khmer, Myanmar, held out, 1x | **83.9%, 91.0%, 87.8%** | 21.8%, 26.8%, 7.1% | no recognizer |
+| Lao, Khmer, Myanmar, held out, 1x | **91.9%, 91.0%, 90.1%** | 21.8%, 26.8%, 7.1% | no recognizer |
 | Georgian, Armenian, Amharic, held out, 1x | **93.7%, 84.4%, 79.3%** | 15.2%, 12.4%, 19.9% | no recognizer |
 | Bengali, Tamil, Telugu, held out, 1x | **82.3%, 71.7%, 71.3%** | 18.8%, 12.5%, 15.4% | not run |
 | App layouts, 11 scenes | **94.5% / 94.9%** | 90.2% / 92.4% | not run |
@@ -64,8 +64,8 @@ used, reads Western interface text at 37% / 57% and the other scripts at
 | Hebrew, Persian, Urdu, 1x | **93.2%, 71.4%, 82.9%** | 0.8%, 33.8%, 21.0% |
 | Hindi, Marathi, Nepali, 1x | **89.7%, 93.8%, 86.7%** | 89.2%, 92.9%, 85.5% |
 | Eight other Indic scripts | **48% to 83%** | 0% to 5% |
-| Thai | **97.9% / 98.4%** | 96.7% / 96.2% |
-| Lao, Khmer, Myanmar, 1x | **95.6%, 79.3%, 52.3%** | 3.3%, 1.3%, 0.2% |
+| Thai | **98.3% / 98.8%** | 96.7% / 96.2% |
+| Lao, Khmer, Myanmar, 1x | **96.4%, 80.3%, 55.5%** | 3.3%, 1.3%, 0.2% |
 | Georgian, Armenian, 1x | **96.1%, 78.1%** | 1.7%, 0.7% |
 
 The held-out fonts for Bengali, Tamil, Telugu, Kannada, Malayalam, Sinhala,
@@ -188,7 +188,7 @@ within 0.2 points of float32.
   against 97% in the system font.
 - **Live pages in scripts Vision reads** average 0.3 points behind, worst on
   apple.com and Arabic Wikipedia, 5 points each.
-- **Lao, Armenian and Amharic** read 79% to 84%, and Kannada, Telugu, Tamil,
+- **Armenian and Amharic** read 79% to 84%, and Kannada, Telugu, Tamil,
   Malayalam and Sinhala 55% to 77% at 1x. Urdu in Nastaliq reads about 37%.
 
 ## Run them yourself

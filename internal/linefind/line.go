@@ -9,6 +9,7 @@ type line struct {
 	blob            // the bounds of everything joined, small marks included
 	sy0, sy1, n int // sums of the big members' tops and bottoms, and their count
 	members     []blob
+	marks       []blob // lines of marks folded in, outside the bounds until measured
 }
 
 // newLine returns a line of bs.
@@ -35,6 +36,7 @@ func (l *line) merge(o line) {
 	l.widen(o.blob)
 	l.sy0, l.sy1, l.n = l.sy0+o.sy0, l.sy1+o.sy1, l.n+o.n
 	l.members = append(l.members, o.members...)
+	l.marks = append(l.marks, o.marks...)
 }
 
 // gap returns the widest gap to a glyph of the line whose core is ch tall.
@@ -162,14 +164,62 @@ func group(big, small []blob, p Params) (lines []line, loose []blob) {
 	return lines, loose
 }
 
+// markN is the most glyphs a line of marks has. A longer one may be small text.
+const markN = 4
+
+// joinMarks folds each line of marks into the nearest row above or below it. The
+// vowel signs and stacked marks of large Myanmar, Thai or Hindi type are tall
+// enough to seed lines. Left alone they read as text, the row's crop cuts
+// through them, and a tall glyph beside one looks like marks fused across two
+// rows. They stay out of the row's bounds, which measure takes the size of its
+// letters from.
+func joinMarks(lines []line) []line {
+	for i := 0; i < len(lines); i++ {
+		m := lines[i]
+		row, near := -1, 0
+		for j, ln := range lines {
+			if gap, ok := ln.markGap(m); ok && (row < 0 || gap < near) {
+				row, near = j, gap
+			}
+		}
+		if row < 0 {
+			continue
+		}
+		lines[row].marks = append(lines[row].marks, m.blob)
+		lines = slices.Delete(lines, i, i+1)
+		i--
+	}
+	return lines
+}
+
+// markGap returns how far m is from l's core, and whether m may be marks of l.
+// Marks are no taller than the core, within the line's width, have no more
+// glyphs than it, and are within a quarter of the core's height of the core.
+func (l line) markGap(m line) (int, bool) {
+	c0, c1 := l.core()
+	ch := c1 - c0 + 1
+	reach := max(2, ch/4)
+	if m.n > markN || l.n < max(2, m.n) || m.h() > ch || m.x0 < l.x0-reach || m.x1 > l.x1+reach {
+		return 0, false
+	}
+	if m.y0 >= c0 && m.y1 <= c1 {
+		return 0, false
+	}
+	gap := absInt(c0 - m.y1)
+	if m.y0 >= c0 {
+		gap = absInt(m.y0 - c1)
+	}
+	return gap, gap <= reach
+}
+
 // joinTall joins each tall blob to the line whose core it overlaps most, as
 // group would have. A blob overlapping two lines' cores on different rows
 // is marks fused across them, so it widens its line without making it
-// taller. Lines that are pieces of the blob itself, as the dots and
-// detached tail of a large Arabic word, do not count as rows. Lines on
-// one row that it spans, as the halves of a heading in large type split
-// at a wide gap, merge with it. A blob overlapping none, such as a
-// heading's glyph, seeds a line.
+// taller, and the pieces of each row on either side of it merge. Lines that
+// are pieces of the blob itself, as the dots and detached tail of a large
+// Arabic word, do not count as rows. Lines on one row that it spans, as the
+// halves of a heading in large type split at a wide gap, merge with it. A blob
+// overlapping none, such as a heading's glyph, seeds a line.
 func joinTall(lines []line, tall []blob, p Params) []line {
 	sort.Slice(tall, func(i, j int) bool { return tall[i].x0 < tall[j].x0 })
 	for _, b := range tall {
@@ -200,6 +250,7 @@ func joinTall(lines []line, tall []blob, p Params) []line {
 			lines = mergeLines(lines, hits)
 			best, hits = hits[0], hits[:1]
 		}
+		lines, row = joinRows(lines, hits, row)
 		switch {
 		case best < 0:
 			lines = append(lines, newLine(b))
@@ -326,6 +377,43 @@ func (l line) pieceOf(b blob) bool {
 	return l.x0 >= b.x0 && l.x1 <= b.x1 && l.y0 >= b.y0 && l.y1 <= b.y1 && l.h()*3 <= b.h()
 }
 
+// level reports whether the tops of l and o, and their bottoms, are within a
+// third of l's core of each other.
+func (l line) level(o line) bool {
+	c0, c1 := l.core()
+	d := max(1, (c1-c0+1)/3)
+	return absInt(l.y0-o.y0) <= d && absInt(l.y1-o.y1) <= d
+}
+
+// joinRows merges the lines in hits, which are in ascending order, that share a
+// row. It returns the lines, and where the one at keep is now. A line of one
+// glyph stays, since it may be a mark. So does one that is not level with the
+// other. In tight type its glyphs reach into the next row, and the crop of both
+// would take that row in.
+func joinRows(lines []line, hits []int, keep int) ([]line, int) {
+	for a := 0; a < len(hits); a++ {
+		i := hits[a]
+		for b := len(hits) - 1; b > a; b-- {
+			j := hits[b]
+			if lines[i].n < 2 || lines[j].n < 2 || !oneRow(lines, []int{j}, i) || !lines[i].level(lines[j]) {
+				continue
+			}
+			lines = mergeLines(lines, []int{i, j})
+			hits = slices.Delete(hits, b, b+1)
+			for k := b; k < len(hits); k++ {
+				hits[k]--
+			}
+			switch {
+			case keep == j:
+				keep = i
+			case keep > j:
+				keep--
+			}
+		}
+	}
+	return lines, keep
+}
+
 // mergeLines folds the lines in hits, which are in ascending order, into the
 // first of them and drops the rest.
 func mergeLines(lines []line, hits []int) []line {
@@ -396,6 +484,11 @@ func dropIcon(ln line, l []uint8, w int) line {
 	}
 	if ln.y1 != icon.y1 {
 		out.y1 = ln.y1
+	}
+	for _, m := range ln.marks {
+		if m.x0 > icon.x1 {
+			out.marks = append(out.marks, m)
+		}
 	}
 	return out
 }

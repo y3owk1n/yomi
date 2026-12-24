@@ -53,12 +53,18 @@ it is tall is cut at the rows where its ink thins to half its median row,
 when the pieces are of even height and filled across their width, and no
 uncut glyph beside them spans the cut.
 
+The marks above and below large Myanmar, Thai or Hindi letters are tall enough
+to start lines of their own. A line of up to four glyphs, no taller than the
+letters of a row and right above or below it, joins the nearest such row. It
+widens the row's crop and does not count in the size of its letters.
+
 Blobs over 2.2 times the page's median glyph height wait for a second pass.
 At small sizes the marks of tightly set Thai or Myanmar touch across rows,
 and grouped with the rest such a blob would merge two rows. In the second
 pass a tall blob joins the line it overlaps most. It merges lines on one row
 that it spans, as the halves of a large heading split at a wide gap. Where
-it overlaps two rows, it widens one row without growing it. Lines that lie
+it overlaps two rows, it widens one row without growing it, and the pieces of
+each row on either side of it merge when they are level. Lines that lie
 inside the blob's own bounds, such as the dots and detached tail of a large
 Arabic word, count as its pieces, not as rows.
 
