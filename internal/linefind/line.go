@@ -9,6 +9,7 @@ type line struct {
 	blob            // the bounds of everything joined, small marks included
 	sy0, sy1, n int // sums of the big members' tops and bottoms, and their count
 	members     []blob
+	marks       []blob // lines of marks folded in, outside the bounds until measured
 }
 
 // newLine returns a line of bs.
@@ -35,6 +36,7 @@ func (l *line) merge(o line) {
 	l.widen(o.blob)
 	l.sy0, l.sy1, l.n = l.sy0+o.sy0, l.sy1+o.sy1, l.n+o.n
 	l.members = append(l.members, o.members...)
+	l.marks = append(l.marks, o.marks...)
 }
 
 // gap returns the widest gap to a glyph of the line whose core is ch tall.
@@ -173,6 +175,7 @@ const markN = 4
 //
 // Marks are no taller than the row's core, within its width, have no more
 // glyphs than the row, and are within a quarter of the core's height of it.
+// They stay out of the row's bounds, which measure takes its letters' size from.
 func joinMarks(lines []line) []line {
 	for i := 0; i < len(lines); i++ {
 		m := lines[i]
@@ -203,7 +206,7 @@ func joinMarks(lines []line) []line {
 		if row < 0 {
 			continue
 		}
-		lines[row].widen(m.blob)
+		lines[row].marks = append(lines[row].marks, m.blob)
 		lines = slices.Delete(lines, i, i+1)
 		i--
 	}
@@ -484,6 +487,11 @@ func dropIcon(ln line, l []uint8, w int) line {
 	}
 	if ln.y1 != icon.y1 {
 		out.y1 = ln.y1
+	}
+	for _, m := range ln.marks {
+		if m.x0 > icon.x1 {
+			out.marks = append(out.marks, m)
+		}
 	}
 	return out
 }

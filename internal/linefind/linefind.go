@@ -266,6 +266,9 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	out := make([]Box, 0, len(lines))
 	fused := make([]bool, len(lines))
 	for i, ln := range lines {
+		for _, m := range ln.marks {
+			ln.widen(m)
+		}
 		for _, m := range ln.members {
 			fused[i] = fused[i] || m.h() >= fusedHeight && m.w() >= fusedWidth*m.h()
 		}
