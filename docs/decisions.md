@@ -883,6 +883,13 @@ real characters and of Octicons above, at 2x.
 
 Without the rule, two tests of Chinese sidebar labels also fail.
 
+**Not adopted: a higher cutoff for lines of one or two characters (2026-12-24).** An icon
+with no label reads as one or two characters, often unsure ones. Dropping such a line under
+a confidence of 0.6 left 165 of 1,224 Octicons read as characters, down from 221, and 71
+fewer strays in the real captures. It also dropped 66 right words in the rendered sets and
+the development websites, as "a" and "so" alone on a line. At 0.7 it dropped 126, and at
+0.8 it dropped 246.
+
 **Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
 read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
 tall. In a trial, yomi read an unsure Western line again at 1.1 and 1.2 times and kept
