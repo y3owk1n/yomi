@@ -239,6 +239,21 @@ func TestEngine_Read_ReadsRowsOfABoldHeadline(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_KeepsWordsWithWideLettersWhole reads two rows in Poppins Bold,
+// whose m and w are wide. "Summer" once read as three words, Su, m and mer.
+func TestEngine_Read_KeepsWordsWithWideLettersWhole(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/wide-letters@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"Summer storms return", "Commuters welcome more trams"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTextAsBrightAsItsBackground checks that blue links on a
 // grey of the same brightness are read, where they are drawn.
 func TestEngine_Read_ReadsTextAsBrightAsItsBackground(t *testing.T) {

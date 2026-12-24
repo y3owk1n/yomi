@@ -390,6 +390,23 @@ were chosen on the interface, open and development sets, where close values
 scored about the same. The held-out sites were only a check. A limit two steps
 past the pitch split fewer words, but joined more labels than the old rule.
 
+**Wide letters do not break a word (2026-12-24).** In Poppins and Montserrat, "Commuters
+welcome more trams" read as Co m muters w elco me more tra ms. A word breaks where two
+characters are read over 0.75 of the line's height apart, and the letter m alone can be
+that wide. Two letters now stay in one word unless the ink between them has a blank at
+least 4 columns wide in the 32-row ink map. Chinese, Japanese and Korean pairs keep
+their own rule, and so does a letter read below 0.5, which may be part of a picture.
+
+A new score counts the words read whole, since the character scores ignore spaces. The
+rendered sets and the development websites won 789 words and lost 2, most of them in
+Tamil and other Indic scripts. The held-out websites won 8 / 2 and lost none. Of 1,120
+words in headlines drawn in Poppins, Montserrat and three more fonts, 1,071 read whole,
+up from 991. Strays and CPU time did not change.
+
+Rejected: a blank of 6 or 8 columns, which joined Chinese and Japanese phrases and table
+cells. Also rejected: the same rule for every pair of characters, which joined an icon
+to the word beside it, as in 広告⇧, and added 119 strays.
+
 **Not adopted: telling ブ from プ by the kana around them (2026-12-23).** ブ reads
 as プ, and バ as パ, far more often than the reverse. On training lines the two
 directions err about equally, so shifting the output bias would trade one error
