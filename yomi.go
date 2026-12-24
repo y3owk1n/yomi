@@ -1079,12 +1079,12 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 		}
 		return wideGap
 	}
-	// wideLetter reports whether the last character of cur and b, read at step j,
-	// are far apart only because one of them is a wide letter, as m is. No gap
-	// lies between them then. An unsure character may be a picture's, and does
-	// not join.
-	wideLetter := func(a, b rune, j int, prob float32) bool {
-		if min(conf, prob) < loneFloor || !joins(a, b) {
+	// wideLetter reports whether ch, read at step j, is far from the last
+	// character of cur only because one of them is a wide letter, as m is. No
+	// gap lies between them then. An unsure character may be a picture's, and
+	// does not join.
+	wideLetter := func(ch rune, j int, prob float32) bool {
+		if min(conf, prob) < loneFloor || !joins(cur[len(cur)-1], ch) {
 			return false
 		}
 		from, to := widestBlank(blank, at[len(at)-1]*stride, (j+1)*stride)
@@ -1132,7 +1132,7 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 			if ch == ' ' {
 				space = true
 			} else {
-				if len(cur) > 0 && (space || float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch) && !wideLetter(cur[len(cur)-1], ch, j, st.Prob)) {
+				if len(cur) > 0 && (space || float64(j-at[len(at)-1]) > maxGap(cur[len(cur)-1], ch) && !wideLetter(ch, j, st.Prob)) {
 					flush(j)
 				}
 				space = false

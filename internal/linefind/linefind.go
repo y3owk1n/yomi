@@ -665,6 +665,17 @@ func rowsBeside(bs []blob, b blob, rows []int, mh int) bool {
 	return true
 }
 
+// commonest returns the luma with the most pixels in hist, the darkest of a tie.
+func commonest(hist *[256]int) int {
+	mode := 0
+	for v := range hist {
+		if hist[v] > hist[mode] {
+			mode = v
+		}
+	}
+	return mode
+}
+
 // inkOf marks the pixels of b's bounds that differ by over half of edge from
 // the commonest luma of the ring just outside them, the background, since bold
 // type can cover more of its bounds than the background does. Unlike the edge
@@ -679,12 +690,7 @@ func inkOf(l []uint8, w, h int, b blob, edge int) []bool {
 			}
 		}
 	}
-	bg := 0
-	for v := range hist {
-		if hist[v] > hist[bg] {
-			bg = v
-		}
-	}
+	bg := commonest(&hist)
 	ink := make([]bool, b.w()*b.h())
 	for y := b.y0; y <= b.y1; y++ {
 		for x := b.x0; x <= b.x1; x++ {
@@ -974,12 +980,7 @@ func (l line) rowMetrics(luma []uint8, w int) (base int, xh float64, ok bool) {
 			hist[v]++
 		}
 	}
-	bg := 0
-	for v := range hist {
-		if hist[v] > hist[bg] {
-			bg = v
-		}
-	}
+	bg := commonest(&hist)
 	lighter := peak(luma, w, b) > bg
 	rows := make([]int, b.h()+1)
 	for y := range b.h() {
@@ -1196,12 +1197,7 @@ func quiet(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spr
 	if n == 0 {
 		return false
 	}
-	mode := 0
-	for v := range hist {
-		if hist[v] > hist[mode] {
-			mode = v
-		}
-	}
+	mode := commonest(&hist)
 	k := 0
 	for v := max(0, mode-spread); v <= min(255, mode+spread); v++ {
 		k += hist[v]
