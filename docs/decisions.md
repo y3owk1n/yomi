@@ -557,6 +557,27 @@ With the phonetic model on, 85 of the 105 headwords read exactly, up from 83. Th
 sets, the development websites and the real captures did not change. The test now runs
 with and without that model.
 
+**Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
+or last row. The crop stopped at the edge, so the letters filled it and came out too large
+for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
+past the edge at their full height, and `internal/prep` counts the rows out there as
+background.
+
+A row with most of its height cut off then reads as noise. So when a row at the edge reads
+under a mean confidence of 0.7, only its words at 0.97 or more stay.
+
+The test for this is 91 development pages cut at a random height through a row of text. Of
+the 1,796 words in the cut rows, 503 read exactly, up from 242, and 340 read wrong, down
+from 388. The real captures gained 21 characters and 1 label. Their strays rose by 91, all
+but a few on the Wikipedia row, which the accessibility tree leaves out except for its
+link. The rendered sets and the development websites won 3 whole words and lost 5, with 178
+more strays. The held-out websites won 1 and lost none at each scale. Their strays rose by
+112 and 99. At 2x, two thirds of the new text there is in rows at the edge, and most of it
+is real text that the page data leaves out. CPU time did not change.
+
+Rejected: no floor on confidence, which read 534 of the words exactly and 749 wrong. Also
+rejected: dropping a whole row under 0.7, which lost a word read at 0.99 beside Burmese.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4

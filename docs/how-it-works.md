@@ -126,6 +126,10 @@ does the same in training, and the two must stay in step.
 - **Neighbours.** The marks of the lines above and below that reach into the
   crop are set to the background, so the recognizer sees one line as it
   trained on.
+- **The frame's edge.** A crop can run past the top or bottom of the frame, and
+  the rows out there are background. A row that a scrolled window cuts then keeps
+  the size of a whole row. The engine drops the unsure words of such a row when
+  the row reads under a mean confidence of 0.7.
 - **Background under each pixel.** The crop opened, for light ink, or closed,
   for dark, by a rectangle half the crop tall and twice as wide. No stroke is
   thick enough and no icon wide enough to hold the rectangle, so both stay

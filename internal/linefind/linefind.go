@@ -987,7 +987,7 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 		}
 		top, bot := cropRows(y0, y1, s.base, s.xh)
 		return Box{
-			Crop: image.Rect(x0, top, x1, bot).Intersect(frame),
+			Crop: image.Rect(max(frame.Min.X, x0), top, min(frame.Max.X, x1), bot),
 			Ink:  image.Rect(x0, y0, x1, y1+1).Intersect(frame),
 		}
 	}
@@ -1276,16 +1276,24 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			copy(sub[(y-r.Min.Y)*r.Dx():], l[y*w+r.Min.X:y*w+r.Max.X])
 		}
 		found, _ := find(sub, r.Dx(), r.Dy(), p, true, false)
+		// The crops may leave the frame, but not r inside it.
+		rows := image.Rect(0, 0, r.Dx(), r.Dy())
+		if r.Min.Y == 0 {
+			rows.Min.Y = -h
+		}
+		if r.Max.Y == h {
+			rows.Max.Y += h
+		}
 		for _, f := range found {
-			f.Crop, f.Ink = f.Crop.Add(r.Min), f.Ink.Add(r.Min)
+			f.Crop, f.Ink = f.Crop.Intersect(rows).Add(r.Min), f.Ink.Add(r.Min)
 			if !f.Han.Empty() {
-				f.Han = f.Han.Add(r.Min)
+				f.Han = f.Han.Intersect(rows).Add(r.Min)
 			}
 			for i := range f.Parts {
-				f.Parts[i].Crop, f.Parts[i].Ink = f.Parts[i].Crop.Add(r.Min), f.Parts[i].Ink.Add(r.Min)
+				f.Parts[i].Crop, f.Parts[i].Ink = f.Parts[i].Crop.Intersect(rows).Add(r.Min), f.Parts[i].Ink.Add(r.Min)
 			}
 			if !f.Bold.Empty() {
-				f.Bold = f.Bold.Add(r.Min)
+				f.Bold = f.Bold.Intersect(rows).Add(r.Min)
 			}
 			c := f.Ink.Min.Add(f.Ink.Max).Div(2)
 			if c.In(b.Ink) {
@@ -1644,7 +1652,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		side := int(sideXH*xh + 0.5)
 		crop := func(base int, xh float64, side int) image.Rectangle {
 			top, bot := cropRows(ln.y0, ln.y1, base, xh)
-			return image.Rect(ln.x0-side, top, ln.x1+1+side, bot).Intersect(image.Rect(0, 0, w, h))
+			return image.Rect(max(0, ln.x0-side), top, min(w, ln.x1+1+side), bot)
 		}
 		b := Box{
 			Crop: crop(bases[i], xh, side),
