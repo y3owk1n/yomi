@@ -254,6 +254,38 @@ func TestEngine_Read_KeepsWordsWithWideLettersWhole(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAHeadwordBesideSmallerText reads dictionary headwords
+// with smaller text on their row. The crop once fitted the smaller text and cut
+// the headword's tops off, and Alzheimer's disease read as AlZheimeT"S diS@aSe.
+func TestEngine_Read_ReadsAHeadwordBesideSmallerText(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-sizes@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"Alzheimer's disease ", "essence noun, usually singular", "Messages 3 unread in this folder", "Zoo access opens at nine every day"} {
+		if !strings.Contains("\n"+got, "\n"+want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
+// TestEngine_Read_ReadsHeadlineLettersInPieces reads two rows in Poppins
+// ExtraBold at 30 px, whose m breaks into stems in the finder. "welcome more"
+// once read as welcome nmore.
+func TestEngine_Read_ReadsHeadlineLettersInPieces(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headline-pieces@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"Summer storms return", "Commuters welcome more trams"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsTextAsBrightAsItsBackground checks that blue links on a
 // grey of the same brightness are read, where they are drawn.
 func TestEngine_Read_ReadsTextAsBrightAsItsBackground(t *testing.T) {

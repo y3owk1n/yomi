@@ -102,6 +102,18 @@ row after which the ink shrinks most, and the x-height starts at the row
 where it grows most. The line keeps its first crop when that x-height is
 under 0.45 or over 0.85 of its height.
 
+Bold letters can also break into stems that outnumber the whole letters. When
+the rows of ink give a line of that size a taller x-height than its blobs do,
+the line gets a second crop. yomi reads it from both if it is Western, and
+keeps the surer read.
+
+One crop does not fit a line of two type sizes, such as a dictionary headword
+beside its pronunciation. The crop fits the smaller type and cuts the tops off
+the larger. The finder looks for a gap where the type size changes and the
+baseline does not, and crops each side to its own size. On a Western line,
+yomi reads the larger side from its own crop too, and keeps the split if that
+read is surer.
+
 ## Prepare
 
 `internal/prep` turns a crop into the recognizer's input. `train/prep.py`

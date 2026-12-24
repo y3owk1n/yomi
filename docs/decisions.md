@@ -481,6 +481,72 @@ measure when the x-height comes out near the line's height. There no row stands 
 the development websites lost 6 words and read 40 / 57 more strays. Counting inked pixels
 in place of their strength lost 9 characters on Arabic Wikipedia.
 
+**Headlines whose letters break into stems (2026-12-24).** In 30 px Poppins ExtraBold,
+"welcome more" read as welcome nmore. The finder's edge map cut each m into stems 13 px
+tall, and the finder took that as the x-height of letters 18 px tall, so the crop was
+0.7 times the right height. The rows of ink gave the right x-height for these lines, but
+the finder used it only when most of a line was over twice as tall as its x-height. The
+line now gets a second crop when the rows give an x-height at least 1.15 times that of
+the blobs. The tallest glyph must also be at least 1.25 times as tall as that x-height.
+yomi reads a Western line from both crops and keeps the surer read.
+
+Of 280 headline rows drawn in five font families from 12 to 40 px, 255 read exactly, up
+from 242. The rendered sets and the development websites won no word and lost none. The
+held-out websites won one word at each scale and lost none. The real captures gained 1
+character. Strays did not change on the real captures, and rose by 4 / 1 on about 9,400
+on the development websites. CPU time rose by 1% on interface pages and 2% on websites.
+
+Rejected: the same crop for lines of every script, where the rendered sets and the
+development websites won 28 whole words and lost 28. That version without the test of
+the tallest glyph lost 72 characters on the real captures, most on a Vietnamese and a
+Korean page.
+
+**A western model trained on headlines (2026-12-24).** The training lines had few
+headlines, none in display fonts and none with the joined fi and fl that browsers draw.
+A new family draws 16 to 44 px lines in the finder's crop, with 30 more open fonts. The
+model trained 10,000 steps on 300,000 of them and the western family's own lines. The
+shipped weights are 60% of that model and 40% of the one before.
+
+| | Before | After |
+|---|---|---|
+| Headline rows read exactly, ten fonts not in training | 881 of 1,568 | 1,065 |
+| Characters right in the real captures | 23,351 of 24,700 | 23,362 |
+| Strays in the real captures | 2,119 | 2,069 |
+| Labels read in the real captures | 1,071 of 1,079 | 1,070 |
+
+The rendered sets and the development websites won 291 whole words and lost 177, with
+99 more strays. The held-out websites won 56 words and lost 31 at 1x, and won 51 and
+lost 21 at 2x, with 140 and 125 more strays. That check ran before the cutoff below and
+the split of lines of two type sizes, and was not repeated. The network and its file are
+the same size.
+
+The new model is surer that an empty checkbox is an O and a disk icon is 品. A lone
+character drawn as a box or a ring now needs a confidence of 0.75, up from 0.5. With the
+old model that cost two words in the rendered sets and dropped 8 strays. Without it, the
+40, 60 and 80% blends each failed a test.
+
+Rejected: 80,000 lines of controls alone, labelled as no text, added in two more rounds
+of training. The model learned the drawn ones and still read the real checkbox as O.
+Those rounds also misread dates and pronunciations that the tests cover.
+
+**Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
+disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
+pronunciation, outnumbered its letters and set the crop, which cut the headword's tops
+off. The finder now looks for a gap where the type size changes and the baseline does
+not, and crops each side to its own size. yomi reads the larger side from its own crop.
+It keeps the split if that read is surer by 0.03.
+
+Of 105 headwords drawn beside smaller text, in three font families from 18 to 32 px, 84
+read exactly, up from 0. The rendered sets, the development websites and the held-out
+websites won no word and lost none. The real captures did not change. Strays fell by 6
+on about 9,400 on the development websites. The finder took no measurable extra time.
+
+Rejected: splitting every line that looks like two sizes, without the second read. The
+rendered sets and the development websites won 48 whole words and lost 78, mostly in
+scripts whose letters vary in height. Also rejected: comparing the reads of the whole
+line, which read 81 headwords. The smaller side reads the same both ways and hid the
+headword's gain.
+
 **Fragments beside a line do not vote on its baseline (2026-11-26).** Where
 large type crosses the edge of a picture, the picture leaves 5 px fragments
 that outvoted the glyphs. Hindi, Armenian and Chinese Wikipedia gained 0.4
