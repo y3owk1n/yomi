@@ -1034,6 +1034,13 @@ func mostlyASCII(steps []nn.Step, alpha []rune) bool {
 // set.
 const loneFloor = 0.5
 
+// boxFloor is the confidence a lone character drawn as a box or a ring needs.
+// An empty checkbox or radio button reads as one.
+const boxFloor = 0.75
+
+// boxShapes are those characters.
+const boxShapes = "Oo0□○口品回日田ロ"
+
 // gapBreak is the gap between two characters, as a share of the line's
 // height, past which they are two words even when the recognizer read no space
 // between them. Table columns and labels side by side sit further apart than
@@ -1158,7 +1165,7 @@ func decode(steps []nn.Step, alpha []rune, stride int, ink []float32, r image.Re
 			end = inkEnd(blank, end)
 		}
 		start = begin
-		if len(cur) == 1 && conf < loneFloor {
+		if len(cur) == 1 && (conf < loneFloor || conf < boxFloor && strings.ContainsRune(boxShapes, cur[0])) {
 			cur, at = nil, nil
 			return
 		}

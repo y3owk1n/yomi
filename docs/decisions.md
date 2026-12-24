@@ -501,6 +501,33 @@ development websites won 28 whole words and lost 28. That version without the te
 the tallest glyph lost 72 characters on the real captures, most on a Vietnamese and a
 Korean page.
 
+**A western model trained on headlines (2026-12-24).** The training lines had few
+headlines, none in display fonts and none with the joined fi and fl that browsers draw.
+A new family draws 16 to 44 px lines in the finder's crop, with 30 more open fonts. The
+model trained 10,000 steps on 300,000 of them and the western family's own lines. The
+shipped weights are 60% of that model and 40% of the one before.
+
+| | Before | After |
+|---|---|---|
+| Headline rows read exactly, ten fonts not in training | 881 of 1,568 | 1,065 |
+| Characters right in the real captures | 23,351 of 24,700 | 23,362 |
+| Strays in the real captures | 2,119 | 2,069 |
+| Labels read in the real captures | 1,071 of 1,079 | 1,070 |
+
+The rendered sets and the development websites won 291 whole words and lost 177, with
+99 more strays. The held-out websites won 56 words and lost 31 at 1x, and won 51 and
+lost 21 at 2x, with 140 and 125 more strays. That check ran before the cutoff below and
+the split of lines of two type sizes, and was not repeated. Size and speed are the same.
+
+The new model is surer that an empty checkbox is an O. A lone character drawn as a box
+or a ring now needs a confidence of 0.75, not 0.5. With the old model that cost two
+words in the rendered sets and dropped 8 strays.
+
+Rejected: 80,000 lines of controls alone, labelled as no text, added in two more rounds
+of training. The model learned the drawn ones and still read the real checkbox as O.
+Those rounds also misread dates and pronunciations the tests cover. Every blend from 30
+to 80% without the cutoff failed a test too.
+
 **Lines of two type sizes (2026-12-24).** In a dictionary app, the headword Alzheimer's
 disease read as AlZheimeT"S diS@aSe. Smaller text on its row, the stars and the
 pronunciation, outnumbered its letters and set the crop, which cut the headword's tops

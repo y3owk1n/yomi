@@ -3,7 +3,7 @@
 # line says otherwise. fonts/LICENSES.md records name, licence and source URL.
 set -eu
 cd "$(dirname "$0")"
-mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display
+mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display fonts/web
 G=https://raw.githubusercontent.com/google/fonts/main
 : > fonts/LICENSES.md
 echo "| File | Split | Licence | Source |" >> fonts/LICENSES.md
@@ -261,6 +261,22 @@ for f in "ofl/anton/Anton-Regular.ttf" "ofl/oswald/Oswald[wght].ttf" "ofl/playfa
   "ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf" "ofl/blackhansans/BlackHanSans-Regular.ttf" "ofl/dohyeon/DoHyeon-Regular.ttf" \
   "ofl/rocknrollone/RocknRollOne-Regular.ttf" "ofl/reggaeone/ReggaeOne-Regular.ttf"; do
   get display "$f" OFL-1.1
+done
+
+# Fonts websites often set Latin headlines in, for the western-headline family:
+# geometric and humanist sans, high-contrast serifs, slabs and condensed faces.
+for f in "ofl/jost/Jost[wght].ttf" "ofl/urbanist/Urbanist[wght].ttf" "ofl/leaguespartan/LeagueSpartan[wght].ttf" \
+  "ofl/lexend/Lexend[wght].ttf" "ofl/quicksand/Quicksand[wght].ttf" "ofl/nunito/Nunito[wght].ttf" \
+  "ofl/josefinsans/JosefinSans[wght].ttf" "ofl/sora/Sora[wght].ttf" "ofl/spacegrotesk/SpaceGrotesk[wght].ttf" \
+  "ofl/plusjakartasans/PlusJakartaSans[wght].ttf" "ofl/redhatdisplay/RedHatDisplay[wght].ttf" \
+  "ofl/epilogue/Epilogue[wght].ttf" "ofl/archivo/Archivo[wdth,wght].ttf" "ofl/mulish/Mulish[wght].ttf" \
+  "ofl/barlow/Barlow-Bold.ttf" "ofl/barlowcondensed/BarlowCondensed-SemiBold.ttf" "ofl/bebasneue/BebasNeue-Regular.ttf" \
+  "ofl/librebodoni/LibreBodoni[wght].ttf" "ofl/bitter/Bitter[wght].ttf" "ofl/ebgaramond/EBGaramond[wght].ttf" \
+  "ofl/cormorant/Cormorant[wght].ttf" "ofl/crimsonpro/CrimsonPro[wght].ttf" "ofl/librecaslontext/LibreCaslonText[wght].ttf" \
+  "ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf" "ofl/instrumentserif/InstrumentSerif-Regular.ttf" \
+  "ofl/arvo/Arvo-Bold.ttf" "ofl/zillaslab/ZillaSlab-Bold.ttf" "ofl/vollkorn/Vollkorn[wght].ttf" \
+  "ofl/comfortaa/Comfortaa[wght].ttf" "ofl/exo2/Exo2[wght].ttf"; do
+  get web "$f" OFL-1.1
 done
 
 # DejaVu Sans and Sans Mono (Bitstream Vera licence plus public-domain changes).

@@ -114,7 +114,20 @@ def runs(text, primary, fallbacks, quotes=None):
     return out
 
 
-def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, quotes=None):
+# The joined letters fonts draw for these runs, longest first. PIL sets no
+# ligatures by itself, and browsers and macOS do.
+LIGATURES = {"ffi": "\ufb03", "ffl": "\ufb04", "ff": "\ufb00", "fi": "\ufb01", "fl": "\ufb02"}
+
+
+def joined(text, path):
+    """text with the ligatures the font at path has."""
+    for run, lig in LIGATURES.items():
+        if ord(lig) in coverage_of(path):
+            text = text.replace(run, lig)
+    return text
+
+
+def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, quotes=None, ligatures=False):
     """Coverage of text on its line box and the line box height in pixels.
     Grey (h, w), or with subpixel (h, w, 3), one column of subpixels per
     channel, the way LCD antialiasing draws. None when a character has no
@@ -125,7 +138,7 @@ def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, 
     ss = 3 if subpixel else (4 if supersample else 1)
     main = Font.get(primary, px * ss, weight)
     asc, desc = main.getmetrics()
-    parts = [(Font.get(p, px * ss, weight), t) for p, t in rs]
+    parts = [(Font.get(p, px * ss, weight), joined(t, p) if ligatures else t) for p, t in rs]
     w = sum(int(math.ceil(f.getlength(t))) for f, t in parts) + 2 * ss
     img = Image.new("L", (w, asc + desc + 2 * ss), 0)
     d = ImageDraw.Draw(img)
@@ -203,30 +216,42 @@ def control(rng, size):
 
 def blobs(on):
     """(top, bottom) rows of each connected blob of the mask on."""
-    h, w = on.shape
-    seen = ~on
-    out = []
-    for y, x in zip(*np.nonzero(on)):
-        if seen[y, x]:
-            continue
-        seen[y, x] = True
-        stack, y0, y1 = [(y, x)], y, y
-        while stack:
-            cy, cx = stack.pop()
-            y0, y1 = min(y0, cy), max(y1, cy)
-            for ny in range(max(0, cy - 1), min(h, cy + 2)):
-                for nx in range(max(0, cx - 1), min(w, cx + 2)):
-                    if not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        stack.append((ny, nx))
-        out.append((int(y0), int(y1)))
-    return out
+    parent, top, bottom = [], [], []  # of each run of ink, by number
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    edge = np.diff(np.pad(on.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    above = []  # the runs of the row above, as (start, end, number)
+    for y in range(on.shape[0]):
+        row, k = [], 0
+        for x0, x1 in zip(np.nonzero(edge[y] == 1)[0].tolist(), np.nonzero(edge[y] == -1)[0].tolist()):
+            i = len(parent)
+            parent.append(i)
+            top.append(y)
+            bottom.append(y)
+            while k < len(above) and above[k][1] < x0:
+                k += 1
+            for a0, _, n in above[k:]:
+                if a0 > x1:
+                    break
+                a, b = sorted((root(n), root(i)))
+                if a != b:
+                    parent[b] = a
+                    top[a], bottom[a] = min(top[a], top[b]), max(bottom[a], bottom[b])
+            row.append((x0, x1, i))
+        above = row
+    return [(top[i], bottom[i]) for i in range(len(parent)) if parent[i] == i]
 
 
-def finder_pads(rng, a):
+def finder_pads(rng, a, jitter=0.0):
     """The padding (left, top, right, bottom) that gives coverage a the crop
     the line finder cuts, sized by the ink of its letters as find in
-    linefind.go does. It is negative where the crop is inside a."""
+    linefind.go does. It is negative where the crop is inside a. The finder
+    misjudges the x-height of some headlines, by up to jitter of it here."""
     on = a > 0.3
     cols, found = np.nonzero(on.any(0))[0], blobs(on)
     if not found:
@@ -242,18 +267,23 @@ def finder_pads(rng, a):
         base, xh = y1, y1 - y0 + 1
     elif hi < 1.25 * lo and rng.random() < 0.3:
         xh *= rng.uniform(0.6, 0.8)  # read as capitals beside lowercase on the page
+    xh *= rng.uniform(1 - jitter, 1 + jitter)
     top = min(y0 - 1, base - int(1.95 * xh + 0.5))
     bottom = max(y1 + 2, base + 1 + int(0.85 * xh + 0.5))
     side = int(0.5 * xh + 0.5)
     return [side - int(cols[0]), -top, int(cols[-1]) + 1 + side - a.shape[1], bottom - a.shape[0]]
 
 
-def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False):
+def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False):
     """The line as an RGB crop, and its label: text as written, or in visual
-    order for shaped lines. A tight line is cropped by its ink, not its font."""
+    order for shaped lines. A tight line is cropped by its ink, not its font. A
+    headline is large type, with its neighbours close."""
     # One line in seven is display type, as titles, headings and figures are
     # set, and mostly bold there.
-    if rng.random() < 0.15:
+    if headline:
+        px = round(rng.uniform(16, 44) * scale)
+        weight = rng.choice([400, 500, 600, 700, 700, 800, 900])
+    elif rng.random() < 0.15:
         px = round(rng.uniform(18, 32) * scale)
         weight = rng.choice([400, 600, 700, 700])
     else:
@@ -277,7 +307,7 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         cover = coverage_of(primary)
         cjk = 0x4E00 in cover or 0xAC00 in cover or 0x3042 in cover
         quotes = rng.choice(latin_quote_fonts()) if cjk and QUOTES & set(text) and rng.random() < 0.5 else None
-        a, line_h = coverage(text, primary, fallbacks, px, weight, supersample, subpixel, quotes)
+        a, line_h = coverage(text, primary, fallbacks, px, weight, supersample, subpixel, quotes, headline and rng.random() < 0.7)
     if a is None:
         return None, label
     a = a ** rng.uniform(0.6, 1.3)
@@ -306,11 +336,13 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
     h, w = a.shape
     pads = [int(round(rng.uniform(0.10, 0.35) * line_h)) for _ in range(4)]
     if tight:
-        pads = finder_pads(rng, a)
+        pads = finder_pads(rng, a, 0.2 if headline else 0)
         if pads is None:
             return None, label
         cut = [max(0, -p) for p in pads]
         a = a[cut[1]:h - cut[3], cut[0]:w - cut[2]]
+        if subpixel:
+            chans = chans[cut[1]:h - cut[3], cut[0]:w - cut[2]]
         pads = [max(0, p) for p in pads]
         h, w = a.shape
     canvas = np.zeros((h + pads[1] + pads[3], w + pads[0] + pads[2]), np.float32)
@@ -318,7 +350,7 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
     if subpixel:
         sub = np.repeat(canvas[..., None], 3, axis=2)
         sub[pads[1]:pads[1] + h, pads[0]:pads[0] + w] = chans
-    if rng.random() < 0.15:  # part of the line above or below
+    if rng.random() < (0.4 if headline else 0.15):  # part of the line above or below
         if shaped:
             # Shaped text has no fallback font, so a neighbour the font
             # cannot draw is left out rather than drawn as missing glyphs.
@@ -401,8 +433,8 @@ class Generator:
     split half of the words), primary fonts from the folders, labels in the
     family's alphabet."""
 
-    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False):
-        self.shaped, self.tight = shaped, tight
+    def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False, headline=False):
+        self.shaped, self.tight, self.headline = shaped, tight, headline
         self.alphabet = Alphabet(charset)
         self.charset = set(charset)
         self.langs, self.line_fn, self.split, self.blank_rate = langs, line_fn, split, blank_rate
@@ -426,7 +458,8 @@ class Generator:
                 continue
             primary = rng.choice(fits)
             rgb, label = render(rng, text, primary, self.fallbacks, scale,
-                                self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped, self.tight)
+                                self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped, self.tight,
+                                self.headline)
             if rgb is not None:
                 return prepare(rgb), self.alphabet.labels(label), label
         raise RuntimeError("no font covers the generated text")

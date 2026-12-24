@@ -19,6 +19,7 @@ bin/
 /train/fonts/cau-heldout/
 /train/fonts/rtl-nastaliq/
 /train/fonts/display/
+/train/fonts/web/
 /train/fonts/dl/
 __pycache__/
 *.test
