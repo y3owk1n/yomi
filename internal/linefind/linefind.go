@@ -62,7 +62,7 @@ func luma1x(img *image.RGBA, scale float64) ([]uint8, int, int) {
 	k := max(1, int(r))
 	b := img.Rect
 	w, h := b.Dx()/k, b.Dy()/k
-	out := make([]uint8, w*h)
+	out := planes.get(w * h)
 	bands(h, func(y0, y1 int) {
 		for y := y0; y < y1; y++ {
 			o := out[y*w : y*w+w]
@@ -136,7 +136,7 @@ func lumaScaled(img *image.RGBA, scale float64) ([]uint8, int, int) {
 			}
 		}
 	})
-	out := make([]uint8, w*h)
+	out := planes.get(w * h)
 	bands(h, func(y0, y1 int) {
 		acc := make([]float32, w)
 		for y := y0; y < y1; y++ {
@@ -161,7 +161,7 @@ func tint(p []uint8) uint8 { return uint8((255 + int(p[2]) - int(p[0]) + 1) / 2)
 // tint1x returns the frame's tint at one pixel per logical pixel, each the
 // mean of one frame pixel from every frame row it covers.
 func tint1x(img *image.RGBA, scale float64, w, h int) []uint8 {
-	out := make([]uint8, w*h)
+	out := planes.get(w * h)
 	bands(h, func(y0, y1 int) {
 		sum := make([]int, w)
 		for y := y0; y < y1; y++ {
@@ -216,6 +216,25 @@ const (
 	strokeRun = 3 * flatRun
 )
 
+// buffers holds the frame-sized slices one read leaves for the next, since a
+// read of a large frame would otherwise allocate tens of megabytes.
+type buffers[T any] struct{ pool sync.Pool }
+
+var (
+	planes buffers[uint8]
+	masks  buffers[bool]
+)
+
+// get returns n values, which hold what their last use left in them.
+func (b *buffers[T]) get(n int) []T {
+	if s, ok := b.pool.Get().(*[]T); ok && cap(*s) >= n {
+		return (*s)[:n]
+	}
+	return make([]T, n)
+}
+
+func (b *buffers[T]) put(s []T) { b.pool.Put(&s) }
+
 // bands runs fn over [0, n) split into one band per CPU, in parallel.
 func bands(n int, fn func(lo, hi int)) {
 	k := min(runtime.NumCPU(), max(1, n/16))
@@ -234,10 +253,12 @@ func bands(n int, fn func(lo, hi int)) {
 // RunMaxV (vertical) marked pixels, which rules, borders and outlines make
 // and glyphs at text sizes do not. Rows, then columns, run in parallel bands.
 // With strokes set, as refind sets it, a short run whose level does not
-// persist down its column is ink too.
+// persist down its column is ink too. The caller puts the marks back in masks.
 func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
-	e := make([]bool, w*h)
-	clear := make([]bool, w*h)
+	e, cleared := masks.get(w*h), masks.get(w*h)
+	defer masks.put(cleared)
+	clear(e)
+	clear(cleared)
 	bands(h, func(y0, y1 int) {
 		flat := make([]bool, w)
 		left := make([]int, w)
@@ -343,7 +364,7 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 				}
 				if x-s >= p.RunMax {
 					for i := s; i < x; i++ {
-						clear[y*w+i] = true
+						cleared[y*w+i] = true
 					}
 				}
 			}
@@ -356,7 +377,7 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 		end := func(x, y int) {
 			if n := run[x-x0]; n >= p.RunMaxV && !stem(e, w, x, y-n, y) {
 				for i := y - n; i < y; i++ {
-					clear[i*w+x] = true
+					cleared[i*w+x] = true
 				}
 			}
 			run[x-x0] = 0
@@ -375,12 +396,14 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 			end(x, h)
 		}
 	})
-	for i := range e {
-		if clear[i] {
-			e[i] = false
+	bands(h, func(y0, y1 int) {
+		for i, c := range cleared[y0*w : y1*w] {
+			if c {
+				e[y0*w+i] = false
+			}
 		}
-	}
-	bridge(e, clear, l, w, h, p.Edge)
+	})
+	bridge(e, cleared, l, w, h, p.Edge)
 	return e
 }
 
@@ -414,30 +437,39 @@ const bridgeInk = 8
 // lumas. A flat run at the text's own level, as the crossbar of an e at body
 // sizes, is background to the row pass, and every stroke beside it compares
 // against it and goes unmarked, which cuts the row's glyphs in two.
-func bridge(e, clear []bool, l []uint8, w, h, edge int) {
-	src := slices.Clone(e)
+func bridge(e, cleared []bool, l []uint8, w, h, edge int) {
 	stroke := func(x, y, dy int) int {
 		n := 0
-		for ; y >= 0 && y < h && src[y*w+x] && n <= bridgeInk; y += dy {
+		for ; y >= 0 && y < h && e[y*w+x] && n <= bridgeInk; y += dy {
 			n++
 		}
 		return n
 	}
-	bands(w, func(x0, x1 int) {
-		for x := x0; x < x1; x++ {
-			for y := 1; y+1 < h; y++ {
+	var mu sync.Mutex
+	var cuts []int // marked at the end, since stroke reads e
+	bands(h, func(y0, y1 int) {
+		var found []int
+		for y := max(y0, 1); y < min(y1, h-1); y++ {
+			up, row, down := e[(y-1)*w:y*w], e[y*w:(y+1)*w], e[(y+1)*w:(y+2)*w]
+			for x, marked := range row {
 				i := y*w + x
-				if src[i] || clear[i] || !src[i-w] || !src[i+w] {
+				if !up[x] || !down[x] || marked || cleared[i] {
 					continue
 				}
-				v, up, down := int(l[i]), int(l[i-w]), int(l[i+w])
-				if absInt(v-up) <= edge && absInt(v-down) <= edge &&
+				v := int(l[i])
+				if absInt(v-int(l[i-w])) <= edge && absInt(v-int(l[i+w])) <= edge &&
 					stroke(x, y-1, -1) <= bridgeInk && stroke(x, y+1, 1) <= bridgeInk {
-					e[i] = true
+					found = append(found, i)
 				}
 			}
 		}
+		mu.Lock()
+		cuts = append(cuts, found...)
+		mu.Unlock()
 	})
+	for _, i := range cuts {
+		e[i] = true
+	}
 }
 
 // stem reports whether the marked run in column x from row y0 up to y1 is a
@@ -462,68 +494,54 @@ func stem(e []bool, w, x, y0, y1 int) bool {
 	return wide*2 >= y1-y0
 }
 
-// blobs labels 8-connected marked pixels with a union-find over pixels.
+// blobs returns the 8-connected blobs of marked pixels, in the order their
+// first pixels come row by row. It joins runs of marked pixels, each to those
+// it touches in the row above.
 func blobs(e []bool, w, h int) []blob {
-	parent := make([]int32, w*h)
-	for i := range parent {
-		parent[i] = -1
+	type run struct {
+		x0, x1, y int
+		parent    int // the index of another run of its blob, or its own
 	}
-	find := func(a int32) int32 {
-		for parent[a] != a {
-			parent[a] = parent[parent[a]]
-			a = parent[a]
+	var runs []run
+	root := func(i int) int {
+		for runs[i].parent != i {
+			runs[i].parent = runs[runs[i].parent].parent
+			i = runs[i].parent
 		}
-		return a
+		return i
 	}
-	union := func(a, b int32) {
-		ra, rb := find(a), find(b)
-		if ra != rb {
-			parent[ra] = rb
-		}
-	}
-	for y := 0; y < h; y++ {
+	above := 0 // the first run of the row above that can touch the next run
+	for y := range h {
+		row, first := e[y*w:y*w+w], len(runs)
 		for x := 0; x < w; x++ {
-			i := int32(y*w + x)
-			if !e[i] {
+			if !row[x] {
 				continue
 			}
-			parent[i] = i
-			if x > 0 && e[i-1] {
-				union(i, i-1)
+			x0 := x
+			for x < w && row[x] {
+				x++
 			}
-			if y > 0 {
-				up := i - int32(w)
-				if e[up] {
-					union(i, up)
-				}
-				if x > 0 && e[up-1] {
-					union(i, up-1)
-				}
-				if x+1 < w && e[up+1] {
-					union(i, up+1)
-				}
+			k := len(runs)
+			runs = append(runs, run{x0, x - 1, y, k})
+			for above < first && runs[above].x1 < x0-1 {
+				above++
+			}
+			for i := above; i < first && runs[i].x0 <= x; i++ {
+				runs[root(i)].parent = root(k)
 			}
 		}
+		above = first
 	}
-	index := map[int32]int{}
+	index := make([]int, len(runs)) // a root's blob, from 1
 	var out []blob
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			i := int32(y*w + x)
-			if !e[i] {
-				continue
-			}
-			r := find(i)
-			k, ok := index[r]
-			if !ok {
-				k = len(out)
-				index[r] = k
-				out = append(out, blob{x, y, x, y})
-			}
-			b := &out[k]
-			b.x0, b.x1 = min(b.x0, x), max(b.x1, x)
-			b.y0, b.y1 = min(b.y0, y), max(b.y1, y)
+	for i, r := range runs {
+		k := &index[root(i)]
+		if *k == 0 {
+			out = append(out, blob{r.x0, r.y, r.x1, r.y})
+			*k = len(out)
 		}
+		b := &out[*k-1]
+		b.x0, b.x1, b.y1 = min(b.x0, r.x0), max(b.x1, r.x1), r.y
 	}
 	return out
 }
@@ -545,7 +563,7 @@ func blobs(e []bool, w, h int) []blob {
 // cut, within twice the cut blob's height of it, reaches a piece's height
 // above and below a cut. That blob is a glyph of the same row, as in a heading
 // of large bold Thai, whose letters thin halfway up. The frame is then
-// labelled again with the cut rows cleared.
+// labelled again with the cut rows cleared in e.
 func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
 	var hs []int
 	for _, b := range bs {
@@ -635,7 +653,6 @@ func splitRows(l []uint8, e []bool, w, h int, bs []blob, p Params) []blob {
 	if len(clearRows) == 0 {
 		return bs
 	}
-	e = slices.Clone(e)
 	for _, c := range clearRows {
 		clear(e[c.y0*w+c.x0 : c.y0*w+c.x1+1])
 	}
@@ -1185,9 +1202,14 @@ type Note struct {
 func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
 	l, w, h := luma1x(img, scale)
 	var wg sync.WaitGroup
-	wg.Go(func() { tinted = findTinted(tint1x(img, scale, w, h), w, h, p) })
+	wg.Go(func() {
+		t := tint1x(img, scale, w, h)
+		tinted = findTinted(t, w, h, p)
+		planes.put(t)
+	})
 	lines = findLuma(l, w, h, p)
 	wg.Wait()
+	planes.put(l)
 	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) })
 }
 
@@ -1377,6 +1399,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	if split {
 		bs = splitRows(l, e, w, h, bs, p)
 	}
+	masks.put(e)
 
 	var big, small []blob
 	for _, b := range bs {
