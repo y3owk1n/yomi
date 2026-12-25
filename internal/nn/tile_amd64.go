@@ -1,13 +1,13 @@
 package nn
 
-// positions2 runs a tile of four output channels over pairs of positions and
+// positions runs a tile of four output channels over pairs of positions and
 // returns the first position it left. Go leaves 15 vector registers for
 // floats on amd64, since X15 holds zero, so this tile keeps eight
 // accumulators. The 16 of the four-position tile spill to the stack on every
 // input channel there.
-func positions2(wt []float32, b [4]float32, in, out []float32, start, n, nco int, relu bool) int {
+func positions(wt []float32, b [4]float32, in, out []float32, n, nco int, relu bool) int {
 	cin := len(wt) / 4
-	p := start
+	p := 0
 	for ; p+2 <= n; p += 2 {
 		a00, a01 := b[0], b[0]
 		a10, a11 := b[1], b[1]

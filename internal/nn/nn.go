@@ -159,7 +159,7 @@ type tensor struct {
 // scratch holds the buffers one forward pass reuses. a and b take the layers'
 // outputs in turn, and the rest belong to one step each.
 type scratch struct {
-	a, b, tile, planes       []float32
+	a, b, wide, tile, planes []float32
 	open, proj, rows, logits []float32
 	taps                     []int
 }
@@ -439,51 +439,61 @@ func pointwise(l *layer, x, y tensor, s *scratch) {
 
 // matmul writes out[co*n+p] = bias[co] + sum over ci of w[co][ci] * in[ci*n+p]
 // for cout channels and n positions, w tiled by tile4, clamped at zero when
-// relu is set. s lends the buffer a short last tile runs into.
+// relu is set. s lends the buffers of a short line and a short last tile.
 func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	run := blockRun()
-	if run == 0 || n < run || cin == 0 || cout < 4 {
-		matmulRows(wt, bias, in, out, cin, cout, n, relu, s)
+	if run == 0 || cin == 0 {
+		matmulRows(wt, bias, in, out, cin, cout, n, relu)
 		return
 	}
-	// Positions in blocks of run, every tile over one block before the next,
-	// keep the block's inputs in L1 where whole rows stream from L2 once per
-	// tile. The last block ends at n, overlapping the one before.
 	r := 0
 	if relu {
 		r = 1
 	}
+	// A line shorter than a block is copied into rows as long as one.
+	step := max(n, run)
+	if n < run {
+		wide := s.get(&s.wide, cin*run)
+		for ci := range cin {
+			copy(wide[ci*run:(ci+1)*run], in[ci*n:(ci+1)*n])
+		}
+		in = wide
+	}
+	// Positions in blocks of run, every tile over one block before the next,
+	// keep the block's inputs in L1 where whole rows stream from L2 once per
+	// tile. The last block ends at n, overlapping the one before.
 	full := cout &^ 3
+	if n < run {
+		full = 0
+	}
 	for p0 := 0; p0 < n; p0 += run {
-		q := min(p0, n-run)
+		q := min(p0, step-run)
 		for co := 0; co < full; co += 4 {
 			b := (*[4]float32)(bias[co : co+4])
 			runBlock(wt[co*cin:(co+4)*cin], b, in[q:], out[co*n+q:], cin, n, r)
 		}
-	}
-	if full < cout {
-		matmulRows(wt[full*cin:], bias[full:], in, out[full*n:], cin, cout-full, n, relu, s)
+		// The rows of a short line, and of a last tile under four channels, whose
+		// weights pad with zeros, are computed aside and the real part is kept.
+		for co := full; co < cout; co += 4 {
+			var b [4]float32
+			nco := copy(b[:], bias[co:cout])
+			tmp := s.get(&s.tile, 4*step)
+			runBlock(wt[co*cin:(co+4)*cin], &b, in[q:], tmp[q:], cin, step, r)
+			for i := range nco {
+				copy(out[(co+i)*n+q:(co+i+1)*n], tmp[i*step+q:i*step+q+run])
+			}
+		}
 	}
 }
 
 // matmulRows is matmul a tile at a time over whole rows.
-func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
+func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool) {
 	for tile := 0; tile*4 < cout; tile++ {
 		co := tile * 4
 		w := wt[tile*cin*4 : (tile+1)*cin*4]
 		nco := min(4, cout-co)
 		var b [4]float32
 		copy(b[:nco], bias[co:co+nco])
-		if nco < 4 {
-			// The last tile of a width not a multiple of four, as a head's
-			// classes often are. Its weights pad with zeros, so the vector
-			// kernel runs it whole into four rows and the real ones are kept.
-			tmp := s.get(&s.tile, 4*n)
-			if positions(w, b, in, tmp, n, 4, relu) == n {
-				copy(out[co*n:], tmp[:nco*n])
-				continue
-			}
-		}
 		p := positions(w, b, in, out[co*n:], n, nco, relu)
 		for ; p < n; p++ {
 			for i := range nco {
