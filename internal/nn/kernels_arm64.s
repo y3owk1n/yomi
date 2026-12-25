@@ -1,23 +1,17 @@
 #include "textflag.h"
 
-// func pointwise4x16(wt, in, out *float32, b *[4]float32, cin, n, end, relu int)
-TEXT ·pointwise4x16(SB), NOSPLIT, $0-64
+// func pointwise4x16(wt, in, out *float32, b *[4]float32, cin, n, relu int)
+TEXT ·pointwise4x16(SB), NOSPLIT, $0-56
 	MOVD wt+0(FP), R0
 	MOVD in+8(FP), R1
 	MOVD out+16(FP), R2
 	MOVD b+24(FP), R3
 	MOVD cin+32(FP), R4
 	MOVD n+40(FP), R5
-	MOVD end+48(FP), R6
-	MOVD relu+56(FP), R13
+	MOVD relu+48(FP), R13
 	LSL  $2, R5, R7 // a row of in or out, in bytes
 	VEOR V10.B16, V10.B16, V10.B16
 	VLD1 (R3), [V9.S4]
-	MOVD $0, R8 // p
-
-loop16P:
-	CMP  R6, R8
-	BGE  done16
 	VDUP V9.S[0], V16.S4
 	VDUP V9.S[0], V17.S4
 	VDUP V9.S[0], V18.S4
@@ -34,14 +28,11 @@ loop16P:
 	VDUP V9.S[3], V29.S4
 	VDUP V9.S[3], V30.S4
 	VDUP V9.S[3], V31.S4
-	MOVD R0, R9            // wt
-	ADD  R8<<2, R1, R10    // in + p
-	MOVD R4, R11           // channels left
 
-loop16C:
-	VLD1.P 16(R9), [V0.S4]
-	VLD1   (R10), [V1.S4, V2.S4, V3.S4, V4.S4]
-	ADD    R7, R10, R10
+loopC:
+	VLD1.P 16(R0), [V0.S4]
+	VLD1   (R1), [V1.S4, V2.S4, V3.S4, V4.S4]
+	ADD    R7, R1, R1
 	VDUP   V0.S[0], V5.S4
 	VDUP   V0.S[1], V6.S4
 	VDUP   V0.S[2], V7.S4
@@ -62,10 +53,10 @@ loop16C:
 	VFMLA  V8.S4, V2.S4, V29.S4
 	VFMLA  V8.S4, V3.S4, V30.S4
 	VFMLA  V8.S4, V4.S4, V31.S4
-	SUBS   $1, R11, R11
-	BNE    loop16C
+	SUBS   $1, R4, R4
+	BNE    loopC
 
-	CBZ    R13, store16
+	CBZ    R13, store
 	VFMAX  V10.S4, V16.S4, V16.S4
 	VFMAX  V10.S4, V17.S4, V17.S4
 	VFMAX  V10.S4, V18.S4, V18.S4
@@ -83,93 +74,14 @@ loop16C:
 	VFMAX  V10.S4, V30.S4, V30.S4
 	VFMAX  V10.S4, V31.S4, V31.S4
 
-store16:
-	ADD  R8<<2, R2, R12 // out + p
-	VST1 [V16.S4, V17.S4, V18.S4, V19.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V20.S4, V21.S4, V22.S4, V23.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V24.S4, V25.S4, V26.S4, V27.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V28.S4, V29.S4, V30.S4, V31.S4], (R12)
-	ADD  $16, R8, R8
-	B    loop16P
-
-done16:
-	RET
-
-// func pointwise4x8(wt, in, out *float32, b *[4]float32, cin, n, end, relu int)
-TEXT ·pointwise4x8(SB), NOSPLIT, $0-64
-	MOVD wt+0(FP), R0
-	MOVD in+8(FP), R1
-	MOVD out+16(FP), R2
-	MOVD b+24(FP), R3
-	MOVD cin+32(FP), R4
-	MOVD n+40(FP), R5
-	MOVD end+48(FP), R6
-	MOVD relu+56(FP), R13
-	LSL  $2, R5, R7 // a row of in or out, in bytes
-	VEOR V25.B16, V25.B16, V25.B16
-	VLD1 (R3), [V24.S4]
-	MOVD $0, R8 // p
-
-loopP:
-	CMP  R6, R8
-	BGE  done
-	VDUP V24.S[0], V16.S4
-	VDUP V24.S[0], V17.S4
-	VDUP V24.S[1], V18.S4
-	VDUP V24.S[1], V19.S4
-	VDUP V24.S[2], V20.S4
-	VDUP V24.S[2], V21.S4
-	VDUP V24.S[3], V22.S4
-	VDUP V24.S[3], V23.S4
-	MOVD R0, R9            // wt
-	ADD  R8<<2, R1, R10    // in + p
-	MOVD R4, R11           // channels left
-
-loopC:
-	VLD1.P 16(R9), [V0.S4]
-	VLD1   (R10), [V1.S4, V2.S4]
-	ADD    R7, R10, R10
-	VDUP   V0.S[0], V4.S4
-	VDUP   V0.S[1], V5.S4
-	VDUP   V0.S[2], V6.S4
-	VDUP   V0.S[3], V7.S4
-	VFMLA  V4.S4, V1.S4, V16.S4
-	VFMLA  V4.S4, V2.S4, V17.S4
-	VFMLA  V5.S4, V1.S4, V18.S4
-	VFMLA  V5.S4, V2.S4, V19.S4
-	VFMLA  V6.S4, V1.S4, V20.S4
-	VFMLA  V6.S4, V2.S4, V21.S4
-	VFMLA  V7.S4, V1.S4, V22.S4
-	VFMLA  V7.S4, V2.S4, V23.S4
-	SUBS   $1, R11, R11
-	BNE    loopC
-
-	CBZ    R13, store
-	VFMAX  V25.S4, V16.S4, V16.S4
-	VFMAX  V25.S4, V17.S4, V17.S4
-	VFMAX  V25.S4, V18.S4, V18.S4
-	VFMAX  V25.S4, V19.S4, V19.S4
-	VFMAX  V25.S4, V20.S4, V20.S4
-	VFMAX  V25.S4, V21.S4, V21.S4
-	VFMAX  V25.S4, V22.S4, V22.S4
-	VFMAX  V25.S4, V23.S4, V23.S4
-
 store:
-	ADD  R8<<2, R2, R12 // out + p
-	VST1 [V16.S4, V17.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V18.S4, V19.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V20.S4, V21.S4], (R12)
-	ADD  R7, R12, R12
-	VST1 [V22.S4, V23.S4], (R12)
-	ADD  $8, R8, R8
-	B    loopP
-
-done:
+	VST1 [V16.S4, V17.S4, V18.S4, V19.S4], (R2)
+	ADD  R7, R2, R2
+	VST1 [V20.S4, V21.S4, V22.S4, V23.S4], (R2)
+	ADD  R7, R2, R2
+	VST1 [V24.S4, V25.S4, V26.S4, V27.S4], (R2)
+	ADD  R7, R2, R2
+	VST1 [V28.S4, V29.S4, V30.S4, V31.S4], (R2)
 	RET
 
 // func dot4x4(w0, w1, w2, w3, h0, h1, h2, h3 *float32, r int, b *[4]float32, z0, z1, z2, z3 *float32)
@@ -312,4 +224,51 @@ loopR:
 	ADD   $64, R0, R0
 	SUBS  $16, R1, R1
 	BNE   loopR
+	RET
+
+// func taps16(out, in, k *float32, off *int, taps, n int, b float32, relu int)
+TEXT ·taps16(SB), NOSPLIT, $0-64
+	MOVD  out+0(FP), R0
+	MOVD  in+8(FP), R1
+	MOVD  k+16(FP), R2
+	MOVD  off+24(FP), R3
+	MOVD  taps+32(FP), R4
+	MOVD  n+40(FP), R5
+	FMOVS b+48(FP), F16
+	MOVD  relu+56(FP), R6
+	VDUP  V16.S[0], V16.S4
+	VEOR  V17.B16, V17.B16, V17.B16
+
+loopT:
+	VMOV V16.B16, V0.B16
+	VMOV V16.B16, V1.B16
+	VMOV V16.B16, V2.B16
+	VMOV V16.B16, V3.B16
+	MOVD R2, R7
+	MOVD R3, R8
+	MOVD R4, R9
+
+tap:
+	MOVD.P  8(R8), R10
+	ADD     R10<<2, R1, R10
+	VLD1R.P 4(R7), [V4.S4]
+	VLD1    (R10), [V5.S4, V6.S4, V7.S4, V8.S4]
+	VFMLA   V4.S4, V5.S4, V0.S4
+	VFMLA   V4.S4, V6.S4, V1.S4
+	VFMLA   V4.S4, V7.S4, V2.S4
+	VFMLA   V4.S4, V8.S4, V3.S4
+	SUBS    $1, R9, R9
+	BNE     tap
+
+	CBZ   R6, storeT
+	VFMAX V17.S4, V0.S4, V0.S4
+	VFMAX V17.S4, V1.S4, V1.S4
+	VFMAX V17.S4, V2.S4, V2.S4
+	VFMAX V17.S4, V3.S4, V3.S4
+
+storeT:
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R0)
+	ADD    $64, R1, R1
+	SUBS   $16, R5, R5
+	BNE    loopT
 	RET

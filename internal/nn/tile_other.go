@@ -2,12 +2,12 @@
 
 package nn
 
-// positions4 runs a tile of four output channels over runs of four positions
-// from start and returns the first position it left. The 16 accumulators and
-// 8 operands fit the 32 vector registers of arm64.
-func positions4(wt []float32, b [4]float32, in, out []float32, start, n, nco int, relu bool) int {
+// positions runs a tile of four output channels over runs of four positions and
+// returns the first position it left. The 16 accumulators and 8 operands fit the
+// 32 vector registers of arm64.
+func positions(wt []float32, b [4]float32, in, out []float32, n, nco int, relu bool) int {
 	cin := len(wt) / 4
-	p := start
+	p := 0
 	for ; p+4 <= n; p += 4 {
 		a00, a01, a02, a03 := b[0], b[0], b[0], b[0]
 		a10, a11, a12, a13 := b[1], b[1], b[1], b[1]

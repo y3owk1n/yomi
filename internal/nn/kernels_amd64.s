@@ -1,56 +1,43 @@
 #include "textflag.h"
 
-// func pointwise4x16(wt, in, out *float32, b *[4]float32, cin, n, end, relu int)
-TEXT ·pointwise4x16(SB), NOSPLIT, $0-64
+// func pointwise4x16(wt, in, out *float32, b *[4]float32, cin, n, relu int)
+TEXT ·pointwise4x16(SB), NOSPLIT, $0-56
 	MOVQ wt+0(FP), SI
 	MOVQ in+8(FP), DI
 	MOVQ out+16(FP), DX
 	MOVQ b+24(FP), BX
 	MOVQ cin+32(FP), CX
 	MOVQ n+40(FP), R8
-	MOVQ end+48(FP), R9
-	MOVQ relu+56(FP), R10
+	MOVQ relu+48(FP), R10
 	SHLQ $2, R8 // a row of in or out, in bytes
-	VBROADCASTSS (BX), Y12
-	VBROADCASTSS 4(BX), Y13
-	VBROADCASTSS 8(BX), Y14
-	VBROADCASTSS 12(BX), Y15
+	VBROADCASTSS (BX), Y0
+	VMOVUPS Y0, Y1
+	VBROADCASTSS 4(BX), Y2
+	VMOVUPS Y2, Y3
+	VBROADCASTSS 8(BX), Y4
+	VMOVUPS Y4, Y5
+	VBROADCASTSS 12(BX), Y6
+	VMOVUPS Y6, Y7
 	VXORPS Y11, Y11, Y11
-	XORQ R12, R12 // p
-
-loopP:
-	CMPQ R12, R9
-	JGE  done
-	VMOVUPS Y12, Y0
-	VMOVUPS Y12, Y1
-	VMOVUPS Y13, Y2
-	VMOVUPS Y13, Y3
-	VMOVUPS Y14, Y4
-	VMOVUPS Y14, Y5
-	VMOVUPS Y15, Y6
-	VMOVUPS Y15, Y7
-	MOVQ SI, R13          // wt
-	LEAQ (DI)(R12*4), AX  // in + p
-	MOVQ CX, BX           // channels left
 
 loopC:
-	VMOVUPS      (AX), Y8
-	VMOVUPS      32(AX), Y9
-	ADDQ         R8, AX
-	VBROADCASTSS (R13), Y10
+	VMOVUPS      (DI), Y8
+	VMOVUPS      32(DI), Y9
+	ADDQ         R8, DI
+	VBROADCASTSS (SI), Y10
 	VFMADD231PS  Y10, Y8, Y0
 	VFMADD231PS  Y10, Y9, Y1
-	VBROADCASTSS 4(R13), Y10
+	VBROADCASTSS 4(SI), Y10
 	VFMADD231PS  Y10, Y8, Y2
 	VFMADD231PS  Y10, Y9, Y3
-	VBROADCASTSS 8(R13), Y10
+	VBROADCASTSS 8(SI), Y10
 	VFMADD231PS  Y10, Y8, Y4
 	VFMADD231PS  Y10, Y9, Y5
-	VBROADCASTSS 12(R13), Y10
+	VBROADCASTSS 12(SI), Y10
 	VFMADD231PS  Y10, Y8, Y6
 	VFMADD231PS  Y10, Y9, Y7
-	ADDQ         $16, R13
-	DECQ         BX
+	ADDQ         $16, SI
+	DECQ         CX
 	JNZ          loopC
 
 	TESTQ  R10, R10
@@ -65,22 +52,17 @@ loopC:
 	VMAXPS Y11, Y7, Y7
 
 store:
-	LEAQ    (DX)(R12*4), R11 // out + p
-	VMOVUPS Y0, (R11)
-	VMOVUPS Y1, 32(R11)
-	ADDQ    R8, R11
-	VMOVUPS Y2, (R11)
-	VMOVUPS Y3, 32(R11)
-	ADDQ    R8, R11
-	VMOVUPS Y4, (R11)
-	VMOVUPS Y5, 32(R11)
-	ADDQ    R8, R11
-	VMOVUPS Y6, (R11)
-	VMOVUPS Y7, 32(R11)
-	ADDQ    $16, R12
-	JMP     loopP
-
-done:
+	VMOVUPS Y0, (DX)
+	VMOVUPS Y1, 32(DX)
+	ADDQ    R8, DX
+	VMOVUPS Y2, (DX)
+	VMOVUPS Y3, 32(DX)
+	ADDQ    R8, DX
+	VMOVUPS Y4, (DX)
+	VMOVUPS Y5, 32(DX)
+	ADDQ    R8, DX
+	VMOVUPS Y6, (DX)
+	VMOVUPS Y7, 32(DX)
 	VZEROUPPER
 	RET
 
@@ -219,6 +201,88 @@ loopR:
 	ADDQ    $128, DI
 	SUBQ    $32, CX
 	JNZ     loopR
+	VZEROUPPER
+	RET
+
+// func taps16(out, in, k *float32, off *int, taps, n int, b float32, relu int)
+TEXT ·taps16(SB), NOSPLIT, $0-64
+	MOVQ         out+0(FP), DI
+	MOVQ         in+8(FP), SI
+	MOVQ         k+16(FP), DX
+	MOVQ         off+24(FP), BX
+	MOVQ         taps+32(FP), R8
+	MOVQ         n+40(FP), CX
+	VBROADCASTSS b+48(FP), Y4
+	MOVQ         relu+56(FP), R9
+	VXORPS       Y5, Y5, Y5
+
+	// Two blocks at a time while a row has them.
+wideT:
+	CMPQ    CX, $32
+	JLT     restT
+	VMOVUPS Y4, Y0
+	VMOVUPS Y4, Y1
+	VMOVUPS Y4, Y6
+	VMOVUPS Y4, Y7
+	XORQ    R10, R10 // tap
+
+wideTap:
+	MOVQ         (BX)(R10*8), R11
+	VBROADCASTSS (DX)(R10*4), Y2
+	VFMADD231PS  (SI)(R11*4), Y2, Y0
+	VFMADD231PS  32(SI)(R11*4), Y2, Y1
+	VFMADD231PS  64(SI)(R11*4), Y2, Y6
+	VFMADD231PS  96(SI)(R11*4), Y2, Y7
+	INCQ         R10
+	CMPQ         R10, R8
+	JLT          wideTap
+
+	TESTQ  R9, R9
+	JZ     storeWide
+	VMAXPS Y5, Y0, Y0
+	VMAXPS Y5, Y1, Y1
+	VMAXPS Y5, Y6, Y6
+	VMAXPS Y5, Y7, Y7
+
+storeWide:
+	VMOVUPS Y0, (DI)
+	VMOVUPS Y1, 32(DI)
+	VMOVUPS Y6, 64(DI)
+	VMOVUPS Y7, 96(DI)
+	ADDQ    $128, DI
+	ADDQ    $128, SI
+	SUBQ    $32, CX
+	JMP     wideT
+
+restT:
+	TESTQ CX, CX
+	JZ    doneT
+
+	VMOVUPS Y4, Y0
+	VMOVUPS Y4, Y1
+	XORQ    R10, R10 // tap
+
+tap:
+	MOVQ         (BX)(R10*8), R11
+	VBROADCASTSS (DX)(R10*4), Y2
+	VFMADD231PS  (SI)(R11*4), Y2, Y0
+	VFMADD231PS  32(SI)(R11*4), Y2, Y1
+	INCQ         R10
+	CMPQ         R10, R8
+	JLT          tap
+
+	TESTQ  R9, R9
+	JZ     storeT
+	VMAXPS Y5, Y0, Y0
+	VMAXPS Y5, Y1, Y1
+
+storeT:
+	VMOVUPS Y0, (DI)
+	VMOVUPS Y1, 32(DI)
+	ADDQ    $64, DI
+	ADDQ    $64, SI
+
+doneT:
 	VZEROUPPER
 	RET
 

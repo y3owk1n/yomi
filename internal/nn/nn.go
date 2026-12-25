@@ -159,8 +159,9 @@ type tensor struct {
 // scratch holds the buffers one forward pass reuses. a and b take the layers'
 // outputs in turn, and the rest belong to one step each.
 type scratch struct {
-	a, b, tile, planes       []float32
+	a, b, wide, tile, planes []float32
 	open, proj, rows, logits []float32
+	taps                     []int
 }
 
 var pool = sync.Pool{New: func() any { return &scratch{} }}
@@ -404,7 +405,7 @@ func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 		switch {
 		case l.pointwise():
 			pointwise(l, x, y, s)
-		case l.Groups == l.Cin && l.Cin == l.Cout:
+		case l.Groups == l.Cin && l.Cin == l.Cout && l.Sw <= 2:
 			depthwise(l, x, y, s)
 		default:
 			direct(l, x, y)
@@ -438,51 +439,62 @@ func pointwise(l *layer, x, y tensor, s *scratch) {
 
 // matmul writes out[co*n+p] = bias[co] + sum over ci of w[co][ci] * in[ci*n+p]
 // for cout channels and n positions, w tiled by tile4, clamped at zero when
-// relu is set. s lends the buffer a short last tile runs into.
+// relu is set. s has the buffers for a short line and a short last tile.
 func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	run := blockRun()
-	if run == 0 || n < run || cin == 0 || cout < 4 {
-		matmulRows(wt, bias, in, out, cin, cout, n, relu, s)
+	if run == 0 {
+		matmulRows(wt, bias, in, out, cin, cout, n, relu)
 		return
 	}
-	// Positions in blocks of run, every tile over one block before the next,
-	// keep the block's inputs in L1 where whole rows stream from L2 once per
-	// tile. The last block ends at n, overlapping the one before.
 	r := 0
 	if relu {
 		r = 1
 	}
+	// A line shorter than a block is copied into rows as long as one.
+	step := max(n, run)
+	if n < run {
+		wide := s.get(&s.wide, cin*run)
+		for ci := range cin {
+			copy(wide[ci*run:(ci+1)*run], in[ci*n:(ci+1)*n])
+		}
+		in = wide
+	}
+	// Positions in blocks of run, every tile over one block before the next,
+	// keep the block's inputs in L1 where whole rows stream from L2 once per
+	// tile. The last block ends at n, overlapping the one before.
 	full := cout &^ 3
+	if n < run {
+		full = 0
+	}
 	for p0 := 0; p0 < n; p0 += run {
-		q := min(p0, n-run)
+		q := min(p0, step-run)
 		for co := 0; co < full; co += 4 {
 			b := (*[4]float32)(bias[co : co+4])
 			runBlock(wt[co*cin:(co+4)*cin], b, in[q:], out[co*n+q:], cin, n, r)
 		}
-	}
-	if full < cout {
-		matmulRows(wt[full*cin:], bias[full:], in, out[full*n:], cin, cout-full, n, relu, s)
+		// The kernel writes four rows of sixteen. A short line has shorter rows and
+		// a last tile may have fewer, so the kernel writes to tmp for them, and
+		// the real part is copied out.
+		for co := full; co < cout; co += 4 {
+			var b [4]float32
+			nco := copy(b[:], bias[co:cout])
+			tmp := s.get(&s.tile, 4*step)
+			runBlock(wt[co*cin:(co+4)*cin], &b, in[q:], tmp[q:], cin, step, r)
+			for i := range nco {
+				copy(out[(co+i)*n+q:(co+i+1)*n], tmp[i*step+q:i*step+q+run])
+			}
+		}
 	}
 }
 
 // matmulRows is matmul a tile at a time over whole rows.
-func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
+func matmulRows(wt, bias, in, out []float32, cin, cout, n int, relu bool) {
 	for tile := 0; tile*4 < cout; tile++ {
 		co := tile * 4
 		w := wt[tile*cin*4 : (tile+1)*cin*4]
 		nco := min(4, cout-co)
 		var b [4]float32
 		copy(b[:nco], bias[co:co+nco])
-		if nco < 4 {
-			// The last tile of a width not a multiple of four, as a head's
-			// classes often are. Its weights pad with zeros, so the vector
-			// kernel runs it whole into four rows and the real ones are kept.
-			tmp := s.get(&s.tile, 4*n)
-			if positions(w, b, in, tmp, n, 4, relu) == n {
-				copy(out[co*n:], tmp[:nco*n])
-				continue
-			}
-		}
 		p := positions(w, b, in, out[co*n:], n, nco, relu)
 		for ; p < n; p++ {
 			for i := range nco {
@@ -507,87 +519,98 @@ func addScaled(dst, src []float32, k float32) {
 	}
 }
 
-// depthwise convolves each channel with its own kernel. Each kernel tap adds
-// a scaled run of an input row over the output columns it reaches, so the
-// inner loops carry no bounds tests.
+// depthwise convolves each channel with its own kernel, at a stride of one or
+// two. It first copies the channel into rows padded with zeros. Each weight, or
+// tap, of an output row then reads a run of input as long as that row, and tapRow
+// adds the runs in one kernel call.
 func depthwise(l *layer, x, y tensor, s *scratch) {
-	// At a stride of two, a tap reads every other column. Each channel splits
-	// into its even and odd columns first, so every tap reads a run.
-	var even, odd []float32
-	we, wo := (x.w+1)/2, x.w/2
+	// taps16 reads at least sixteen columns for each tap.
+	stride := max(y.w, 16) + (l.Kw-1)*l.Dw/l.Sw
+	// At a stride of two a tap reads every other column, so the even columns of a
+	// row come first and the odd ones after them.
+	plane := stride
 	if l.Sw == 2 {
-		buf := s.get(&s.planes, x.h*(we+wo))
-		even, odd = buf[:x.h*we], buf[x.h*we:]
+		stride *= 2
 	}
+	off := s.taps[:0] // where each tap starts, from the first
+	for ky := range l.Kh {
+		for kx := range l.Kw {
+			c := kx * l.Dw
+			off = append(off, ky*l.Dh*stride+c%l.Sw*plane+c/l.Sw)
+		}
+	}
+	s.taps = off
+	buf := s.get(&s.planes, x.h*stride)
+	clear(buf) // the padding stays zero, since each channel writes the same columns
 	for c := range l.Cout {
 		in := x.data[c*x.h*x.w : (c+1)*x.h*x.w]
-		if l.Sw == 2 {
-			for iy := range x.h {
-				row := in[iy*x.w : (iy+1)*x.w]
-				for i := range we {
-					even[iy*we+i] = row[2*i]
-				}
-				for i := range wo {
-					odd[iy*wo+i] = row[2*i+1]
-				}
+		for iy := range x.h {
+			row, to := in[iy*x.w:(iy+1)*x.w], buf[iy*stride:(iy+1)*stride]
+			if l.Sw == 1 {
+				copy(to[l.Pw:], row)
+				continue
 			}
+			everyOther(to[(l.Pw+1)/2:plane], row[l.Pw%2:])
+			everyOther(to[plane+l.Pw/2:], row[1-l.Pw%2:])
 		}
-		out := y.data[c*y.h*y.w : (c+1)*y.h*y.w]
 		k := l.w[c*l.Kh*l.Kw : (c+1)*l.Kh*l.Kw]
-		bias := l.b[c]
 		for oy := range y.h {
-			orow := out[oy*y.w : (oy+1)*y.w]
-			for i := range orow {
-				orow[i] = bias
+			// The kernel's rows from top up to end are in the input.
+			iy := oy*l.Sh - l.Ph
+			top, end := 0, l.Kh
+			for top < end && iy+top*l.Dh < 0 {
+				top++
 			}
-			for ky := range l.Kh {
-				iy := oy*l.Sh - l.Ph + ky*l.Dh
-				if iy < 0 || iy >= x.h {
-					continue
-				}
-				irow := in[iy*x.w : (iy+1)*x.w]
-				for kx := range l.Kw {
-					kv := k[ky*l.Kw+kx]
-					off := kx*l.Dw - l.Pw // ix = ox*Sw + off
-					if off >= x.w {
-						continue // past the end of a line this narrow
-					}
-					// valid ox: 0 <= ox*Sw+off < x.w
-					ox0 := 0
-					if off < 0 {
-						ox0 = (-off + l.Sw - 1) / l.Sw
-					}
-					ox1 := min(y.w, (x.w-1-off)/l.Sw+1)
-					if ox1 <= ox0 {
-						continue
-					}
-					switch l.Sw {
-					case 1:
-						src := irow[ox0+off : ox1+off]
-						dst := orow[ox0:ox1]
-						addScaled(dst, src, kv)
-					case 2:
-						// ix = 2*(ox+base) + parity, a column of one plane.
-						parity := off & 1
-						base := (off - parity) / 2
-						plane, pw := even, we
-						if parity == 1 {
-							plane, pw = odd, wo
-						}
-						src := plane[iy*pw+ox0+base : iy*pw+ox1+base]
-						dst := orow[ox0:ox1]
-						addScaled(dst, src, kv)
-					default:
-						for ox := ox0; ox < ox1; ox++ {
-							orow[ox] += kv * irow[ox*l.Sw+off]
-						}
-					}
-				}
+			for end > top && iy+(end-1)*l.Dh >= x.h {
+				end--
 			}
-			if l.Relu {
-				reluRow(orow)
+			from := buf
+			if top < end {
+				from = buf[(iy+top*l.Dh)*stride:]
 			}
+			out := y.data[(c*y.h+oy)*y.w : (c*y.h+oy+1)*y.w]
+			tapRow(out, from, k[top*l.Kw:end*l.Kw], off, l.b[c], l.Relu)
 		}
+	}
+}
+
+// everyOther copies every other value of src to dst, as far as both reach.
+func everyOther(dst, src []float32) {
+	for i := range min(len(dst), (len(src)+1)/2) {
+		dst[i] = src[2*i]
+	}
+}
+
+// tapRow writes out[p] = b + sum over t of k[t] * in[off[t]+p], clamped at zero
+// when relu is set. Each tap can read max(16, len(out)) values of in.
+func tapRow(out, in, k []float32, off []int, b float32, relu bool) {
+	if blockRun() == 0 || len(k) == 0 {
+		for p := range out {
+			out[p] = b
+		}
+		for t, v := range k {
+			addScaled(out, in[off[t]:], v)
+		}
+		if relu {
+			reluRow(out)
+		}
+		return
+	}
+	r := 0
+	if relu {
+		r = 1
+	}
+	n := len(out)
+	if n < 16 {
+		var row [16]float32
+		taps16(&row[0], &in[0], &k[0], &off[0], len(k), 16, b, r)
+		copy(out, row[:])
+		return
+	}
+	end := n &^ 15
+	taps16(&out[0], &in[0], &k[0], &off[0], len(k), end, b, r)
+	if end < n {
+		taps16(&out[n-16], &in[n-16], &k[0], &off[0], len(k), 16, b, r)
 	}
 }
 
