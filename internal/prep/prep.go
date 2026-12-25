@@ -49,6 +49,10 @@ type Crop struct {
 	// Cut does too.
 	Blank, Cut []image.Rectangle
 	Keep       image.Rectangle
+	// Fill is the area of plain background the line sits on, from Fill. Every
+	// pixel past it reads as background. Empty is the whole crop, as in
+	// train/prep.py.
+	Fill image.Rectangle
 	// Resampled says the frame was scaled from another resolution, as a
 	// fractional display scale is, which train/prep.py never sees.
 	Resampled bool
@@ -110,6 +114,10 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 			g[y*w+x] = uint8((299*int32(p[0]) + 587*int32(p[1]) + 114*int32(p[2])) / 1000)
 		}
 	}
+	inside := in.Intersect(c.Fill)
+	if !inside.Empty() {
+		in = inside
+	}
 	// Background: the luma most of the crop has. A crop fitted to a line of
 	// text is mostly background, and its border can run past the edge of the
 	// button or field the text sits in. A background drawn as a gradient, as
@@ -117,8 +125,10 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	// one, so the pick is the busiest band of bgBand lumas first, then the
 	// commonest luma in it.
 	var hist [256]int
-	for _, v := range g[(in.Min.Y-r.Min.Y)*w : (in.Max.Y-r.Min.Y)*w] {
-		hist[v]++
+	for y := in.Min.Y - r.Min.Y; y < in.Max.Y-r.Min.Y; y++ {
+		for _, v := range g[y*w+in.Min.X-r.Min.X : y*w+in.Max.X-r.Min.X] {
+			hist[v]++
+		}
 	}
 	band, best := 0, -1
 	for v := range hist {
@@ -161,6 +171,9 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	}
 	erase(image.Rect(r.Min.X, r.Min.Y, r.Max.X, in.Min.Y), image.Rectangle{})
 	erase(image.Rect(r.Min.X, in.Max.Y, r.Max.X, r.Max.Y), image.Rectangle{})
+	erase(image.Rect(r.Min.X, in.Min.Y, in.Min.X, in.Max.Y), image.Rectangle{})
+	erase(image.Rect(in.Max.X, in.Min.Y, r.Max.X, in.Max.Y), image.Rectangle{})
+	roundCorners(g, w, inside.Sub(r.Min), bg)
 	for _, b := range c.Blank {
 		erase(b, c.Keep)
 	}

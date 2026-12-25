@@ -154,6 +154,10 @@ does the same in training, and the two must stay in step.
   frame read at a fractional scale, which was downsampled and so has a faint
   halo beside every stroke, a background up to 32 levels past the crop's own
   on the side away from the ink counts as the crop's own.
+- **Fill.** When a border or the end of a colour closes around the line on all
+  four sides, as around a tag or selected text, everything past it counts as
+  background. Without this a border reads as brackets, and text on a tight fill
+  comes out inverted. Training lines have no such fill, so only the reader does this.
 - **Ink map.** Each pixel's distance from its background toward the ink
   extreme, from 0 to 1. Underlines are erased, since browsers draw them under
   the spaces between words and against the feet of Chinese, Japanese and
