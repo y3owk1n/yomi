@@ -870,6 +870,42 @@ where open Indic text lost 0.4 points and interface CJK, Western and Southeast
 Asian text did not gain. No second read over 192 pixels, where interface text
 rose only 0.2 points.
 
+**Not adopted: leaving icons to the model (2026-12-24).** The line finder drops an
+icon-shaped mark at the start of a line, and with it the @ in "@ neru". The western model
+now skips most icons, so two ways to let it decide were tried. The test is the pages of
+real characters and of Octicons above, at 2x.
+
+| | Rule kept | No rule | The mark as its own line |
+|---|---|---|---|
+| Real single characters read exactly, of 2,184 | 2,016 | 2,025 | 2,024 |
+| Icons before a label read as characters, of 1,677 | 188 | 207 | 269 |
+| Simplified Chinese app labels read exactly, of 105 | 103 | 101 | 103 |
+
+Without the rule, two tests of Chinese sidebar labels also fail.
+
+**Not adopted: a higher cutoff for lines of one or two characters (2026-12-24).** An icon
+with no label reads as one or two characters, often unsure ones. Dropping such a line under
+a confidence of 0.6 left 165 of 1,224 Octicons read as characters, down from 221, and 71
+fewer strays in the real captures. It also dropped 66 right words in the rendered sets and
+the development websites, as "a" and "so" alone on a line. At 0.7 it dropped 126, and at
+0.8 it dropped 246.
+
+**Not adopted: more icon sets in training (2026-12-24).** A fourth round of 6,000 steps drew
+4,659 icon drawings in place of 1,309, with Phosphor in five weights and Tabler outlined and
+filled. The scores are of 60% of that model and 40% of the one that ships.
+
+| At 2x | Ships | Fourth round |
+|---|---|---|
+| Icons before a label read as characters, of 1,677 | 188 | 148 |
+| Icons alone read as characters, of 1,224 | 221 | 185 |
+| Real single characters read exactly, of 2,184 | 2,016 | 2,022 |
+| Characters right in the real captures, of 24,700 | 23,402 | 23,402 |
+| Strays in the real captures | 2,142 | 2,167 |
+
+The rendered sets and the development websites won 96 whole words and lost 151. At 80% they
+won 125 and lost 178. A test of tightly set Burmese rows failed at 40, 60 and 80%. Remix
+Icon was left out. Its package says Apache-2.0, but the licence inside it restricts use.
+
 **Not adopted: a second crop for unsure headlines (2026-12-24).** In large type, m can
 read as nm and e as c, and most such rows read right from a crop 1.1 to 1.35 times as
 tall. In a trial, yomi read an unsure Western line again at 1.1 and 1.2 times and kept
