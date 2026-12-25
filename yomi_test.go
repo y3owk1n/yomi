@@ -1248,6 +1248,24 @@ func TestEngine_Read_ReadsUnderlinedLinksAsWords(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsStruckThroughText reads two lines with a line drawn
+// through some of their words. "hour while the" once read as "hetr włłe the".
+func TestEngine_Read_ReadsStruckThroughText(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/struck@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{
+		"hour while the computer is awake Open the settings",
+		"which folders to sync. Files you delete here stay",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_FitsWordBoxesToTheInk expects a word's box to span its
 // line's ink, not the padded crop the recognizer read, so a short word in
 // large type keeps a word's shape: "21,780" in 34 px bold is wider than twice

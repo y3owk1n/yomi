@@ -75,14 +75,14 @@ def bilinear(x, oh, ow):
     return (top * (1 - fy) + bot * fy).astype(np.float32)
 
 
-def erase_underlines(x):
+def erase_lines(x):
     h, w = x.shape
 
     def inked(y0, y1, a, b, floor):
         return (x[y0:y1, a:b] >= np.float32(floor)).any(axis=0).mean()
 
     thin = max(2, h // 10)
-    for y in range(h - 3, h // 2 - 1, -1):
+    for y in range(h - 3, max(thin + 1, (2 * h + 4) // 5) - 1, -1):
         edge = np.flatnonzero(np.diff(np.pad(x[y] >= 0.5, 1).astype(np.int8)))
         for a, b in edge.reshape(-1, 2):
             if 5 * (b - a) < 4 * h:
@@ -90,12 +90,20 @@ def erase_underlines(x):
             top = y
             while y - top < thin and inked(top - 1, top, a, b, 0.5) >= 0.9:
                 top -= 1
-            if (y - top == thin
-                    or inked(top - 1, top, a, b, 0.5) > 0.02 and np.ptp(x[y, a:b]) > np.float32(0.03)
-                    or inked(y + 1, min(h, y + 1 + thin), a, b, 0.25) > 0.15
-                    or inked(max(0, top - h // 2), top - 1, a, b, 0.5) < 0.4):
+            if y - top == thin:
                 continue
-            x[top:y + 1, max(0, a - 1):min(w, b + 1)] = 0
+            even = np.ptp(x[y, a:b]) <= np.float32(0.03)
+            above = inked(max(0, top - h // 2), top - 1, a, b, 0.5)
+            under = (y >= h // 2 and above >= 0.4
+                     and (even or inked(top - 1, top, a, b, 0.5) <= 0.02)
+                     and inked(y + 1, min(h, y + 1 + thin), a, b, 0.25) <= 0.15)
+            near = np.maximum(x[top - 1], x[y + 1])
+            through = (even and above >= 0.2 and b - a < w
+                       and inked(y + 2, min(h, y + h // 3), a, b, 0.5) >= 0.2
+                       and 4 * np.count_nonzero(near[a:b] < 0.5) >= b - a)
+            if under or through:
+                cut = slice(max(0, a - 1), min(w, b + 1))
+                x[top:y + 1, cut] = 0 if under else np.minimum(x[top:y + 1, cut], near[cut])
 
 
 def erase_rules(x):
@@ -147,7 +155,7 @@ def prepare(rgb):
     """RGB uint8 crop (h, w, 3) -> float32 (H, W') ink map."""
     x = ink(luma(rgb))
     erase_rules(x)
-    erase_underlines(x)
+    erase_lines(x)
     k = x.shape[0] // H
     if k >= 2:
         x = box_down(x, k)

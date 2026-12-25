@@ -205,7 +205,7 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 		x[i] = min(1, max(0, (float32(b[i])-float32(v))*sign/span))
 	}
 	eraseRules(x, h, w)
-	eraseUnderlines(x, h, w)
+	eraseLines(x, h, w)
 
 	if k := h / height; k >= 2 {
 		nh, nw := h/k, w/k
@@ -322,15 +322,17 @@ func (s *scratch) dilateCols(g []uint8, h, w, kh int) {
 	}
 }
 
-// eraseUnderlines clears the underlines that eraseRules leaves, those above the
-// bottom quarter and those under a few words. Chinese, Japanese and Korean
-// crops are tall, so their underlines sit higher. An underline is a thin band
-// in the lower half, at least 0.8 of the crop's height long, with text above it
-// and nearly nothing below. Letters can stand on a flat stroke too, as in 工 or
-// a joined Arabic word. A letter's stroke has a soft edge below it or varies in
-// strength, so a band that letters touch must be of one strength. A band on the
-// last two rows is a button's edge.
-func eraseUnderlines(x []float32, h, w int) {
+// eraseLines clears the lines drawn under or through words that eraseRules
+// leaves: underlines above the bottom quarter, as in the taller crops of
+// Chinese, Japanese and Korean, underlines of a few words, and strikethroughs.
+// A line is a thin band at least 0.8 of the crop's height long. An underline has
+// text above it and nearly nothing below. A strikethrough has text on both
+// sides and blank stretches between the letters. Letters can stand on a flat
+// stroke too, as in 工 or a joined Arabic word, but a drawn line is of one
+// strength and has no soft edge. The search starts below the headline that
+// Devanagari letters hang from, and leaves out the last two rows, where a
+// button's edge is.
+func eraseLines(x []float32, h, w int) {
 	// inked is the share of columns a to b with ink of at least floor in rows
 	// y0 to y1.
 	inked := func(y0, y1, a, b int, floor float32) float64 {
@@ -346,7 +348,7 @@ func eraseUnderlines(x []float32, h, w int) {
 		return float64(n) / float64(b-a)
 	}
 	thin := max(2, h/10)
-	for y := h - 3; y >= h/2; y-- {
+	for y := h - 3; y >= max(thin+1, (2*h+4)/5); y-- {
 		row := x[y*w : y*w+w]
 		for b := 0; b < w; b++ {
 			a, lo, hi := b, float32(1), float32(0)
@@ -361,15 +363,36 @@ func eraseUnderlines(x []float32, h, w int) {
 			for y-top < thin && inked(top-1, top, a, b, 0.5) >= 0.9 {
 				top--
 			}
-			if y-top == thin ||
-				inked(top-1, top, a, b, 0.5) > 0.02 && hi-lo > 0.03 ||
-				inked(y+1, min(h, y+1+thin), a, b, 0.25) > 0.15 ||
-				inked(max(0, top-h/2), top-1, a, b, 0.5) < 0.4 {
+			if y-top == thin {
 				continue
 			}
-			// The pixel past each end can be partly covered.
-			for r := top; r <= y; r++ {
-				clear(x[r*w+max(0, a-1) : r*w+min(w, b+1)])
+			even := hi-lo <= 0.03
+			above := inked(max(0, top-h/2), top-1, a, b, 0.5)
+			under := y >= h/2 && above >= 0.4 && (even || inked(top-1, top, a, b, 0.5) <= 0.02) &&
+				inked(y+1, min(h, y+1+thin), a, b, 0.25) <= 0.15
+			through := even && above >= 0.2 && b-a < w && inked(y+2, min(h, y+h/3), a, b, 0.5) >= 0.2
+			if through {
+				blank := 0
+				for c := a; c < b; c++ {
+					if x[(top-1)*w+c] < 0.5 && x[(y+1)*w+c] < 0.5 {
+						blank++
+					}
+				}
+				through = 4*blank >= b-a
+			}
+			if !under && !through {
+				continue
+			}
+			// The pixel past each end can be partly covered. A stroke that a
+			// strikethrough crosses goes on from the rows beside it.
+			for c := max(0, a-1); c < min(w, b+1); c++ {
+				ink := float32(0)
+				if !under {
+					ink = max(x[(top-1)*w+c], x[(y+1)*w+c])
+				}
+				for r := top; r <= y; r++ {
+					x[r*w+c] = min(x[r*w+c], ink)
+				}
 			}
 		}
 	}
