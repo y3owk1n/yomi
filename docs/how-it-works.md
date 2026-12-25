@@ -125,6 +125,10 @@ baseline does not, and crops each side to its own size. When the western or the
 phonetic model reads the line, yomi reads the larger side from its own crop too,
 and keeps the split if that read is surer.
 
+In a crop too low for the larger side, small letters read as capitals, as in
+eSSenCe. When a line has such a word, yomi reads the larger side at every gap
+where the size may change. It keeps the surest read that has no such word.
+
 ## Prepare
 
 `internal/prep` turns a crop into the recognizer's input. `train/prep.py`

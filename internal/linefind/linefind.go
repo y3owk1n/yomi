@@ -46,11 +46,13 @@ func DefaultParams() Params {
 // of a line of display type whose x-height may be that of pieces of its letters,
 // were they Latin, and empty for any other line. Notes are the footnote marks in
 // the line. Parts are the line in two, cut where its type size changes, as at a
-// headword beside its smaller pronunciation, and nil for any other line.
+// headword beside its smaller pronunciation, and nil for any other line. Cuts are
+// the line in two at each gap where the size may change.
 type Box struct {
 	Crop, Ink, Han, Bold image.Rectangle
 	Notes                []Note
 	Parts                []Box
+	Cuts                 [][]Box
 }
 
 // Find returns the lines in img, and the coloured lines that differ from their
@@ -168,8 +170,10 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			if !f.Han.Empty() {
 				f.Han = place(f.Han)
 			}
-			for i := range f.Parts {
-				f.Parts[i].Crop, f.Parts[i].Ink = place(f.Parts[i].Crop), f.Parts[i].Ink.Add(r.Min)
+			for _, c := range f.Cuts { // Parts is one of them
+				for i := range c {
+					c[i].Crop, c[i].Ink = place(c[i].Crop), c[i].Ink.Add(r.Min)
+				}
 			}
 			if !f.Bold.Empty() {
 				f.Bold = place(f.Bold)
@@ -291,7 +295,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 			b.Bold = crop(s.boldBase, s.boldXH, int(sideXH*s.boldXH+0.5))
 		}
 		b.Notes = notes(ln.members, s.base)
-		b.Parts = ln.parts(small, image.Rect(0, 0, w, h))
+		b.Parts, b.Cuts = ln.parts(small, image.Rect(0, 0, w, h))
 		out = append(out, b)
 	}
 	stacked(lines, fused)

@@ -40,8 +40,8 @@ func (p *page) read(i int, l prepared) []Word {
 		r = endMark(l, r)
 	}
 	words := p.words(l, r)
-	if (r.by == p.base || family == phoneticFamily) && !p.region && p.boxes[i].Parts != nil {
-		return p.readParts(p.boxes[i].Parts, words)
+	if (r.by == p.base || family == phoneticFamily) && !p.region {
+		words = p.readSizes(p.boxes[i], words)
 	}
 	return words
 }
@@ -258,36 +258,105 @@ func (p *page) withMarks(l prepared, r reading, words []Word) []Word {
 	return words
 }
 
-// partsMargin is how much surer the read of a line's larger side must be.
-const partsMargin = 0.03
+const (
+	// partsMargin is how much surer the read of a line's larger side must be.
+	partsMargin = 0.03
+	// cutSlack is how much less sure that read may be when it has no mixedCase
+	// word and the line's read has.
+	cutSlack = 0.1
+)
 
-// readParts reads a line of two type sizes as its two sides. words is its read
-// as one line, which stays unless the larger side's own read is surer. The crop
-// of the whole line fits the smaller side, so only the larger is in doubt. On a
-// line of one size the two reads come out about equal.
-func (p *page) readParts(parts []linefind.Box, words []Word) []Word {
-	large := 0
-	if parts[1].Crop.Dy() > parts[0].Crop.Dy() {
-		large = 1
-	}
-	sides := *p
-	sides.boxes = parts
-	read := func(i int) []Word { return sides.read(i, sides.prepare(i, parts[i].Crop)) }
-	alone := read(large)
-	side := parts[large].Crop
-	var within []Word
-	for _, w := range words {
-		if x := (w.Box.Min.X + w.Box.Max.X) / 2; x >= side.Min.X && x < side.Max.X {
-			within = append(within, w)
+// readSizes reads a line of two type sizes as its two sides. words is its read
+// as one line. That crop fits the smaller side, so only the larger is in doubt.
+// Where the finder is sure of the cut, the two sides replace words if the larger
+// side's own read is surer. On a line of one size the two reads are about as sure.
+//
+// In a crop too low for the larger side, s, c, o and z read as their capitals, as
+// in eSSenCe. If words still has such a word, readSizes reads the larger side at
+// every cut and keeps the surest read that has none.
+func (p *page) readSizes(box linefind.Box, words []Word) []Word {
+	if box.Parts != nil {
+		s := p.cutAt(box.Parts)
+		if alone := s.read(s.large); confidence(alone) > confidence(s.within(words))+partsMargin {
+			words = s.with(alone)
 		}
 	}
-	if confidence(alone) <= confidence(within)+partsMargin {
+	if !slices.ContainsFunc(words, mixedCase) {
 		return words
 	}
-	if large == 0 {
-		return append(alone, read(1)...)
+	var (
+		best  sides
+		clean []Word
+	)
+	for _, parts := range box.Cuts {
+		s := p.cutAt(parts)
+		within := s.within(words)
+		if !slices.ContainsFunc(within, mixedCase) {
+			continue
+		}
+		alone := s.read(s.large)
+		if !slices.ContainsFunc(alone, mixedCase) &&
+			confidence(alone) > max(confidence(within)-cutSlack, confidence(clean)) {
+			best, clean = s, alone
+		}
 	}
-	return append(read(0), alone...)
+	if clean == nil {
+		return words
+	}
+	return best.with(clean)
+}
+
+// sides is a line cut in two, whose boxes are its left and right side.
+type sides struct {
+	page
+	large int // the side of the larger type
+}
+
+func (p *page) cutAt(parts []linefind.Box) sides {
+	s := sides{page: *p}
+	s.boxes = parts
+	if parts[1].Crop.Dy() > parts[0].Crop.Dy() {
+		s.large = 1
+	}
+	return s
+}
+
+func (s *sides) read(i int) []Word { return s.page.read(i, s.prepare(i, s.boxes[i].Crop)) }
+
+// within returns those of words that are on the larger side.
+func (s *sides) within(words []Word) []Word {
+	side := s.boxes[s.large].Crop
+	var in []Word
+	for _, w := range words {
+		if x := (w.Box.Min.X + w.Box.Max.X) / 2; x >= side.Min.X && x < side.Max.X {
+			in = append(in, w)
+		}
+	}
+	return in
+}
+
+// with returns the line with large as its larger side.
+func (s *sides) with(large []Word) []Word {
+	if s.large == 0 {
+		return append(large, s.read(1)...)
+	}
+	return append(s.read(0), large...)
+}
+
+// mixedCase reports whether w has a capital after a small letter, or two
+// capitals and a small letter.
+func mixedCase(w Word) bool {
+	upper, lower := 0, false
+	for _, r := range w.Text {
+		if unicode.IsUpper(r) {
+			if lower {
+				return true
+			}
+			upper++
+		}
+		lower = lower || unicode.IsLower(r)
+	}
+	return upper > 1 && lower
 }
 
 // confidence is the mean confidence of words, each counted by its characters.

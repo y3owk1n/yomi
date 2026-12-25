@@ -774,6 +774,24 @@ letters. They read 406 / 401 but lost 57 words on the development sets, 34 of th
 dictionary pages. A larger margin for the second read lost fewer words, and most of the
 gain with them.
 
+**Headwords in mixed case (2026-12-25).** Most of the headwords that still misread had small
+letters read as capitals, as in eSSenCe and WiZard. The crop was too low for them. The
+finder had not cut those lines, or had cut them after the stars. When a line has such a
+word, yomi now reads the larger side at every gap where the size may change. It keeps the
+surest read that has no such word, even if that read is up to 0.1 less sure.
+
+On the rows of the entry above, 452 / 450 of 540 headword words read exactly at 1x / 2x, up
+from 329 / 315. A second set of rows was made after the rule was final. It has other words,
+three other fonts and a dark page. There 370 / 375 of 448 read exactly, up from 295 / 300.
+
+The development sets won 4 words and lost none. The held-out websites won 6 and lost 1. One
+line changed in the 28 real captures. It is Russian, its III misread before too, and it now
+has one letter fewer. CPU time rose 2% on websites and 5% on dictionary pages.
+
+Rejected: a second, looser set of limits for the finder's own cut. yomi kept that cut only
+if the larger side read at 0.97 and the smaller side no worse than before. That read 350 /
+338 of the headword words and lost 2 words on the development sets.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
