@@ -986,6 +986,15 @@ func TestEngine_Read_ReadsFaintText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsGreyText reads labels at 12, 14 and 26 px in grey on a dark
+// window, 48 luma levels from it, and on a page dimmed behind a dialog. The first
+// pass finds only the middle of their strokes, and 最近使用的项目 once lost its end.
+func TestEngine_Read_ReadsGreyText(t *testing.T) {
+	want := []string{"Recently used", "Show all windows", "Nothing to preview yet", "最近使用的项目", "隐私与安全性"}
+	expectEach(t, "testdata/fixtures/grey-on-dark@2x.png", 1, want)
+	expectEach(t, "testdata/fixtures/dimmed@2x.png", 1, want)
+}
+
 // TestEngine_Read_ReadsFractionalScales reads the tight Thai rows captured at
 // 1.25 and 1.5 pixels per point, as a display scaled to 125% or 150% draws
 // them. Read as a whole 2x frame, the text comes out at 0.625 or 0.75 of its

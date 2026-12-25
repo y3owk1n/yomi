@@ -112,9 +112,8 @@ func findLuma(l []uint8, w, h int, p Params) []Box {
 	}
 	// Faint text, as grey on white or white on a light bar, differs from its
 	// background by less than Edge. A second pass at LowEdge, run alongside
-	// the first, adds the lines it finds where the first found none and the
-	// background around the line is plain, which leaves out the texture and
-	// photographs a low edge marks.
+	// the first, finds its lines. addFaint keeps those on a plain background, which
+	// leaves out the texture and photographs a low edge marks.
 	lp := p
 	lp.Edge = p.LowEdge
 	var faint []Box
@@ -123,19 +122,82 @@ func findLuma(l []uint8, w, h int, p Params) []Box {
 	out, fused := find(l, w, h, p, false, true)
 	out = refind(l, w, h, p, out, fused)
 	wg.Wait()
-	first := len(out)
+	return addFaint(l, w, h, p, out, faint)
+}
+
+// addFaint adds the faint lines on a plain background to lines, the first pass's.
+// Of text a little over Edge from its background, the first pass finds only the
+// middle of each stroke, and the faint line takes the place of those pieces.
+func addFaint(l []uint8, w, h int, p Params, lines, faint []Box) []Box {
 	var inks []image.Rectangle
-	for _, bs := range [][]Box{out, faint} {
+	for _, bs := range [][]Box{lines, faint} {
 		for _, b := range bs {
 			inks = append(inks, b.Ink)
 		}
 	}
-	for _, b := range faint {
-		if !overlapsAny(b.Ink, out[:first]) && quiet(l, w, h, b.Ink, inks, p.QuietRing) {
-			out = append(out, b)
+	replaced := make([]bool, len(lines))
+	faint = slices.DeleteFunc(faint, func(b Box) bool {
+		pieces, ok := piecesOf(b.Ink, lines)
+		if !ok || len(pieces) > 0 && contrast(l, w, h, b.Ink) > faintMost || !quiet(l, w, h, b.Ink, inks, p.QuietRing) {
+			return true
+		}
+		for _, i := range pieces {
+			replaced[i] = true
+		}
+		return false
+	})
+	kept := lines[:0]
+	for i, b := range lines {
+		if !replaced[i] {
+			kept = append(kept, b)
 		}
 	}
-	return out
+	return append(kept, faint...)
+}
+
+// piecesOf returns the lines that overlap ink, the ink of a faint line. It reports
+// false when one of them has the same bounds to a pixel, or has more than half of
+// its own ink outside the faint line.
+func piecesOf(ink image.Rectangle, lines []Box) ([]int, bool) {
+	var pieces []int
+	for i, b := range lines {
+		both := b.Ink.Intersect(ink)
+		if both.Empty() {
+			continue
+		}
+		same := ink.In(b.Ink.Inset(-1)) && ink.Dx() <= b.Ink.Dx()+1 && ink.Dy() <= b.Ink.Dy()+1
+		if same || 2*both.Dx()*both.Dy() < b.Ink.Dx()*b.Ink.Dy() {
+			return nil, false
+		}
+		pieces = append(pieces, i)
+	}
+	return pieces, true
+}
+
+// faintMost is the most that the ink of faint text differs from its background.
+// The first pass finds the whole strokes of clearer text, and LowEdge marks the
+// blur around them too.
+const faintMost = 100
+
+// contrast returns the most a pixel in ink differs from the commonest luma of
+// the ring around it.
+func contrast(l []uint8, w, h int, ink image.Rectangle) int {
+	var hist [256]int
+	o := ink.Inset(-2).Intersect(image.Rect(0, 0, w, h))
+	for y := o.Min.Y; y < o.Max.Y; y++ {
+		for x := o.Min.X; x < o.Max.X; x++ {
+			if !image.Pt(x, y).In(ink) {
+				hist[l[y*w+x]]++
+			}
+		}
+	}
+	ground, most := commonest(&hist), 0
+	for y := ink.Min.Y; y < ink.Max.Y; y++ {
+		for _, v := range l[y*w+ink.Min.X : y*w+ink.Max.X] {
+			most = max(most, absInt(int(v)-ground))
+		}
+	}
+	return most
 }
 
 // refind finds the lines of each fused box again, from the region around its
@@ -195,15 +257,6 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 		}
 	}
 	return keep
-}
-
-func overlapsAny(r image.Rectangle, boxes []Box) bool {
-	for _, b := range boxes {
-		if r.Overlaps(b.Ink) {
-			return true
-		}
-	}
-	return false
 }
 
 // quietShare is the least share of the ring around a faint line that must
