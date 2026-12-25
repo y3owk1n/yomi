@@ -75,6 +75,29 @@ def bilinear(x, oh, ow):
     return (top * (1 - fy) + bot * fy).astype(np.float32)
 
 
+def erase_underlines(x):
+    h, w = x.shape
+
+    def inked(y0, y1, a, b, floor):
+        return (x[y0:y1, a:b] >= np.float32(floor)).any(axis=0).mean()
+
+    thin = max(2, h // 10)
+    for y in range(h - 3, h // 2 - 1, -1):
+        edge = np.flatnonzero(np.diff(np.pad(x[y] >= 0.5, 1).astype(np.int8)))
+        for a, b in edge.reshape(-1, 2):
+            if 5 * (b - a) < 4 * h:
+                continue
+            top = y
+            while y - top < thin and inked(top - 1, top, a, b, 0.5) >= 0.9:
+                top -= 1
+            if (y - top == thin
+                    or inked(top - 1, top, a, b, 0.5) > 0.02 and np.ptp(x[y, a:b]) > np.float32(0.03)
+                    or inked(y + 1, min(h, y + 1 + thin), a, b, 0.25) > 0.15
+                    or inked(max(0, top - h // 2), top - 1, a, b, 0.5) < 0.4):
+                continue
+            x[top:y + 1, max(0, a - 1):min(w, b + 1)] = 0
+
+
 def erase_rules(x):
     h, w = x.shape
 
@@ -124,6 +147,7 @@ def prepare(rgb):
     """RGB uint8 crop (h, w, 3) -> float32 (H, W') ink map."""
     x = ink(luma(rgb))
     erase_rules(x)
+    erase_underlines(x)
     k = x.shape[0] // H
     if k >= 2:
         x = box_down(x, k)
