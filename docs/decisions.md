@@ -680,6 +680,38 @@ larger glyph do not set the x-height. Held-out websites rose from 84.8 to
 between linked words, which joined them. The eraser now takes faint but even
 runs below the baseline. An article page rose 2.4 to 3.1 points.
 
+**Underlined links in every script (2026-12-26).** The eraser looked only in the bottom
+quarter of a crop, for lines at least as long as the crop is tall. Chinese, Japanese and
+Korean crops are taller, so their underlines sit above that quarter, and a link of a few
+words is shorter. A second pass now takes any thin line in the lower half that is at least
+0.8 of the crop's height long, with text above it and nearly nothing below. Letters can
+stand on a flat stroke too, as in 工 or a joined Arabic word. A line that letters touch must
+be of one strength.
+
+The test is 54 pages of links in nine languages, rendered in WebKit with and without
+underlines, at 2x and box-filtered to 1x. Characters read right at 2x:
+
+| | No underline | Before | Now |
+| --- | --- | --- | --- |
+| Simplified Chinese | 98.2% | 83.1% | 97.7% |
+| Traditional Chinese | 99.0% | 80.1% | 98.6% |
+| Japanese | 99.0% | 85.8% | 99.0% |
+| Korean | 99.1% | 86.4% | 98.9% |
+| Thai | 99.5% | 96.7% | 99.4% |
+| Hindi | 99.0% | 91.6% | 95.8% |
+| English | 99.6% | 98.8% | 99.1% |
+
+Russian gained 0.3 points and Arabic stayed level. No language lost at 1x, where Chinese,
+Japanese and Korean gained 7 to 10. The held-out websites won 13 words and lost 1. The
+rendered sets and the development websites won 11 and lost 3. The real captures and CPU
+time did not change. The pass changed none of 6,000 crops from the rendered sets, so the
+models still see what they were trained on.
+
+Rejected: a least length of 0.5, which erased the strokes of 工 and 크 and lost 498 words.
+Allowing a faint edge below the line erased Arabic strokes in a real capture, and running
+the new pass before the old one cost English 3 points of words at 1x. A strikethrough still
+ruins the letters it crosses. Only 6 to 31% of such words read.
+
 **Faint text (2026-11-25, 2026-11-26).** A second pass at a lower edge finds
 grey text, kept only on plain ground. A lower edge everywhere cost held-out
 websites 1.5 points. The plain-ground test first required the whole ring to

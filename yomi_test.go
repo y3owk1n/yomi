@@ -1218,8 +1218,9 @@ func TestEngine_Read_ReadsLargeType(t *testing.T) {
 
 // TestEngine_Read_ReadsUnderlinedLinksAsWords reads underlined links, whose
 // underline fills the gaps between words, and expects the spaces: a row of
-// links, and a link in serif body text whose underline falls across two pixel
-// rows at 1x and once read "commit move" as "commit_oxg".
+// links, a link in serif body text whose underline falls across two pixel
+// rows at 1x and once read "commit move" as "commit_oxg", and links of a few
+// characters inside Chinese sentences, which once read 文件夹 as 文往夹.
 func TestEngine_Read_ReadsUnderlinedLinksAsWords(t *testing.T) {
 	e := routedEngine(t)
 	for _, tt := range []struct {
@@ -1230,6 +1231,7 @@ func TestEngine_Read_ReadsUnderlinedLinksAsWords(t *testing.T) {
 		{"heading-links.png", 1, []string{"Pull requests", "Security and quality"}},
 		{"serif-links.png", 1, []string{"share commit move rename"}},
 		{"serif-links@2x.png", 2, []string{"share commit move rename"}},
+		{"links-in-chinese@2x.png", 2, []string{"选择需要同步的文件夹 删除的文件会保留三十天 按下回车键重新命名"}},
 	} {
 		t.Run(tt.frame, func(t *testing.T) {
 			lines, err := e.Read(context.Background(), loadFrame(t, "testdata/fixtures/"+tt.frame), tt.scale)

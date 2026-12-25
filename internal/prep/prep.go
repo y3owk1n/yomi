@@ -205,6 +205,7 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 		x[i] = min(1, max(0, (float32(b[i])-float32(v))*sign/span))
 	}
 	eraseRules(x, h, w)
+	eraseUnderlines(x, h, w)
 
 	if k := h / height; k >= 2 {
 		nh, nw := h/k, w/k
@@ -318,6 +319,59 @@ func (s *scratch) dilateCols(g []uint8, h, w, kh int) {
 	}
 	for y := range h {
 		maxInto(g[y*w:y*w+w], suf[y*w:], pre[(y+kh-1)*w:])
+	}
+}
+
+// eraseUnderlines clears the underlines that eraseRules leaves, those above the
+// bottom quarter and those under a few words. Chinese, Japanese and Korean
+// crops are tall, so their underlines sit higher. An underline is a thin band
+// in the lower half, at least 0.8 of the crop's height long, with text above it
+// and nearly nothing below. Letters can stand on a flat stroke too, as in 工 or
+// a joined Arabic word. A letter's stroke has a soft edge below it or varies in
+// strength, so a band that letters touch must be of one strength. A band on the
+// last two rows is a button's edge.
+func eraseUnderlines(x []float32, h, w int) {
+	// inked is the share of columns a to b with ink of at least floor in rows
+	// y0 to y1.
+	inked := func(y0, y1, a, b int, floor float32) float64 {
+		n := 0
+		for c := a; c < b; c++ {
+			for y := y0; y < y1; y++ {
+				if x[y*w+c] >= floor {
+					n++
+					break
+				}
+			}
+		}
+		return float64(n) / float64(b-a)
+	}
+	thin := max(2, h/10)
+	for y := h - 3; y >= h/2; y-- {
+		row := x[y*w : y*w+w]
+		for b := 0; b < w; b++ {
+			a, lo, hi := b, float32(1), float32(0)
+			for b < w && row[b] >= 0.5 {
+				lo, hi = min(lo, row[b]), max(hi, row[b])
+				b++
+			}
+			if 5*(b-a) < 4*h {
+				continue
+			}
+			top := y
+			for y-top < thin && inked(top-1, top, a, b, 0.5) >= 0.9 {
+				top--
+			}
+			if y-top == thin ||
+				inked(top-1, top, a, b, 0.5) > 0.02 && hi-lo > 0.03 ||
+				inked(y+1, min(h, y+1+thin), a, b, 0.25) > 0.15 ||
+				inked(max(0, top-h/2), top-1, a, b, 0.5) < 0.4 {
+				continue
+			}
+			// The pixel past each end can be partly covered.
+			for r := top; r <= y; r++ {
+				clear(x[r*w+max(0, a-1) : r*w+min(w, b+1)])
+			}
+		}
 	}
 }
 

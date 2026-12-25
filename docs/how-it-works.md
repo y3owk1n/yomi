@@ -155,9 +155,9 @@ does the same in training, and the two must stay in step.
   halo beside every stroke, a background up to 32 levels past the crop's own
   on the side away from the ink counts as the crop's own.
 - **Ink map.** Each pixel's distance from its background toward the ink
-  extreme, from 0 to 1. Underlines below the baseline are erased, since
-  browsers draw them under the spaces between words. The map is box-filtered
-  and then resampled to 32 rows.
+  extreme, from 0 to 1. Underlines are erased, since browsers draw them under
+  the spaces between words and against the feet of Chinese, Japanese and
+  Korean characters. The map is box-filtered and then resampled to 32 rows.
 
 ## Route
 
