@@ -179,6 +179,30 @@ real captures.
 network that read it before. On 28 real captures that was 1.7% of the width the networks
 read, too little for a cache.
 
+**Not adopted: keeping the reads of a line between frames (2026-12-25).** Neru reads a window
+again after each scroll in vim mode, and many lines are the same as before. A trial kept what
+each network read, under a hash of its input. A later line with the same input took that read.
+The views are cuts of 43 development websites at 2x, five eighths of the page tall. The trial
+read the top of a page, then a second view. These are the means of the second read on an M5,
+with every recognizer Neru loads:
+
+| Second view | Width not read again | Time before | after | CPU time before | after |
+|---|---|---|---|---|---|
+| Scrolled by half its height | 35% | 32.1 ms | 25.6 ms | 200 ms | 151 ms |
+| Scrolled by 40 points | 74% | 27.7 ms | 15.9 ms | 178 ms | 84 ms |
+| Scrolled by 37.5 points | 1% | 28.3 ms | 28.1 ms | 181 ms | 180 ms |
+| A box drawn over part of it | 81% | 25.8 ms | 13.7 ms | 164 ms | 71 ms |
+| Another page | 1% | 27.3 ms | 27.5 ms | 173 ms | 172 ms |
+
+The text, boxes and confidence did not change. The reads of a whole page took a median of
+124 KB. Cuts of one screenshot are the best case, since a real scroll can also redraw other
+parts of the page.
+
+A scroll of half a page in Neru would gain about 6 ms, and Neru waits at least 150 ms between
+scrolls. yomi would have to keep the text of the last frame in memory, and its package
+documentation says it keeps nothing past the call. Neru already skips the read after a scroll
+when no pixel changed.
+
 **One copy of the weights (2026-12-25).** The models Neru loads took 22.3 MB of memory between
 reads, and now take 15.8. yomi kept most weights twice, in the order of the file and in the
 order the kernels read. Each layer now decodes its own weights and keeps the second only.
