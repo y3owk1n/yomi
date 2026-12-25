@@ -182,7 +182,8 @@ var (
 	toPersian = map[rune]rune{'ي': 'ی', 'ك': 'ک'}
 )
 
-func settleYehKaf(lines []Line) {
+// settleYehKaf reports whether the page's letters settled on Persian's.
+func settleYehKaf(lines []Line) bool {
 	votes := 0
 	for _, l := range lines {
 		for _, w := range l.Words {
@@ -225,4 +226,35 @@ func settleYehKaf(lines []Line) {
 			w.Text = string(rs)
 		}
 	}
+	return votes > 0
+}
+
+// settleTehMarbuta reads ة at the end of a word of a Persian page as هٔ. The
+// two draw nearly alike in small type, and Persian ends almost no word in ة. A
+// word with the article ال is Arabic, as العربية is in a list of languages.
+func settleTehMarbuta(lines []Line) {
+	for _, l := range lines {
+		for i := range l.Words {
+			if w := &l.Words[i]; !strings.Contains(w.Text, "ال") {
+				splitHehHamza(w, 'ة')
+			}
+		}
+	}
+}
+
+// splitHehHamza writes each letter in w that ends a run of Arabic letters as
+// ه and the hamza above it, which share the letter's box. Persian spells هٔ
+// so, and the recognizer reads it as the one letter ۀ.
+func splitHehHamza(w *Word, letter rune) {
+	if !strings.ContainsRune(w.Text, letter) {
+		return
+	}
+	rs := []rune(w.Text)
+	for i := len(rs) - 1; i >= 0; i-- {
+		if rs[i] == letter && (i+1 == len(rs) || !isArabicLetter(rs[i+1])) {
+			rs = slices.Replace(rs, i, i+1, 'ه', '\u0654')
+			w.Chars = slices.Insert(w.Chars, i, w.Chars[i])
+		}
+	}
+	w.Text = string(rs)
 }

@@ -469,6 +469,7 @@ func (p *page) words(l prepared, r reading) []Word {
 	settleQuotes(words)
 	for i := range words {
 		logicalOrder(&words[i])
+		splitHehHamza(&words[i], 'ۀ')
 	}
 	return words
 }

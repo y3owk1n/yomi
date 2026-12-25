@@ -1077,6 +1077,20 @@ busiest band of 17 levels, then its commonest luma, handles both.
 like Persian ی and ک at the start and middle of a word, and the recognizer
 often chose the Persian letter. Arabic interface text rose about 2 points.
 
+**The Persian ending هٔ is spelled as two characters (2026-12-25).** Persian text spells
+it as ه and a hamza above, U+0654. Firefox's Persian strings have it 26 times and four
+Persian string files of Mac apps 152 times. None has the one letter ۀ. The recognizer
+reads ۀ, so none of the 26 words matched at either scale. Now ۀ comes back as the two
+characters, which share its box.
+
+In small type the recognizer also reads the ending as the Arabic ة. On a page that
+settles on Persian letters, a final ة is now هٔ. Words with the article ال stay, since
+a Persian page can list العربية among its languages. A page of under 30 words is too
+short to tell Persian from Urdu, so there ة stays too.
+
+Of 52 reads of those words 47 are now right, up from none. No other word changed on any
+development set, in the real captures or in the held-out sets.
+
 **Neighbouring lines are blanked (2026-11-25).** The bottom of the line above
 and the top of the one below, inside a tight crop, made the recognizer
 misread the line. Held-out websites reached 88.4%.
@@ -1303,8 +1317,6 @@ same pixels.
 ## Open problems
 
 - Arabic trails Vision by 4 to 8 points on the open set.
-- Persian هٔ, as in شمارهٔ, never reads right, since no model has U+0654. The open
-  set has 26 such words.
 - Arabic words with two or more vowel signs mostly misread, even with
   `models/rtlmarks`.
 - Short Persian labels still misread often, as دانلود does at some sizes.

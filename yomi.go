@@ -189,7 +189,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 			out = append(out, l)
 		}
 	}
-	settleYehKaf(out)
+	if settleYehKaf(out) && arabicOrPersian(out) {
+		settleTehMarbuta(out)
+	}
 	return out, nil
 }
 
