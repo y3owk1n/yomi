@@ -241,6 +241,27 @@ check refused 6,855 of them. yomi read a frame with each of the other 1,329, and
 out of bounds.
 The text, boxes and confidence of the development sets and the real captures stayed the same.
 
+**One kernel call for a row of a depthwise layer (2026-12-25).** A depthwise layer called a kernel
+once for each weight and row, and the calls took longer than the arithmetic. yomi now copies each
+channel into rows padded with zeros. One call adds all the weights of an output row, and the ends
+of a row need no loop of their own. That loop is what made the kernel of four weights slow.
+
+A line under sixteen steps used to go through a kernel of eight steps or scalar code. It is now
+padded to sixteen, and the kernel of eight steps is gone. These are medians of nine runs with reads
+in a row and six with reads 400 ms apart, on an M5 with other programs running:
+
+| Frame at 2x | CPU time, in a row | CPU time, 400 ms apart |
+|---|---|---|
+| GitHub Explore | -24% | -17% |
+| Chinese Wikipedia | -15% | -14% |
+| Al Jazeera | -22% | -16% |
+| Russian Wikipedia | -15% | -10% |
+
+The time to read a frame fell by 18% in a row and by 11% apart. On arm64 the text, boxes and
+confidence stayed the same to the last bit. On x86 they were not compared. The last columns of a
+row and lines under sixteen steps now use fused multiply-adds there, so the last bits of a score
+can differ.
+
 **Two rereads of the wrong pixels (2026-12-24).** At the end of a CJK line, the crop for
 reading a Latin run again ran past the last column and copied pixels of the next row. Those
 columns are now blank. The confidence changed in 7 of 1,230 reads, and in 1 of 154 on the
