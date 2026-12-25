@@ -27,6 +27,14 @@ line and has every case in which it is read again. `words.go` makes words of a r
 scale box-filters the frame down. A fractional scale such as 1.25
 resamples it by area.
 
+**Fills.** Selected text sits on a fill that ends at its first and last letter, so
+its rows have no run of plain background to compare a letter with. Before anything
+else the finder looks for such fills, and for tags and small buttons. A fill is a band
+of one luma, 11 to 64 pixels tall, with the page past both sides and text across it. A
+selection of several lines is a band for each line. Every pixel of a fill gets the luma
+that is as far from the page's as it was from the fill's, so the line looks as it
+would unselected.
+
 **Ink.** Each row splits into runs: six or more pixels within six luma levels
 of each other. A run is background when it is at the level of the row's
 longest run or too long to be the inside of a stroke. A pixel that is not
@@ -154,6 +162,8 @@ does the same in training, and the two must stay in step.
   frame read at a fractional scale, which was downsampled and so has a faint
   halo beside every stroke, a background up to 32 levels past the crop's own
   on the side away from the ink counts as the crop's own.
+- **Fills behind part of a line.** The fills the finder found are taken out of the
+  crop the same way, and their text gets the contrast of the text beside them.
 - **Fill.** When a border or the end of a colour closes around the line on all
   four sides, as around a tag or selected text, everything past it counts as
   background. Without this a border reads as brackets, and text on a tight fill

@@ -53,6 +53,8 @@ type Crop struct {
 	// pixel past it reads as background. Empty is the whole crop, as in
 	// train/prep.py.
 	Fill image.Rectangle
+	// Bands are the fills behind parts of the line. They are taken out first.
+	Bands []Band
 	// Resampled says the frame was scaled from another resolution, as a
 	// fractional display scale is, which train/prep.py never sees.
 	Resampled bool
@@ -114,6 +116,7 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 			g[y*w+x] = uint8((299*int32(p[0]) + 587*int32(p[1]) + 114*int32(p[2])) / 1000)
 		}
 	}
+	flatten(g, w, r, in, c.Bands)
 	inside := in.Intersect(c.Fill)
 	if !inside.Empty() {
 		in = inside

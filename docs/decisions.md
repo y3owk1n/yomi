@@ -1459,6 +1459,43 @@ the first pass's line when it covers 80% of the faint one, which read 211 fewer 
 words. Splitting touching rows in the faint pass too, which changed nothing on the
 dimmed sets.
 
+**Fills behind text are taken out first (2026-12-26).** On text with a selection yomi
+read about 7 of 10 selected words. In a row that crosses the letters there is no run of
+the fill long enough to be background, so the whole row was ink, and was cleared as a
+rule. A line with only some of it selected has two backgrounds, and one half came out
+garbled. The finder now finds each fill and gives it the page's luma, keeping how far each
+pixel was from the fill. The reader does the same to its crop.
+
+The test is 32 pages in WebKit with text in four languages, two fonts and 11 pairs of
+selection colours, as macOS, VS Code and Vim themes have, on light and dark. Selected
+words read right:
+
+| | Before | After |
+| --- | --- | --- |
+| Part of a line, or a whole one | 68.9% | 91.1% |
+| Several lines | 73.4% | 94.8% |
+
+At 1x they went from 61.9 to 90.4% and from 72.0 to 92.3%. The words beside a selection went from 95.0 to 95.7% and from 85.0 to 93.4%. Tags and
+small buttons gain too. The held-out websites won 28 words and lost 10. The rendered sets
+did not change, and the development websites lost one word. The real captures gained 2
+characters, with 7 more read where there is no text. Time per read did not change.
+
+Rejected on the way:
+
+- Clearing a long run of ink except the pixels that stand out from its commonest luma. It
+  took joined letters for a fill, and won 119 words and lost 82.
+- The same with a plain row of the fill above and below. The tail of a g or a p fills the
+  row below, so most selections were missed.
+- Looser limits for a fill. The bar of a large 7, the inside of 國 and the gap between
+  two tall letters all passed, which lost up to 577 words. A fill must be at least as
+  wide as it is tall, with no more of it within 20 pixels of its sides.
+
+**Not adopted: a vote on the height of capitals (2026-12-26).** A line whose letters are
+all of one height takes them as lowercase or capitals from the nearest line with two
+heights, so one line can change the crops of a whole page. Letting every line on the page
+vote read 46 more words of 3,000 on pages of short labels. It won 565 words and lost 528
+on the development sets, and the real captures lost 9 characters.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars

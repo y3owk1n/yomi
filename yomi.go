@@ -136,10 +136,10 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		return nil, err
 	}
 	scale = max(1, scale)
-	boxes, tinted, whole := linefind.Find(frame, scale, linefind.DefaultParams())
+	boxes, tinted, whole, fills := linefind.Find(frame, scale, linefind.DefaultParams())
 	maps := prep.NewMaps()
 	defer maps.Free()
-	p := &page{Engine: e, frame: frame, maps: maps, scale: scale, boxes: boxes}
+	p := &page{Engine: e, frame: frame, maps: maps, scale: scale, boxes: boxes, fills: fills}
 	// Longest lines first, so no worker is left with a long one at the end.
 	order := indices(len(boxes))
 	sort.Slice(order, func(a, b int) bool { return boxes[order[a]].Crop.Dx() > boxes[order[b]].Crop.Dx() })
