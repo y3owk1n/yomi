@@ -44,15 +44,17 @@ func DefaultParams() Params {
 // line's marks. Han is the crop for a line of one height that Crop pads as
 // lowercase, were its glyphs Han, and empty for any other line. Bold is the crop
 // of a line of display type whose x-height may be that of pieces of its letters,
-// were they Latin, and empty for any other line. Notes are the footnote marks in
-// the line. Parts are the line in two, cut where its type size changes, as at a
-// headword beside its smaller pronunciation, and nil for any other line. Cuts are
-// the line in two at each gap where the size may change.
+// were they Latin, and empty for any other line. Glyph is the crop of a line of
+// large type whose blobs are pieces of its glyphs, were they Han, kana or Hangul,
+// and empty for any other line. Notes are the footnote marks in the line. Parts
+// are the line in two, cut where its type size changes, as at a headword beside
+// its smaller pronunciation, and nil for any other line. Cuts are the line in two
+// at each gap where the size may change.
 type Box struct {
-	Crop, Ink, Han, Bold image.Rectangle
-	Notes                []Note
-	Parts                []Box
-	Cuts                 [][]Box
+	Crop, Ink, Han, Bold, Glyph image.Rectangle
+	Notes                       []Note
+	Parts                       []Box
+	Cuts                        [][]Box
 }
 
 // Find returns the lines in img, and the coloured lines that differ from their
@@ -177,6 +179,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			}
 			if !f.Bold.Empty() {
 				f.Bold = place(f.Bold)
+			}
+			if !f.Glyph.Empty() {
+				f.Glyph = place(f.Glyph)
 			}
 			for i, n := range f.Notes {
 				f.Notes[i] = Note{n.Ink.Add(r.Min), n.Digits.Add(r.Min)}
@@ -305,6 +310,8 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		}
 		if s.boldXH > 0 {
 			b.Bold = crop(s.boldBase, s.boldXH, int(sideXH*s.boldXH+0.5))
+		} else if ln.h() >= displayMinH && ln.w() >= ln.h() && s.xh <= glyphPiece*float64(ln.h()) && !overlapped(lines[i].rect(), lines, i) {
+			b.Glyph = crop(ln.y1, hanXH*float64(ln.h()), side)
 		}
 		b.Notes = notes(ln.members, s.base)
 		b.Parts, b.Cuts = ln.parts(small, image.Rect(0, 0, w, h))

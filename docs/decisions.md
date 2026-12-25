@@ -1316,6 +1316,22 @@ Cutting text that overlaps another line, where 東京都渋谷区 lost its last 
 its own. A limit of 1.25 times, which cut plain rows at an accent or a tail and lost 5
 more words. A limit of 1.75, with 3 fewer rows beside a photo.
 
+**Large Han, kana and Hangul lines get a second crop (2026-12-25).** In thin type of
+20 px and up the finder has the strokes of a glyph as separate blobs, and takes their
+height for the x-height. The crop then cuts off the top of the row, and 光学文字認識 read as
+形学プ字烈識. When the x-height is at most half the height of such a line, yomi reads it
+again from a crop sized as Han. The new reading stays when it is surer by over 0.1. A
+line that overlaps another is half of a row. The join above puts the halves together,
+so they get no second crop.
+
+The real captures gained 4 characters and no strays. The development sets won a word
+and lost none. Of 864 rendered headings in the three scripts, 481 read exactly, up
+from 418.
+
+Rejected: that crop as the only one, which lost Korean characters. That crop for half
+rows too, where each half of 東京都渋谷区 read as the whole row. Leaving half rows out costs
+5 of the 864 headings.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars

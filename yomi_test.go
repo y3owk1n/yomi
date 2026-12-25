@@ -796,6 +796,13 @@ func TestEngine_Read_KeepsLargeCJKHeadingsWhole(t *testing.T) {
 	expectEach(t, "testdata/fixtures/cjk-headings@2x.png", 3, []string{"最新消息", "産品介紹", "東京都渋谷区", "시작하기"})
 }
 
+// TestEngine_Read_ReadsLightCJKHeadings reads headings at 48 px in thin strokes,
+// whose glyphs the finder has in pieces. The crop once cut off the top of the row,
+// and 光学文字認識 read as 形学プ字烈識.
+func TestEngine_Read_ReadsLightCJKHeadings(t *testing.T) {
+	expectEach(t, "testdata/fixtures/cjk-headings-light@2x.png", 1, []string{"系统设置", "机器学习概论", "光学文字認識"})
+}
+
 // TestEngine_Read_ReadsTextBesideAPhoto reads four rows, two of them beside the
 // foot of a photo, whose pieces once joined the row and made its crop too tall.
 func TestEngine_Read_ReadsTextBesideAPhoto(t *testing.T) {

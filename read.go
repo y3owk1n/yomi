@@ -1,6 +1,7 @@
 package yomi
 
 import (
+	"image"
 	"slices"
 	"strings"
 	"unicode"
@@ -31,7 +32,10 @@ func (p *page) read(i int, l prepared) []Word {
 		l, r = p.tallRead(i, l, r)
 	}
 	if r.by == p.base && !p.region {
-		l, r = p.boldRead(i, l, r)
+		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
+	}
+	if family == "cjk" && !p.region {
+		l, r = p.reread(i, p.boxes[i].Glyph, glyphCropLead, l, r)
 	}
 	if family == "cjk" && r.by != p.base {
 		r = p.latinRuns(l, r)
@@ -120,18 +124,22 @@ func (p *page) readPhonetic(l prepared, r reading) reading {
 	return r
 }
 
-// boldRead reads line i, a bold headline, again from the crop its rows of ink
-// give, and returns the surer reading with the line it came from. Lines of
-// other scripts have Bold crops too, wrong ones.
-func (p *page) boldRead(i int, l prepared, r reading) (prepared, reading) {
-	if p.boxes[i].Bold.Empty() {
+// glyphCropLead is how much surer the read from a line's Glyph crop must be.
+const glyphCropLead = 0.1
+
+// reread reads line i, a headline, again from crop, its Bold or Glyph, when it has
+// one. The new reading stays when it is surer by over lead. It returns the reading
+// that stays with the line it came from. Lines of other scripts have these crops
+// too, wrong ones.
+func (p *page) reread(i int, crop image.Rectangle, lead float64, l prepared, r reading) (prepared, reading) {
+	if crop.Empty() {
 		return l, r
 	}
-	q := p.prepare(i, p.boxes[i].Bold)
+	q := p.prepare(i, crop)
 	if q.x == nil {
 		return l, r
 	}
-	if b := r.by.read(q.x, q.w); b.sureness() > r.sureness() {
+	if b := r.by.read(q.x, q.w); b.sureness() > r.sureness()+lead {
 		return q, b
 	}
 	return l, r
