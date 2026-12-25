@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -78,6 +79,33 @@ func TestModel_Forward_MatchesTrainingReference(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// TestModel_Forward_ReadsOnlyItsLine reads lines one and two columns wide, each
+// after two different wide ones. The scores once came from the line before, or
+// the read crashed when there was none.
+func TestModel_Forward_ReadsOnlyItsLine(t *testing.T) {
+	m, err := Load(os.DirFS("../../models/router"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := func(w int, v float32) []float32 {
+		x := make([]float32, m.Height*w)
+		for i := range x {
+			x[i] = v
+		}
+		return x
+	}
+	for w := 1; w <= 2; w++ {
+		var got [2][]float32
+		for i, before := range []float32{0, 1} {
+			m.Forward(line(400, before), 400)
+			got[i], _, _ = m.Forward(line(w, 0.5), w)
+		}
+		if !slices.Equal(got[0], got[1]) {
+			t.Errorf("%d columns: %v after one line, %v after another", w, got[0], got[1])
 		}
 	}
 }

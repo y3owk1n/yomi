@@ -555,6 +555,9 @@ func depthwise(l *layer, x, y tensor, s *scratch) {
 				for kx := range l.Kw {
 					kv := k[ky*l.Kw+kx]
 					off := kx*l.Dw - l.Pw // ix = ox*Sw + off
+					if off >= x.w {
+						continue // past the end of a line this narrow
+					}
 					// valid ox: 0 <= ox*Sw+off < x.w
 					ox0 := 0
 					if off < 0 {
