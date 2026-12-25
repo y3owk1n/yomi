@@ -296,6 +296,22 @@ func TestEngine_Read_ReadsAHeadwordCloseToSmallerText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsHeadwordsInTheirOwnCase reads headwords beside smaller
+// text. The finder is not sure where to cut these lines. The crop was too low for
+// the headwords, and essence read as eSSenCe.
+func TestEngine_Read_ReadsHeadwordsInTheirOwnCase(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-case@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"essence", "wizard", "xylophone noun, singular", "music video", "zigzag noun, singular", "excuse me", "vexed"} {
+		if !strings.Contains("\n"+got, "\n"+want+" ") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsRowsTheEdgeCuts reads a list scrolled so that the top
 // edge cuts 3 px off its first row and the bottom edge 3 px off its last. Both
 // once misread or went unread.

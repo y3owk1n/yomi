@@ -258,76 +258,38 @@ const (
 	sizeBase = 0.12 // most the two baselines may differ, in those heights
 	sizeCap  = 1.3  // least ratio of the capitals
 	sizeXH   = 1.4  // least ratio of the x-heights
-	sizeMean = 1.2  // least ratio of the mean heights, a cheap test made first
+	sizeMean = 1.2  // least ratio of the mean heights
+)
+
+// What makes a gap one where the type size may change.
+const (
+	cutMin  = 2    // fewest marks on each side
+	cutMean = 1.05 // least ratio of the mean heights
 )
 
 // parts cuts a line where its type size changes and crops each side to its own
 // size. A crop of the whole line fits the smaller type and cuts the tops off
 // the larger. The gap may hold none of the small marks, which are not members.
-// It returns nil for a line of one size.
-func (l line) parts(marks []blob, frame image.Rectangle) []Box {
-	if len(l.members) < 2*sizeMin || l.h() < sizeBig {
-		return nil
+// parts is nil for a line of one size. cuts has the line cut at each wide gap with
+// taller letters on one side, where the size may change.
+func (l line) parts(marks []blob, frame image.Rectangle) (parts []Box, cuts [][]Box) {
+	if len(l.members) < 2*cutMin || l.h() < sizeBig {
+		return nil, nil
 	}
 	type side struct {
-		base    int
-		xh, cap float64
+		base, letters int
+		xh, cap       float64
 	}
-	measure := func(ms []blob) (side, bool) {
+	measure := func(ms []blob) side {
 		base, hs := line{members: ms}.metrics()
-		if len(hs) < sizeMin {
-			return side{}, false
+		if len(hs) == 0 {
+			return side{}
 		}
-		sd := side{base, float64(hs[len(hs)/4]), float64(hs[len(hs)-1])}
+		sd := side{base, len(hs), float64(hs[len(hs)/4]), float64(hs[len(hs)-1])}
 		if sd.cap < 1.25*sd.xh { // one height, taken as lowercase
 			sd.cap = 1.3 * sd.xh
 		}
-		return sd, true
-	}
-	ms := slices.Clone(l.members)
-	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
-	total := 0
-	for _, m := range ms {
-		total += m.h()
-	}
-	var a, b side
-	cut, at, best := 0, 0, 0.0
-	end, sum := ms[0].x1, 0
-	for k := 1; k < len(ms); k++ {
-		sum += ms[k-1].h()
-		lo, hi := end, ms[k].x0
-		end = max(end, ms[k].x1)
-		if k < sizeMin || len(ms)-k < sizeMin || float64(hi-lo) < sizeGap*sizeBig {
-			continue
-		}
-		// Text of one size has about the same mean height on both sides.
-		nl, nr := float64(k), float64(len(ms)-k)
-		left, right := float64(sum)/nl, float64(total-sum)/nr
-		if max(left, right) < sizeMean*min(left, right) {
-			continue
-		}
-		lo, hi = l.widestGap(marks, lo, hi)
-		gap := float64(hi - lo) // blur at the edges hides up to a pixel of it
-		p, ok1 := measure(ms[:k])
-		q, ok2 := measure(ms[k:])
-		if !ok1 || !ok2 {
-			continue
-		}
-		large, small := p, q
-		if q.cap > p.cap {
-			large, small = q, p
-		}
-		if large.cap < max(sizeBig, sizeCap*small.cap) || large.xh < sizeXH*small.xh || gap < sizeGap*large.cap ||
-			float64(absInt(p.base-q.base)) > max(1, sizeBase*large.cap) {
-			continue
-		}
-		// Keep the cut that best divides the heights in two.
-		if v := nl * nr * (left - right) * (left - right); v > best {
-			cut, at, best, a, b = k, (lo+hi+1)/2, v, p, q
-		}
-	}
-	if cut == 0 {
-		return nil
+		return sd
 	}
 	box := func(x0, x1 int, ms []blob, s side) Box {
 		all := boundsOf(ms)
@@ -337,10 +299,57 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 			Ink:  image.Rect(x0, all.y0, x1, all.y1+1).Intersect(frame),
 		}
 	}
-	return []Box{
-		box(l.x0-int(sideXH*a.xh+0.5), at, ms[:cut], a),
-		box(at, l.x1+1+int(sideXH*b.xh+0.5), ms[cut:], b),
+	ms := slices.Clone(l.members)
+	sort.Slice(ms, func(i, j int) bool { return ms[i].x0 < ms[j].x0 })
+	total := 0
+	for _, m := range ms {
+		total += m.h()
 	}
+	best := 0.0
+	end, sum := ms[0].x1, 0
+	for k := 1; k < len(ms); k++ {
+		sum += ms[k-1].h()
+		lo, hi := end, ms[k].x0
+		end = max(end, ms[k].x1)
+		if k < cutMin || len(ms)-k < cutMin || float64(hi-lo) < sizeGap*sizeBig {
+			continue
+		}
+		// Text of one size has about the same mean height on both sides.
+		nl, nr := float64(k), float64(len(ms)-k)
+		left, right := float64(sum)/nl, float64(total-sum)/nr
+		ratio := max(left, right) / min(left, right)
+		if ratio < cutMean {
+			continue
+		}
+		lo, hi = l.widestGap(marks, lo, hi)
+		gap := float64(hi - lo) // blur at the edges hides up to a pixel of it
+		a, b := measure(ms[:k]), measure(ms[k:])
+		if a.letters == 0 || b.letters == 0 {
+			continue
+		}
+		large, small := a, b
+		if b.cap > a.cap {
+			large, small = b, a
+		}
+		if large.cap < max(sizeBig, small.cap) || large.xh < small.xh || gap < sizeGap*large.cap {
+			continue
+		}
+		at := (lo + hi + 1) / 2
+		cuts = append(cuts, []Box{
+			box(l.x0-int(sideXH*a.xh+0.5), at, ms[:k], a),
+			box(at, l.x1+1+int(sideXH*b.xh+0.5), ms[k:], b),
+		})
+		if min(k, len(ms)-k, a.letters, b.letters) < sizeMin || ratio < sizeMean ||
+			large.cap < sizeCap*small.cap || large.xh < sizeXH*small.xh ||
+			float64(absInt(a.base-b.base)) > max(1, sizeBase*large.cap) {
+			continue
+		}
+		// Keep the cut that best divides the heights in two.
+		if v := nl * nr * (left - right) * (left - right); v > best {
+			best, parts = v, cuts[len(cuts)-1]
+		}
+	}
+	return parts, cuts
 }
 
 // widestGap returns the ends of the widest run of columns between x0 and x1
