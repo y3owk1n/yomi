@@ -37,7 +37,9 @@ type Model struct {
 }
 
 // LoadModel reads a model (model.json and weights.bin) from fsys. Model
-// packages call it on their embedded files.
+// packages call it on their embedded files. It returns an error for a model
+// whose layers, weights and alphabet do not fit together, or that reads lines
+// of a height other than 32 rows.
 func LoadModel(fsys fs.FS) (*Model, error) {
 	net, err := nn.Load(fsys)
 	if err != nil {

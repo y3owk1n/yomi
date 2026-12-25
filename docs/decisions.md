@@ -229,6 +229,18 @@ Rejected: a kernel that adds four weights of a depthwise convolution in one pass
 frames took 1 to 3% more CPU time with it. The ends of each row need a slower loop, and that
 took longer than the shared pass saved.
 
+**A model file is checked when it loads (2026-12-25).** The vector kernels take their sizes from
+model.json and do not check them. One test file had a layer taken out and the next one edited. A
+kernel would have read 38,272 floats from an input of 19,136. yomi now compares each layer with
+the one before it, with the weights and with the alphabet, and returns an error when they do not
+fit. It also refuses a height other than 32 rows, and padding that drops or adds steps at the
+ends of a line. Every model in yomi passes.
+
+A test made 8,184 damaged files from six of the models, each with one or two random changes. The
+check refused 6,855 of them. yomi read a frame with each of the other 1,329, and no kernel went
+out of bounds.
+The text, boxes and confidence of the development sets and the real captures stayed the same.
+
 **Two rereads of the wrong pixels (2026-12-24).** At the end of a CJK line, the crop for
 reading a Latin run again ran past the last column and copied pixels of the next row. Those
 columns are now blank. The confidence changed in 7 of 1,230 reads, and in 1 of 154 on the
