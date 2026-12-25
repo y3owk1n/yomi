@@ -20,6 +20,7 @@ import (
 	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
+	"github.com/y3owk1n/yomi/models/rtlmarks"
 	"github.com/y3owk1n/yomi/models/sea"
 	"github.com/y3owk1n/yomi/models/western"
 )
@@ -790,6 +791,27 @@ func TestEngine_Read_ReadsAPronunciationTheCJKModelReadsAsLatin(t *testing.T) {
 	}
 	if got, want := text(lines), "UK [bʊk] US [bʊk]"; !strings.Contains(got, want) {
 		t.Errorf("%q not read; read:\n%s", want, got)
+	}
+}
+
+// TestEngine_Read_ReadsArabicVowelSignsWithTheMarksModel reads everyday Arabic
+// phrases with vowel signs. Without the marks model, شكرًا جزيلًا reads as
+// شكژا جزيلا.
+func TestEngine_Read_ReadsArabicVowelSignsWithTheMarksModel(t *testing.T) {
+	m, err := rtlmarks.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-vowel-signs@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	// Words come in the order they sit on screen, left to right.
+	for _, want := range []string{"أيضًا", "جزيلًا شكرًا", "الانتظار يُرجى", "تلقائيًا الحفظ سيتم", "جديد ملف فتح"} {
+		if !strings.Contains("\n"+got, "\n"+want+" \n") {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
 	}
 }
 

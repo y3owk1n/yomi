@@ -443,6 +443,51 @@ points in every round, a control without the short lines included. The
 data behind the shipped router was not recorded, so the rounds used a
 rebuilt mix.
 
+**Arabic vowel signs read with a model of their own (2026-12-25).** wordfreq
+strips the vowel signs, so the right-to-left model never trained on one. The open
+set has 109 Arabic words with signs, and the model read none of them exactly at
+either scale. It also misread the letter under the sign, as سّ read as ش. Vision
+reads 62%.
+
+Five runs trained the model itself on signs, with marked words from Arabic Wikipedia
+and signs drawn at random. Every run read fewer words of Arabic interface text.
+
+| Words read exactly, 1x / 2x | With signs | Arabic interface text | Urdu |
+| :- | -: | -: | -: |
+| Shipped model | 0 / 0 of 109 | 872 / 887 of 983 | 618 / 631 of 743 |
+| One round at 1e-3 | 67 / 69 | 849 / 872 | 621 / 618 |
+| The same with two more rounds at 3e-4 | 72 / 73 | 858 / 880 | 620 / 622 |
+| One round at 3e-4 | 39 / 45 | 850 / 872 | 607 / 618 |
+| One round at 1e-3, plain lines trained on the old model's scores | 51 / 58 | 852 / 880 | 617 / 631 |
+
+Averaged with the shipped weights, the new weights stopped reading the signs before
+they read the plain words again. The first two rows also trained on 661 held-out words
+with signs added. The words now split by their spelling without signs.
+
+`models/rtlmarks` is a second, smaller model. It rereads a line of Arabic letters when
+the least sure character is under 0.99. A word it reads with a sign, at 0.4 or more,
+replaces the shipped model's read of that word. Every other word stays. It reads
+65 / 67 of the 109 words. It adds a sign to a few plain words, which loses up to 2 words
+a set. In the real captures Arabic Wikipedia went from 974 to 988 of 1,063 characters,
+and the others read the same.
+
+The held-out check ran once. Its pages have held-out Wikipedia words with their real
+signs, in eight Mac fonts at 12 to 22 px. Words with signs went from none to 40.7% read
+exactly, and their letters from 34 to 63%. Plain words on those pages fell from 86.4 to
+86.0%. The held-out rendered set lost 1 / 2 words, all Urdu. The held-out websites read
+the same.
+
+An app has to add this model, as it does the phonetic one, because pages in Arabic
+script take about 20% longer. The shipped model has a character under 0.99 on most
+Arabic lines, so most are read twice.
+
+Rejected, each to save time or plain words:
+
+- A threshold of 0.97 read 61 / 61 of the 109 words and saved little time.
+- Rereading only the unsure part of a line read 59 / 65 and saved no time on most pages.
+- Keeping every word the shipped model was sure of lost 20 of 161 words with signs. The
+  shipped model is often sure of the wrong letter under a sign.
+
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that
 mail apps draw as text.
@@ -1258,6 +1303,10 @@ same pixels.
 ## Open problems
 
 - Arabic trails Vision by 4 to 8 points on the open set.
+- Persian هٔ, as in شمارهٔ, never reads right, since no model has U+0654. The open
+  set has 26 such words.
+- Arabic words with two or more vowel signs mostly misread, even with
+  `models/rtlmarks`.
 - Short Persian labels still misread often, as دانلود does at some sizes.
 - Lao in Lao Sangam MN, the font macOS draws it in, reads 90% of characters. It
   still loses about half of the letter າ. Dhyana and Souliyo read 95 to 97%.

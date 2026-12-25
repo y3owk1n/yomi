@@ -151,6 +151,18 @@ letters, so its validation score covers ordinary text only. Export `last.pt`,
 not `best.pt`. Score the phonetic letters on the pages of `evalgen.py
 data/eval-phonetic phonetic:en,zh,fr,de,es 4`.
 
+The marks model reads Arabic with vowel signs. wordfreq strips the signs from its
+words, so run `ARTICLES=5000 wikitext.py ar` first to fetch words that have them. The
+`rtl-marks` family mixes those words, and words with signs drawn at random, into the
+`rtl` family's lines. The marks model is a fine-tune of the Southeast Asian one, which
+has the same shape. It trained in two rounds of 10,000 steps:
+
+- Round 1 took 500,000 `rtl-marks` lines and 500,000 of the `rtl` and `rtl-tight`
+  families.
+- Round 2 took 800,000 and 1,200,000, at `--lr 1e-3`.
+
+Export `last.pt`.
+
 The router trains with `train_router.py OUTDIR --data data/router` on lines
 from every family, rendered by `prerender.py router`.
 

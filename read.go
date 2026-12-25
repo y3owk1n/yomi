@@ -220,6 +220,44 @@ func (p *page) readNoUrdu(i int, l prepared) []Word {
 	return p.words(p.tallRead(i, l, p.noUrdu.read(l.x, l.w)))
 }
 
+// marksFamily is the family of models/rtlmarks. The router has no class for it.
+// It rereads a line of Arabic letters whose least sure character is under
+// marksDoubt. That is high because the right-to-left recognizer is often sure
+// of the wrong letter it reads for one with a vowel sign. A word read with a
+// sign needs a confidence of marksSure.
+const (
+	marksFamily = "rtl-marks"
+	marksDoubt  = 0.99
+	marksSure   = 0.4
+)
+
+// withMarks returns words, which r read in l, with those that have vowel signs
+// as the recognizer of marksFamily reads them.
+func (p *page) withMarks(l prepared, r reading, words []Word) []Word {
+	m, ok := p.byFamily[marksFamily]
+	if !ok || r.by.net.Family != "rtl" || r.leastSure() >= marksDoubt || r.count(isArabicLetter) == 0 {
+		return words
+	}
+	for _, w := range p.decode(l, m.read(l.x, l.w)) {
+		if w.Confidence < marksSure || !strings.ContainsFunc(w.Text, isVowelSign) {
+			continue
+		}
+		// The words whose middle is in w.
+		from, to := 0, 0
+		for _, o := range words {
+			mid := (o.Box.Min.X + o.Box.Max.X) / 2
+			if mid < w.Box.Min.X {
+				from++
+			}
+			if mid < w.Box.Max.X {
+				to++
+			}
+		}
+		words = slices.Replace(words, from, to, w)
+	}
+	return words
+}
+
 // partsMargin is how much surer the read of a line's larger side must be.
 const partsMargin = 0.03
 
@@ -411,9 +449,13 @@ func endsLow(ink []float32, w int) bool {
 	return start > 0 && !slices.Contains(upper[start:end], false)
 }
 
+func (p *page) decode(l prepared, r reading) []Word {
+	return decode(r, l.x, l.r.Sub(p.frame.Rect.Min), l.w, p.scale)
+}
+
 // words returns the words of r, a reading of l, with their lookalikes settled.
 func (p *page) words(l prepared, r reading) []Word {
-	words := decode(r, l.x, l.r.Sub(p.frame.Rect.Min), l.w, p.scale)
+	words := p.withMarks(l, r, p.decode(l, r))
 	if r.by != p.base {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
 	}
