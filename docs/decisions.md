@@ -919,6 +919,32 @@ accounts for six of the nine. A new phonetic model would not bring them back, si
 model decides which lines it reads. Another try has to keep the western model's doubt on those
 lines, or measure that limit again.
 
+A second run trained on the same new lines for 12,000 steps, under the same rule. A stronger
+loss held the old lines to the shipped model's scores, and held 100,000 pronunciation lines too.
+The run did not learn from the labels of those lines. At 25%, 0.76% of the old lines read as
+other text. In the first run 1.89% did.
+
+| | Shipped | 25% | 50% | 75% | 100% |
+| --- | --- | --- | --- | --- | --- |
+| Headword words read, 1x / 2x | 1,376 / 1,367 | 1,389 / 1,383 | 1,403 / 1,391 | 1,413 / 1,404 | 1,427 / 1,419 |
+| Words in capitals read, 1x / 2x | 439 / 425 | 442 / 432 | 443 / 433 | 446 / 437 | 449 / 448 |
+| Four sets of names, won / lost | | 35 / 5 | 54 / 8 | 73 / 15 | 79 / 22 |
+| Development sets, won / lost | | 8 / 9 | 12 / 13 | 23 / 19 | 28 / 32 |
+| Development sets by language that lost more than they won | | 6 | 8 | 10 | 17 |
+| Strays on the development sets | 3,695 | 3,704 | 3,707 | 3,718 | 3,714 |
+
+At 100% this run read 2 fewer headword words than the first did at 50%. It lost 32 words on the
+development sets, where the first lost 61. No set of names lost more than it won. At 75% the
+English pronunciations won 3 words and lost 2, and those in other languages did not change. The
+real captures gained nothing at 25% and 2 or 3 characters at the other shares.
+
+All four fail the rule. Most of the sets that lost more words than they won lost one word.
+Strays rose at every share. The two runs gave six averages that were scored on the development
+sets, and three words were lost in all six. One is the word "still", read as stil1 at 11 px. The
+lost words and the headwords both grew with the share of new weights, so the shipped model
+stays. The held-out websites and two new sets, one of headwords and one of names, were not
+scored.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
