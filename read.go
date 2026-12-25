@@ -264,6 +264,9 @@ const (
 	// cutSlack is how much less sure that read may be when it has no mixedCase
 	// word and the line's read has.
 	cutSlack = 0.1
+	// sureCase is the sureness from which a mixedCase word is a name. In test
+	// rows, half of the names were as sure, and 2% of the misreads.
+	sureCase = 0.99
 )
 
 // readSizes reads a line of two type sizes as its two sides. words is its read
@@ -273,7 +276,8 @@ const (
 //
 // In a crop too low for the larger side, s, c, o and z read as their capitals, as
 // in eSSenCe. If words still has such a word, readSizes reads the larger side at
-// every cut and keeps the surest read that has none.
+// every cut and keeps the surest read that has none. A word read at sureCase or
+// over is a name in mixed case, such as DocuSign.
 func (p *page) readSizes(box linefind.Box, words []Word) []Word {
 	if box.Parts != nil {
 		s := p.cutAt(box.Parts)
@@ -281,7 +285,8 @@ func (p *page) readSizes(box linefind.Box, words []Word) []Word {
 			words = s.with(alone)
 		}
 	}
-	if !slices.ContainsFunc(words, mixedCase) {
+	misread := func(w Word) bool { return w.Confidence < sureCase && mixedCase(w) }
+	if !slices.ContainsFunc(words, misread) {
 		return words
 	}
 	var (
@@ -291,7 +296,7 @@ func (p *page) readSizes(box linefind.Box, words []Word) []Word {
 	for _, parts := range box.Cuts {
 		s := p.cutAt(parts)
 		within := s.within(words)
-		if !slices.ContainsFunc(within, mixedCase) {
+		if !slices.ContainsFunc(within, misread) {
 			continue
 		}
 		alone := s.read(s.large)
