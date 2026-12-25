@@ -307,7 +307,7 @@ func (l line) parts(marks []blob, frame image.Rectangle) []Box {
 			continue
 		}
 		lo, hi = l.widestGap(marks, lo, hi)
-		gap := float64(hi - lo - 1)
+		gap := float64(hi - lo) // blur at the edges hides up to a pixel of it
 		p, ok1 := measure(ms[:k])
 		q, ok2 := measure(ms[k:])
 		if !ok1 || !ok2 {
