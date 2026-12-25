@@ -312,6 +312,19 @@ func TestEngine_Read_ReadsHeadwordsInTheirOwnCase(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsHeadwordsOfTwoWords reads headwords of two words beside
+// smaller text. yomi once cut them after the first word, and read "voice OVef"
+// and "swimming pOOl".
+func TestEngine_Read_ReadsHeadwordsOfTwoWords(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-two-words@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "voice over B1 informal \nswimming pool AmE spoken \n"; got != want {
+		t.Errorf("read:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_KeepsNamesInMixedCase reads names that have a capital after a
 // small letter. Trade.Desk, Last.FM and Code.ORG once read with a space inside.
 func TestEngine_Read_KeepsNamesInMixedCase(t *testing.T) {
