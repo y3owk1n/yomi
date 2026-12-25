@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.1.3](https://github.com/y3owk1n/yomi/compare/v0.1.2...v0.1.3) (2026-12-25)
+
+
+### Features
+
+* **models:** build the engine for any script with one call ([#42](https://github.com/y3owk1n/yomi/issues/42)) ([4f987f8](https://github.com/y3owk1n/yomi/commit/4f987f87e9dac34df1ffc138cbacde4ab3f031f1))
+* **models:** read Arabic vowel signs with a model of their own ([#28](https://github.com/y3owk1n/yomi/issues/28)) ([1e0cbf2](https://github.com/y3owk1n/yomi/commit/1e0cbf2d4178e4c1c62cf03b4300a49b92533ba3))
+
+
+### Bug Fixes
+
+* end Arabic words in ى, not the Persian ی that looks the same ([#31](https://github.com/y3owk1n/yomi/issues/31)) ([51e1e98](https://github.com/y3owk1n/yomi/commit/51e1e9818bbbcfda88db569c338c6abbacdd6495))
+* keep names in mixed case, such as Trade.Desk, in one piece ([#36](https://github.com/y3owk1n/yomi/issues/36)) ([661282f](https://github.com/y3owk1n/yomi/commit/661282f98bc8971181818afbb76818adc4ed62e5))
+* **nn:** read a line one or two columns wide without crashing ([#46](https://github.com/y3owk1n/yomi/issues/46)) ([845bd1b](https://github.com/y3owk1n/yomi/commit/845bd1bc0196ec57e924d898a20c3b18340f388b))
+* read a headword with smaller text close beside it ([#32](https://github.com/y3owk1n/yomi/issues/32)) ([d3cedef](https://github.com/y3owk1n/yomi/commit/d3cedef67007e025dc64837131d055cf8447e24d))
+* read grey text and text dimmed behind a dialog ([#50](https://github.com/y3owk1n/yomi/issues/50)) ([9060742](https://github.com/y3owk1n/yomi/commit/9060742b3886d91207f432cb947c2a56b47839ad))
+* read headwords beside smaller text in their own case ([#34](https://github.com/y3owk1n/yomi/issues/34)) ([e9f9253](https://github.com/y3owk1n/yomi/commit/e9f9253a05cf2e513555714bb48908d3af5394f1))
+* read headwords of two words whole beside smaller text ([#39](https://github.com/y3owk1n/yomi/issues/39)) ([2b9a6be](https://github.com/y3owk1n/yomi/commit/2b9a6bef3a5be3d72e67e7756aff3f46d48c11f2))
+* read labels in a tight border or on a tight fill ([#53](https://github.com/y3owk1n/yomi/issues/53)) ([dfa800c](https://github.com/y3owk1n/yomi/commit/dfa800c905c07ba0845f5b60b5faa4ffb41aaa77))
+* read large headings and text beside photos ([#49](https://github.com/y3owk1n/yomi/issues/49)) ([6dd94d9](https://github.com/y3owk1n/yomi/commit/6dd94d91d28e1db6f8c521b80859e62d232f6032))
+* read nothing in a region too narrow for text, not crash ([#37](https://github.com/y3owk1n/yomi/issues/37)) ([cb63cbd](https://github.com/y3owk1n/yomi/commit/cb63cbd95173d5a9bcbf7a997750ff0f0a663d42))
+* read selected text ([#54](https://github.com/y3owk1n/yomi/issues/54)) ([ece26a2](https://github.com/y3owk1n/yomi/commit/ece26a2c6569f9df7787829a94ca552f09e86d3f))
+* read struck-through text ([#52](https://github.com/y3owk1n/yomi/issues/52)) ([6519bd9](https://github.com/y3owk1n/yomi/commit/6519bd9973f2da002617b2f253d8ab9e5427b1a2))
+* read underlined links in Chinese, Japanese and Korean ([#51](https://github.com/y3owk1n/yomi/issues/51)) ([94c93a9](https://github.com/y3owk1n/yomi/commit/94c93a933feffd0905f6fe673b742b91d5daa2ec))
+* read words marked by a search ([#55](https://github.com/y3owk1n/yomi/issues/55)) ([309896e](https://github.com/y3owk1n/yomi/commit/309896e7a9bd4115659f3eb8d09e5c1367ce3745))
+* refuse a model file whose parts do not fit together ([#45](https://github.com/y3owk1n/yomi/issues/45)) ([5ac8d54](https://github.com/y3owk1n/yomi/commit/5ac8d54e37cceca163e935f8062a757439b502d0))
+* spell the Persian ending هٔ as Persian text does ([#30](https://github.com/y3owk1n/yomi/issues/30)) ([6782087](https://github.com/y3owk1n/yomi/commit/67820874be561f5b8a1791bd329dd89712065552))
+
+
+### Performance Improvements
+
+* hold one copy of each model's weights and leave less garbage ([#38](https://github.com/y3owk1n/yomi/issues/38)) ([d0bed89](https://github.com/y3owk1n/yomi/commit/d0bed89ac4f32df8bc8b00d569ed7638ac44cec6))
+* **nn:** add all the weights of a depthwise row in one kernel call ([#47](https://github.com/y3owk1n/yomi/issues/47)) ([3faecc2](https://github.com/y3owk1n/yomi/commit/3faecc2b5261d70b5fcb6b1b96a9440c1bb28e5e))
+* reuse the memory of a read's prepared lines ([#48](https://github.com/y3owk1n/yomi/issues/48)) ([6bc523f](https://github.com/y3owk1n/yomi/commit/6bc523f13858d28757246f2e4ce36d4bdd5b94e1))
+
 ## [0.1.2](https://github.com/y3owk1n/yomi/compare/v0.1.1...v0.1.2) (2026-12-24)
 
 
