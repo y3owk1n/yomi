@@ -280,6 +280,22 @@ func TestEngine_Read_ReadsAHeadwordBesideSmallerText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAHeadwordCloseToSmallerText reads headwords with smaller
+// stars 5 px after them. The gap once measured a pixel short, so each row was
+// read as one size and Boxing Day came out as BOXỈh DaV.
+func TestEngine_Read_ReadsAHeadwordCloseToSmallerText(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headword-near-stars@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"ozone layer ★", "Boxing Day ★"} {
+		if !strings.Contains("\n"+got, "\n"+want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsRowsTheEdgeCuts reads a list scrolled so that the top
 // edge cuts 3 px off its first row and the bottom edge 3 px off its last. Both
 // once misread or went unread.

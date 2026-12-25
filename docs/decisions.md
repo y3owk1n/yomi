@@ -755,6 +755,25 @@ With the phonetic model on, 85 of the 105 headwords read exactly, up from 83. Th
 sets, the development websites and the real captures did not change. The test now runs
 with and without that model.
 
+**A headword close to smaller text (2026-12-25).** On a Retina screen Alzheimer's disease
+still misread in the dictionary app. Its stars stand about 5.5 px after it, and the split
+needs a gap of 5.4. The finder counted only the 5 blank columns, since the blurred edges of
+the letters take up part of the gap. It now counts one more. The reported screenshot reads
+right at scales 1, 1.5 and 2.
+
+The test is new dictionary rows in four fonts, from 18 to 28 px, with gaps of 4 to 10 px.
+Of their 540 headword words, 329 / 315 read exactly at 1x / 2x, up from 307 / 297. With
+nothing beside them, 537 do. No word changed on the development sets or in the 28 real
+captures. One word changed on the held-out websites, and it misread before too.
+
+Rejected: a least gap of 0.2 with a least ratio of the capitals of 1.15. That read 352 /
+340 of the headword words and changed no development set. On the held-out websites it cut
+Edicola in two at both scales, so those pages were scored a second time for the change
+above. Also rejected: looser limits for the baselines, the x-heights and the fewest
+letters. They read 406 / 401 but lost 57 words on the development sets, 34 of them on
+dictionary pages. A larger margin for the second read lost fewer words, and most of the
+gain with them.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
