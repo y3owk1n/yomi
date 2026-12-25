@@ -38,9 +38,8 @@ const (
 )
 
 const (
-	// A letter's stroke is thinner than fillBeside, and most of what is past it, up
-	// to fillClear, is space again. Text beside a fill can have its luma too, but
-	// covers less.
+	// A letter's stroke is thinner than fillBeside, and up to fillClear past it is
+	// mostly space again. Text beside a fill covers less.
 	fillBeside = 4
 	fillClear  = 20
 )

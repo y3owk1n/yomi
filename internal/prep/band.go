@@ -53,11 +53,12 @@ func flatten(g []uint8, w int, r, in image.Rectangle, bs []Band) {
 	for _, b := range bs {
 		o := b.Rect.Inset(-b.Blur).Intersect(in)
 		for y := o.Min.Y; y < o.Max.Y; y++ {
-			for i, v := range row(y, o.Min.X, o.Max.X) {
+			px := row(y, o.Min.X, o.Max.X)
+			for i, v := range px {
 				pt := image.Pt(o.Min.X+i, y)
 				blend := int(v) >= min(b.Level, b.Page)-bandSpread && int(v) <= max(b.Level, b.Page)+bandSpread
 				if blend && !slices.ContainsFunc(bs, func(b Band) bool { return pt.In(b.Rect) }) {
-					row(y, pt.X, pt.X+1)[0] = uint8(page)
+					px[i] = uint8(page)
 				}
 			}
 		}
