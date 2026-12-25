@@ -244,6 +244,10 @@ const (
 // 1.4 x-heights.
 const hanXH = 0.7
 
+// glyphPiece is the most the x-height of a line may be, as a share of its height,
+// for its blobs to be pieces of Han glyphs.
+const glyphPiece = 0.5
+
 // cropRows returns the top and bottom of the crop of a line with ink from y0 to
 // y1.
 func cropRows(y0, y1, base int, xh float64) (int, int) {

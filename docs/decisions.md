@@ -1300,6 +1300,68 @@ rows on Yahoo Japan became one sure 習. Only groups with a piece read as CJK, w
 27 fewer headings. Joining small pieces side by side, where a Korean row of 13 px
 words lost one.
 
+**A line is cut where a picture starts (2026-12-25).** The finder takes the edge of a
+photo for glyphs. Those at the height of the text beside the photo joined the text's
+line and made its crop too tall, so yomi misread the row at the foot of a photo. yomi
+now cuts a line at a gap as wide as its text is tall, when the line is at least 1.5
+times as tall as that text and only the text is on plain ground. Text that overlaps
+another line is half of a row of large type, and yomi does not cut it.
+
+The real captures gained 8 characters and no strays. The development sets won 24 words
+and lost 5. Of 240 rendered rows beside a photo, 237 read right, up from 233. yomi can
+take a filled button for a picture, which lost 4 of those 5 words.
+
+Rejected: cutting at every such gap whatever the background, which lost characters.
+Cutting text that overlaps another line, where 東京都渋谷区 lost its last glyph to a line of
+its own. A limit of 1.25 times, which cut plain rows at an accent or a tail and lost 5
+more words. A limit of 1.75, with 3 fewer rows beside a photo.
+
+**Large Han, kana and Hangul lines get a second crop (2026-12-25).** In thin type of
+20 px and up the finder has the strokes of a glyph as separate blobs, and takes their
+height for the x-height. The crop then cuts off the top of the row, and 光学文字認識 read as
+形学プ字烈識. When the x-height is at most half the height of such a line, yomi reads it
+again from a crop sized as Han. The new reading stays when it is surer by over 0.1. A
+line that overlaps another is half of a row. The join above puts the halves together,
+so they get no second crop.
+
+The real captures gained 4 characters and no strays. The development sets won a word
+and lost none. Of 864 rendered headings in the three scripts, 481 read exactly, up
+from 418.
+
+Rejected: that crop as the only one, which lost Korean characters. That crop for half
+rows too, where each half of 東京都渋谷区 read as the whole row. Leaving half rows out costs
+5 of the 864 headings.
+
+**Large type in pieces is found again on a smaller frame (2026-12-25).** The finder
+took the wide strokes of large headings for background. It found "iPhone" as "i", "P"
+and "hone", and bold Hindi headlines as halves of words. The ink of such pieces
+overlaps, and that of rows of text does not. yomi shrinks only the region around the
+pieces, by 2, 3 and then 4 times, until one line covers them. It reads both the pieces
+and that line. The line stays when it is surer and has at least four fifths of their
+characters. On pages mainly in CJK, the rule above joins the pieces instead.
+
+The real captures gained 14 characters and no strays. The development sets won 12
+words and lost 2.
+
+With all three changes yomi reads 23,458 of the 24,700 characters of the real
+captures, up from 23,432, with the same 2,122 strays. It hits the same number of
+clickable labels. The development sets won 37 words and lost 7. Of 1,440 headings of
+22 to 48 px in Chinese, Japanese, Korean, English and Hindi, 773 read exactly, up from
+692. Of 252 English and Hindi headings at 32 to 64 px that the rules were not tuned
+on, 204 did, up from 173.
+
+The held-out websites and words won 78 and lost 8, with 1 more stray word. They were
+run once, on an earlier build. That build cut lines at 1.25 times, treated half rows
+of large type as whole ones, and read up to three crops of each large line.
+
+A page takes 0 to 4% more CPU time, and one of large Hindi headlines 5 to 7%. GitHub's
+page takes about 2 ms longer.
+
+Rejected: the joined line without a floor on characters, where tight Tamil and Thai
+rows became one line. Reading every size that covers the pieces, with 2 more headings
+of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
+pieces after all lines are read, where that page took 14 ms longer.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars

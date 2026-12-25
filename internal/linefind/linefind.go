@@ -44,20 +44,23 @@ func DefaultParams() Params {
 // line's marks. Han is the crop for a line of one height that Crop pads as
 // lowercase, were its glyphs Han, and empty for any other line. Bold is the crop
 // of a line of display type whose x-height may be that of pieces of its letters,
-// were they Latin, and empty for any other line. Notes are the footnote marks in
-// the line. Parts are the line in two, cut where its type size changes, as at a
-// headword beside its smaller pronunciation, and nil for any other line. Cuts are
-// the line in two at each gap where the size may change.
+// were they Latin, and empty for any other line. Glyph is the crop of a line of
+// large type whose blobs are pieces of its glyphs, were they Han, kana or Hangul,
+// and empty for any other line. Notes are the footnote marks in the line. Parts
+// are the line in two, cut where its type size changes, as at a headword beside
+// its smaller pronunciation, and nil for any other line. Cuts are the line in two
+// at each gap where the size may change.
 type Box struct {
-	Crop, Ink, Han, Bold image.Rectangle
-	Notes                []Note
-	Parts                []Box
-	Cuts                 [][]Box
+	Crop, Ink, Han, Bold, Glyph image.Rectangle
+	Notes                       []Note
+	Parts                       []Box
+	Cuts                        [][]Box
 }
 
-// Find returns the lines in img, and the coloured lines that differ from their
-// background in tint and not in luma, as a blue link on a grey picture does.
-func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
+// Find returns the lines in img, the coloured lines that differ from their
+// background in tint and not in luma, as a blue link on a grey picture does, and
+// the lines of large type that lines has in pieces.
+func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box, whole []Whole) {
 	l, w, h := luma1x(img, scale)
 	var wg sync.WaitGroup
 	wg.Go(func() {
@@ -66,9 +69,10 @@ func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
 		planes.put(t)
 	})
 	lines = findLuma(l, w, h, p)
+	whole = wholes(l, w, h, p, lines)
 	wg.Wait()
 	planes.put(l)
-	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) })
+	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) }), whole
 }
 
 // tintAspect is the least width of a tinted line in heights. A narrower one is
@@ -178,6 +182,9 @@ func refind(l []uint8, w, h int, p Params, out []Box, fused []bool) []Box {
 			if !f.Bold.Empty() {
 				f.Bold = place(f.Bold)
 			}
+			if !f.Glyph.Empty() {
+				f.Glyph = place(f.Glyph)
+			}
 			for i, n := range f.Notes {
 				f.Notes[i] = Note{n.Ink.Add(r.Min), n.Digits.Add(r.Min)}
 			}
@@ -240,6 +247,17 @@ func quiet(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spr
 	return float64(k) >= quietShare*float64(n)
 }
 
+// overlapped reports whether r, line i or a part of it, overlaps another line, as
+// the upper and lower halves of a row of large type do.
+func overlapped(r image.Rectangle, lines []line, i int) bool {
+	for j, o := range lines {
+		if j != i && o.rect().Overlaps(r) {
+			return true
+		}
+	}
+	return false
+}
+
 // find runs the finder over l, the frame's luma at one pixel per logical
 // pixel, with p.Edge, and reports which lines look fused: one member of large
 // type as wide as a word or more, and the rows stacked on such a line. With
@@ -265,6 +283,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	for i := range lines {
 		lines[i] = dropIcon(lines[i], l, w)
 	}
+	lines = cutPictures(lines, small, l, w, h, p.QuietRing)
 	sizes := measure(lines, l, w)
 
 	out := make([]Box, 0, len(lines))
@@ -293,6 +312,8 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 		}
 		if s.boldXH > 0 {
 			b.Bold = crop(s.boldBase, s.boldXH, int(sideXH*s.boldXH+0.5))
+		} else if ln.h() >= displayMinH && ln.w() >= ln.h() && s.xh <= glyphPiece*float64(ln.h()) && !overlapped(lines[i].rect(), lines, i) {
+			b.Glyph = crop(ln.y1, hanXH*float64(ln.h()), side)
 		}
 		b.Notes = notes(ln.members, s.base)
 		b.Parts, b.Cuts = ln.parts(small, image.Rect(0, 0, w, h))

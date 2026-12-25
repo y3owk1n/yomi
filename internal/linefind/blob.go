@@ -1,6 +1,7 @@
 package linefind
 
 import (
+	"image"
 	"slices"
 	"sort"
 	"sync"
@@ -13,6 +14,8 @@ type blob struct {
 func (b blob) h() int { return b.y1 - b.y0 + 1 }
 
 func (b blob) w() int { return b.x1 - b.x0 + 1 }
+
+func (b blob) rect() image.Rectangle { return image.Rect(b.x0, b.y0, b.x1+1, b.y1+1) }
 
 // union returns the bounds of b and o together.
 func (b blob) union(o blob) blob {
