@@ -792,6 +792,32 @@ Rejected: a second, looser set of limits for the finder's own cut. yomi kept tha
 if the larger side read at 0.97 and the smaller side no worse than before. That read 350 /
 338 of the headword words and lost 2 words on the development sets.
 
+**Not adopted: a full margin where a line is cut (2026-12-25).** yomi cuts a line of two type
+sizes in the middle of the gap. Each side's crop ends there, so the letter beside the cut has
+little margin. Two versions gave each side its full margin and read the other side's letters
+there as background. The second version also offered more cuts. It allowed gaps down to 0.2
+of the capitals' height, and a larger side whose x-height measured smaller.
+
+The third set of rows was made to check both versions. It has new words and four other fonts.
+These are the headword words that read exactly, at 1x / 2x:
+
+| Version | First rows, of 540 | Second rows, of 448 | Third rows, of 368 |
+| --- | --- | --- | --- |
+| Shipped | 452 / 450 | 370 / 375 | 256 / 253 |
+| Full margin | 459 / 454 | 376 / 381 | 263 / 260 |
+| Full margin, more cuts | 475 / 471 | 381 / 387 | 276 / 270 |
+
+No word changed on the development sets. On the held-out websites both versions lost words
+and won none. The full margin lost DIM.RIA and a dash at 2x. More cuts also lost
+Granular.Build at 1x and 2x, and one other word. Each version was scored once on those
+websites, so they cannot judge a third. Another try needs development pages with names like
+these, which have a capital after a small letter or a dot.
+
+Other ways to choose among the cuts were tried, such as the surest whole line or the most
+letters read surely. The best gained 6 words on the first rows, and the worst lost 43 / 57.
+Another rule read every line under 0.97 sureness again, not only those with a mixed-case
+word. It won 19 words on the development sets and lost 44.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
