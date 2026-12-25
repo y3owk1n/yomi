@@ -915,8 +915,9 @@ characters at both. The held-out websites were not scored.
 Nine of the 32 words lost at 25% are on the pronunciation pages. The phonetic model rereads a
 line when its least sure character is under 0.9. The new weights read eight more of those lines
 at 0.9 or over, and the phonetic model no longer rereads them. /hɒt/ came back as /hot/. That
-accounts for six of the nine. Another try needs the phonetic model trained again from the new
-western one, or that limit measured again.
+accounts for six of the nine. A new phonetic model would not bring them back, since the western
+model decides which lines it reads. Another try has to keep the western model's doubt on those
+lines, or measure that limit again.
 
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
