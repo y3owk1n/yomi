@@ -345,6 +345,56 @@ def rtl_label(rng, langs, charset, split="train", n=None):
     return rtl_line(rng, langs, charset, split, n or rng.choice([1, 1, 1, 2, 2, 3]))
 
 
+_VOWEL_SIGNS = "\u064e" * 9 + "\u0650" * 5 + "\u064f" * 4 + "\u0652" * 3  # fatha, kasra, damma, sukun
+_SHADDA = "\u0651"
+_TANWIN = "\u064b\u064c\u064d"
+_HARAKAT = set(_VOWEL_SIGNS + _SHADDA + _TANWIN + "\u0670")
+
+
+def _mark(rng, w):
+    """w with vowel signs drawn at random, on one letter or on most. Real marked
+    words repeat a few patterns, so some lines take these."""
+    letters = [i for i, c in enumerate(w) if c not in "آىء"]
+    if not letters:
+        return w
+    signs = {}
+    if rng.random() < 0.5:
+        i = rng.choice(letters)
+        signs[i] = _SHADDA if i and rng.random() < 0.6 else rng.choice(_VOWEL_SIGNS + _TANWIN)
+    else:
+        for i in letters:
+            if w[i] in "اوي" and rng.random() < 0.8:
+                continue
+            signs[i] = rng.choice(_VOWEL_SIGNS) + (_SHADDA if i and rng.random() < 0.12 else "")
+        if rng.random() < 0.3:
+            signs[len(w) - 1] = rng.choice(_TANWIN)
+    return unicodedata.normalize("NFC", "".join(c + signs.get(i, "") for i, c in enumerate(w)))
+
+
+def _marked_words(split, _cache={}):
+    """The words of Arabic Wikipedia that have vowel signs, which wordfreq strips.
+    They split by their bare spelling, as the words without signs do."""
+    if split not in _cache:
+        bare = str.maketrans("", "", "".join(_HARAKAT))
+        _cache[split] = [w for w in _wiki("ar", None)
+                         if _HARAKAT & set(w) and _held_out(w.translate(bare)) == (split == "heldout")]
+    return _cache[split]
+
+
+def rtl_marked_line(rng, langs, charset, split="train", n=None):
+    """rtl_line with vowel signs on one word, on some or on all."""
+    share = rng.choice([0, 0.5, 1])
+    out = rtl_line(rng, langs, charset, split, n or rng.choice([1, 1, 2, 2, 3, 4, 6])).split()
+    arabic = [i for i, w in enumerate(out) if all("\u0620" <= c <= "\u06d3" and c.isalpha() for c in w)]
+    first = rng.choice(arabic) if arabic else None
+    for i in arabic:
+        if out[i][-1] == "ه" and rng.random() < 0.4:
+            out[i] = out[i][:-1] + "ۀ"  # a Persian ending whose sign is no vowel
+        elif i == first or rng.random() < share:
+            out[i] = rng.choice(_marked_words(split)) if rng.random() < 0.7 else _mark(rng, out[i])
+    return "".join(c for c in " ".join(out) if c in charset or c == " ")
+
+
 INDIC_LANGS = {"hi": 4, "mr": 2, "ne": 1, "bn": 3, "pa": 1.5, "gu": 1.5, "ta": 2, "te": 2, "kn": 1.5, "ml": 1.5, "si": 1}
 SEA_LANGS = {"th": 4, "lo": 1.5, "km": 2, "my": 2}
 CAUCASIAN_ETHIOPIC_LANGS = {"ka": 2, "hy": 2, "am": 2}
