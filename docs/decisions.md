@@ -1102,6 +1102,24 @@ words in five Mac fonts, 20 of 4,700 reads were wrong only in it, and all 20 are
 right. No word changed on any development set, in the real captures or in the held-out
 sets. The Persian name فارسی, as in a list of languages, already read with ى there.
 
+**Not adopted: training the right-to-left model on moved crops (2026-12-25).** yomi reads
+Arabic worse than Vision does in Arial, Times New Roman and Geeza Pro. On pages of common
+words at 12 to 17 px it reads 2,202 / 2,377 of 2,773 Arabic and Persian words in those
+fonts. A small move of the crop's top and bottom edges changes the read of 65 to 70% of
+lines in Arial and Times. It changes 52% in Amiri, a font the model trained on.
+
+The model was fine-tuned for 4,000 steps on its old lines and 500,000 short labels. The
+labels had those edges moved at random, and most were in seven traditional Naskh fonts. On
+the old lines a second loss held it to the shipped model's scores. The pages rose to 2,219
+/ 2,393, about 0.6 points.
+
+The development sets won 32 words and lost 21, but Persian open-font text won 1 and lost
+6. Averages with the shipped weights, at 25, 50 and 75%, gained less and also lost Persian
+words. The rule written before the run allowed no set to lose more words than it won.
+
+Reading each line from seven crops and taking a vote gained 6 points in those fonts. It
+would read about two thirds of their lines seven times, since the model is unsure of them.
+
 **The Persian ending هٔ is spelled as two characters (2026-12-25).** Persian text spells
 it as ه and a hamza above, U+0654. Firefox's Persian strings have it 26 times and four
 Persian string files of Mac apps 152 times. None has the one letter ۀ. The recognizer
