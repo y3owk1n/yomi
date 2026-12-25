@@ -155,9 +155,11 @@ training, and the record of design decisions.
 
 ## Contributing
 
-Reports of text yomi reads wrong help most. Fonts, word lists and trained
-models are welcome too, and anyone can score a model on the open evaluation
-set, on any platform. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+[Reports of text yomi reads wrong](https://github.com/y3owk1n/yomi/issues/new?template=misread.yml)
+help most. You can send one from an app that reads with yomi, such as Neru.
+Fonts, word lists and trained models are welcome too, and anyone can score a
+model on the open evaluation set, on any platform. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
