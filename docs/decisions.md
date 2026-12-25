@@ -1362,6 +1362,40 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Grey text is read from the faint pass (2026-12-26).** The first pass marks pixels
+that differ from their background by over 40 luma levels. In text 45 to 80 levels from
+its background, it marked only the middle of each stroke and found lines in pieces.
+The faint pass found the whole line. yomi dropped that line, because the first pass
+had found something in the same place. Text at 45 levels therefore read worse than
+text at 40.
+
+The faint line now replaces those pieces. Its ink must be at most 100 levels from a
+plain background, and it must hold at least half of each piece. yomi keeps the first
+pass's line when the two have the same bounds to a pixel.
+
+Of 120 labels of 13 to 18 px in five languages, 45 levels from their background, 111
+read exactly, up from 60. Of 360 headings of 22 to 48 px in dark grey, 204 did, up
+from 30.
+
+The rendered sets were also dimmed, as a dialog dims the page behind it. At a fifth of
+their contrast 20,023 of 22,478 words at 2x read right, up from 12,101. At three
+tenths 20,434 did, up from 17,985. At full contrast 20,528 do.
+
+The real captures gained 3 characters and no strays. The development sets won 5 words
+and lost 1. The Chinese Mac windows won a label and lost one. The held-out websites
+and words were run once. They won 17 and lost 8 at full contrast, and won 1,458 and
+lost 259 at three tenths of it. CPU time did not change.
+
+The earlier trial of a faint line in place of its pieces had no limit on contrast, so
+it also replaced lines of clear text.
+
+Rejected: a limit of 130 levels, where the development sets lost 157 words and won
+116. Replacing the first pass's line even when the bounds are the same to a pixel.
+That read 57 more dimmed words, but misread labels in a small Chinese window. Keeping
+the first pass's line when it covers 80% of the faint one, which read 211 fewer dimmed
+words. Splitting touching rows in the faint pass too, which changed nothing on the
+dimmed sets.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars
@@ -1674,4 +1708,4 @@ same pixels.
   as another letter.
 - Serif faces of the Indic and Southeast Asian scripts read far worse than
   sans, since training renders no serifs there.
-- Text inside pictures and dimmed behind dialogs goes unread.
+- Text inside pictures goes unread.
