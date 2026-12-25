@@ -182,7 +182,8 @@ var (
 	toPersian = map[rune]rune{'ي': 'ی', 'ك': 'ک'}
 )
 
-// settleYehKaf reports whether the page's letters settled on Persian's.
+// settleYehKaf reports whether the page's letters settled on Persian's. At the
+// end of a word on an Arabic page, ی is the dotless ى, which draws the same.
 func settleYehKaf(lines []Line) bool {
 	votes := 0
 	for _, l := range lines {
@@ -219,8 +220,11 @@ func settleYehKaf(lines []Line) bool {
 				c, ok := to[r]
 				rest := rs[k+1:]
 				next := slices.IndexFunc(rest, func(r rune) bool { return !isVowelSign(r) })
-				if ok && next >= 0 && unicode.Is(unicode.Arabic, rest[next]) {
+				switch {
+				case ok && next >= 0 && unicode.Is(unicode.Arabic, rest[next]):
 					rs[k] = c
+				case r == 'ی' && votes < 0:
+					rs[k] = 'ى'
 				}
 			}
 			w.Text = string(rs)

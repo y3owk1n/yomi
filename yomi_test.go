@@ -1199,6 +1199,19 @@ func TestEngine_Read_ReadsTextOnAButtonItsCropOverruns(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_EndsArabicWordsInTheArabicYeh reads an Arabic page in small
+// Arial. Its words that end in ى once read with the Persian ی, which draws the
+// same.
+func TestEngine_Read_EndsArabicWordsInTheArabicYeh(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-final-yeh@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "الأولى الى ترقى"; !strings.Contains("\n"+got, "\n"+want+" \n") {
+		t.Errorf("did not read %q; read:\n%s", want, got)
+	}
+}
+
 // TestEngine_Read_SpellsThePersianHehWithHamza reads a Persian page. Its words
 // that end in هٔ once read with the one letter ۀ, or in type this small with the
 // Arabic ة. العربية, in a list of languages, keeps its ة.

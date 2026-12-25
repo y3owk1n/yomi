@@ -235,7 +235,8 @@ Some fixes happen after decoding:
   rest of their word, or of their line.
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
   word. Read settles those positions on the page's word endings, where the
-  two languages' letters differ.
+  two languages' letters differ. On an Arabic page a final ی becomes ى, which
+  draws the same.
 - The Persian ending هٔ is two characters, ه and a hamza, as Persian text spells
   it. The recognizer reads it as ۀ, or in small type as the Arabic ة. Read
   changes the ة only on a Persian page.
