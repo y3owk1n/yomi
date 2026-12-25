@@ -127,7 +127,8 @@ and keeps the split if that read is surer.
 
 In a crop too low for the larger side, small letters read as capitals, as in
 eSSenCe. When a line has such a word, yomi reads the larger side at every gap
-where the size may change. It keeps the surest read that has no such word.
+where the size may change. It keeps the surest read that has no such word. A word
+read at 0.99 or surer is a name such as DocuSign, and does not count.
 
 ## Prepare
 

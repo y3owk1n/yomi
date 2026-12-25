@@ -792,6 +792,23 @@ Rejected: a second, looser set of limits for the finder's own cut. yomi kept tha
 if the larger side read at 0.97 and the smaller side no worse than before. That read 350 /
 338 of the headword words and lost 2 words on the development sets.
 
+**Names in mixed case (2026-12-25).** The rule above also reread real names. It read
+Trade.Desk as Trade. Desk, and DocuSign as Docu$ign. The development sets have few such names
+and did not show it. Three new sets of rows have them, with 5,660 words in 24 fonts. Over both
+scales, the rule lost 20 words that read correctly before it, and won 5.
+
+yomi now rereads such a word only if its sureness is under 0.99. In the test rows, half of
+the names in mixed case were at least that sure. Only 2% of the misreads were. The rule now
+loses 11 words and still wins 5. The third set was made after the threshold was chosen, and
+its losses went from 7 to 5.
+
+No word changed on the development sets, the held-out websites or the 28 real captures. The
+headword rows of the two entries above read the same. Rows in four more fonts read 253 / 251
+of 368 headword words at 1x / 2x, down from 256 / 253.
+
+Rejected: a check that drops a reread if it only adds a space beside a mark, as in Trade.
+Desk. With the threshold in place it saved 2 more words and took 30 lines of code.
+
 **Not adopted: a full margin where a line is cut (2026-12-25).** yomi cuts a line of two type
 sizes in the middle of the gap. Each side's crop ends there, so the letter beside the cut has
 little margin. Two versions gave each side its full margin and read the other side's letters

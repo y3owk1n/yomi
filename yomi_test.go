@@ -312,6 +312,19 @@ func TestEngine_Read_ReadsHeadwordsInTheirOwnCase(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_KeepsNamesInMixedCase reads names that have a capital after a
+// small letter. Trade.Desk, Last.FM and Code.ORG once read with a space inside.
+func TestEngine_Read_KeepsNamesInMixedCase(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/mixed-case-names@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Trade.Desk Preferences VB.NET \nKeePassXC help center WhatsApp and Last.FM \nSlideShare Forum DokuWiki write a review Code.ORG \n"
+	if got := text(lines); got != want {
+		t.Errorf("read:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_ReadsRowsTheEdgeCuts reads a list scrolled so that the top
 // edge cuts 3 px off its first row and the bottom edge 3 px off its last. Both
 // once misread or went unread.
