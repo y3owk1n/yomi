@@ -1,6 +1,7 @@
 package linefind
 
 import (
+	"bytes"
 	"image"
 	"math"
 	"runtime"
@@ -225,9 +226,14 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 		var runs []run
 		for y := y0; y < y1; y++ {
 			row := l[y*w : y*w+w]
-			for x := range flat {
-				flat[x] = false
+			// A row the same as the one above, as in blank space, marks the same.
+			// With strokes set, a mark depends on the rows around it too.
+			if y > y0 && !strokes && bytes.Equal(row, l[(y-1)*w:y*w]) {
+				copy(e[y*w:y*w+w], e[(y-1)*w:y*w])
+				copy(cleared[y*w:y*w+w], cleared[(y-1)*w:y*w])
+				continue
 			}
+			clear(flat)
 			allFlat := true
 			runs = runs[:0]
 			for x := 0; x < w; {
