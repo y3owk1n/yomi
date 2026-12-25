@@ -236,5 +236,8 @@ Some fixes happen after decoding:
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
   word. Read settles those positions on the page's word endings, where the
   two languages' letters differ.
+- The Persian ending هٔ is two characters, ه and a hamza, as Persian text spells
+  it. The recognizer reads it as ۀ, or in small type as the Arabic ة. Read
+  changes the ة only on a Persian page.
 - A lone 〇 read by a recognizer other than the base is dropped, since the
   CJK recognizer reads round icons as it.

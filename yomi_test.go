@@ -1199,6 +1199,30 @@ func TestEngine_Read_ReadsTextOnAButtonItsCropOverruns(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_SpellsThePersianHehWithHamza reads a Persian page. Its words
+// that end in هٔ once read with the one letter ۀ, or in type this small with the
+// Arabic ة. العربية, in a list of languages, keeps its ة.
+func TestEngine_Read_SpellsThePersianHehWithHamza(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/persian-heh-hamza@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var words []string
+	for _, l := range lines {
+		for _, w := range l.Words {
+			words = append(words, w.Text)
+			if n := len([]rune(w.Text)); len(w.Chars) != n {
+				t.Errorf("%q has %d character boxes, want %d", w.Text, len(w.Chars), n)
+			}
+		}
+	}
+	for _, want := range []string{"شمارهٔ", "همهٔ", "دربارهٔ", "نتیجهٔ", "صفحهٔ", "صفحه", "العربیة"} {
+		if !slices.Contains(words, want) {
+			t.Errorf("did not read %q; read %q", want, words)
+		}
+	}
+}
+
 // TestEngine_Read_SettlesYehAndKafOnThePagesLanguage reads an Arabic page and
 // a Persian one. Yeh and kaf draw alike in the two at the start and in the
 // middle of a word, and each page should keep its own language's letters
