@@ -240,6 +240,17 @@ func quiet(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spr
 	return float64(k) >= quietShare*float64(n)
 }
 
+// overlapped reports whether r, line i or a part of it, overlaps another line, as
+// the upper and lower halves of a row of large type do.
+func overlapped(r image.Rectangle, lines []line, i int) bool {
+	for j, o := range lines {
+		if j != i && o.rect().Overlaps(r) {
+			return true
+		}
+	}
+	return false
+}
+
 // find runs the finder over l, the frame's luma at one pixel per logical
 // pixel, with p.Edge, and reports which lines look fused: one member of large
 // type as wide as a word or more, and the rows stacked on such a line. With
@@ -265,6 +276,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	for i := range lines {
 		lines[i] = dropIcon(lines[i], l, w)
 	}
+	lines = cutPictures(lines, small, l, w, h, p.QuietRing)
 	sizes := measure(lines, l, w)
 
 	out := make([]Box, 0, len(lines))

@@ -796,6 +796,15 @@ func TestEngine_Read_KeepsLargeCJKHeadingsWhole(t *testing.T) {
 	expectEach(t, "testdata/fixtures/cjk-headings@2x.png", 3, []string{"最新消息", "産品介紹", "東京都渋谷区", "시작하기"})
 }
 
+// TestEngine_Read_ReadsTextBesideAPhoto reads four rows, two of them beside the
+// foot of a photo, whose pieces once joined the row and made its crop too tall.
+func TestEngine_Read_ReadsTextBesideAPhoto(t *testing.T) {
+	expectEach(t, "testdata/fixtures/text-beside-photo@2x.png", 1, []string{
+		"Crowds filled the square on", "Saturday as the rain eased and",
+		"the band returned to play again", "until well after midnight.",
+	})
+}
+
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()

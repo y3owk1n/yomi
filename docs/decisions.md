@@ -1300,6 +1300,22 @@ rows on Yahoo Japan became one sure 習. Only groups with a piece read as CJK, w
 27 fewer headings. Joining small pieces side by side, where a Korean row of 13 px
 words lost one.
 
+**A line is cut where a picture starts (2026-12-25).** The finder takes the edge of a
+photo for glyphs. Those at the height of the text beside the photo joined the text's
+line and made its crop too tall, so yomi misread the row at the foot of a photo. yomi
+now cuts a line at a gap as wide as its text is tall, when the line is at least 1.5
+times as tall as that text and only the text is on plain ground. Text that overlaps
+another line is half of a row of large type, and yomi does not cut it.
+
+The real captures gained 8 characters and no strays. The development sets won 24 words
+and lost 5. Of 240 rendered rows beside a photo, 237 read right, up from 233. yomi can
+take a filled button for a picture, which lost 4 of those 5 words.
+
+Rejected: cutting at every such gap whatever the background, which lost characters.
+Cutting text that overlaps another line, where 東京都渋谷区 lost its last glyph to a line of
+its own. A limit of 1.25 times, which cut plain rows at an accent or a tail and lost 5
+more words. A limit of 1.75, with 3 fewer rows beside a photo.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars
