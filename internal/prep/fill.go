@@ -13,14 +13,8 @@ const (
 
 // Fill returns the area of plain background a label sits on, or an empty
 // rectangle when the page is that background. ink is the ink of the label's
-// line. The area ends at the border of a tag, or where the colour behind selected
-// text does. It has four sides, each at most the ink's height away from the ink,
-// and about one luma past all of them. Three more checks tell it from other shapes:
-//   - Its top and bottom have a clear margin inside. Heavy letters, which can cover
-//     more than their background does, have none.
-//   - It is wider than tall, unlike a square icon of a box with a mark in it.
-//   - What is in it is at least half as tall as it is, unlike the mark in a wider
-//     icon, as a card or a window.
+// line. The area has four sides, each at most the ink's height away, with about
+// one luma past all of them.
 func Fill(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	none := image.Rectangle{}
 	ink = ink.Intersect(img.Rect)
@@ -103,6 +97,7 @@ func Fill(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	half := min(d, ink.Dx()) / 2
 	left, ok1 := inward(reach.Min.X, 1, ink.Min.X+half-reach.Min.X)
 	right, ok2 := inward(reach.Max.X-1, -1, reach.Max.X-ink.Max.X+half)
+	// A box about as wide as tall is an icon.
 	if !ok1 || !ok2 || (right+1-left)*4 < (bottom-top)*5 {
 		return none
 	}
@@ -111,6 +106,7 @@ func Fill(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	if top < ink.Min.Y && bottom > ink.Max.Y && (left > ink.Min.X+d/10 || right+1 < ink.Max.X-d/10) {
 		return none
 	}
+	// Heavy letters can pass for a fill, but leave no clear margin inside it.
 	for _, y := range [2]int{top + 1, bottom - 2} {
 		n := 0
 		for x := left; x <= right; x++ {
@@ -133,6 +129,7 @@ func Fill(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 			}
 		}
 	}
+	// The mark in a wide icon, as a card or a window, is small.
 	if (last+1-first)*2 < bottom-top {
 		return none
 	}

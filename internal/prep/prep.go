@@ -339,15 +339,10 @@ func (s *scratch) dilateCols(g []uint8, h, w, kh int) {
 }
 
 // eraseLines clears the lines drawn under or through words that eraseRules
-// leaves: underlines above the bottom quarter, as in the taller crops of
-// Chinese, Japanese and Korean, underlines of a few words, and strikethroughs.
-// A line is a thin band at least 0.8 of the crop's height long. An underline has
-// text above it and nearly nothing below. A strikethrough has text on both
-// sides and blank stretches between the letters. Letters can stand on a flat
-// stroke too, as in 工 or a joined Arabic word, but a drawn line is of one
-// strength and has no soft edge. The search starts below the headline that
-// Devanagari letters hang from, and leaves out the last two rows, where a
-// button's edge is.
+// leaves. A line is a thin band at least 0.8 of the crop's height long. An
+// underline has text above it and nearly nothing below. A strikethrough has text
+// on both sides and blank stretches between the letters. A flat stroke, as in 工 or
+// a joined Arabic word, has a soft edge or varies in strength.
 func eraseLines(x []float32, h, w int) {
 	// inked is the share of columns a to b with ink of at least floor in rows
 	// y0 to y1.
@@ -364,6 +359,8 @@ func eraseLines(x []float32, h, w int) {
 		return float64(n) / float64(b-a)
 	}
 	thin := max(2, h/10)
+	// The last two rows can hold a button's edge, and the headline of Devanagari
+	// letters is above two fifths.
 	for y := h - 3; y >= max(thin+1, (2*h+4)/5); y-- {
 		row := x[y*w : y*w+w]
 		for b := 0; b < w; b++ {

@@ -1475,12 +1475,14 @@ words read right:
 | Part of a line, or a whole one | 68.9% | 91.1% |
 | Several lines | 73.4% | 94.8% |
 
-On the same pages halved to
-1x they went from 61.9 to 90.4% and from 72.0 to 92.3%. The words beside a selection went from 95.0 to 95.7% and from 85.0 to 93.4%. Tags and
-small buttons gain too. The held-out websites won 28 words and lost 10. The rendered sets
-did not change, and the development websites lost one word. The real captures gained 2
-characters, with 7 more read where there is no text. Most of those are the W of Wikipedia's icon,
-beside an address that is selected. Time and memory per read did not change.
+On the same pages halved to 1x they went from 61.9 to 90.4% and from 72.0 to 92.3%. The
+words beside a selection went from 95.0 to 95.7% and from 85.0 to 93.4%. Tags and small
+buttons gain too.
+
+The held-out websites won 28 words and lost 10. The rendered sets did not change, and the
+development websites lost one word. The real captures gained 2 characters, and 7 more where
+there is no text. Most of those are the W of Wikipedia's icon, beside a selected address.
+Time and memory per read did not change.
 
 A short selected word of the page's own colour, as "Files" in white on blue on a white
 page, can still be garbled. It crosses its rows too few times to be told from the hole of
@@ -1507,6 +1509,14 @@ there is no text are gone.
 
 Rejected: a fill down to two thirds as wide as it is tall, for a match as short as "or". It
 read one more word, and 3 more characters where there is no text.
+
+**Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
+no spaces, so the text beside a selection hides the page past that end of it, and yomi can
+miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for
+fills five times as wide as they are tall read more. Selected Chinese phrases read exactly
+went from 62 to 68% on dark pages and from 57 to 67% on light ones. The rendered sets, the
+development websites and the real captures did not change, but the held-out websites won 4
+words and lost 18.
 
 **Not adopted: a vote on the height of capitals (2026-12-26).** A line whose letters are
 all of one height takes them as lowercase or capitals from the nearest line with two
