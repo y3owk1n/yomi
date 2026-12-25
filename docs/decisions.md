@@ -1475,10 +1475,16 @@ words read right:
 | Part of a line, or a whole one | 68.9% | 91.1% |
 | Several lines | 73.4% | 94.8% |
 
-At 1x they went from 61.9 to 90.4% and from 72.0 to 92.3%. The words beside a selection went from 95.0 to 95.7% and from 85.0 to 93.4%. Tags and
+On the same pages halved to
+1x they went from 61.9 to 90.4% and from 72.0 to 92.3%. The words beside a selection went from 95.0 to 95.7% and from 85.0 to 93.4%. Tags and
 small buttons gain too. The held-out websites won 28 words and lost 10. The rendered sets
 did not change, and the development websites lost one word. The real captures gained 2
-characters, with 7 more read where there is no text. Time per read did not change.
+characters, with 7 more read where there is no text. Most of those are the W of Wikipedia's icon,
+beside an address that is selected. Time and memory per read did not change.
+
+A short selected word of the page's own colour, as "Files" in white on blue on a white
+page, can still be garbled. It crosses its rows too few times to be told from the hole of
+a letter. A selection inside a region that the caller passes to ReadLine is not taken out.
 
 Rejected on the way:
 

@@ -204,6 +204,7 @@ func (p *page) readTinted(ctx context.Context, tinted []linefind.Box, lines []Li
 		q := *p
 		q.frame = linefind.Tint(p.frame, p.px(b.Crop).Intersect(p.frame.Rect))
 		q.boxes = []linefind.Box{{Crop: b.Crop.Sub(b.Crop.Min), Ink: b.Ink.Sub(b.Crop.Min)}}
+		q.fills = nil // they are lumas, and places in the whole frame
 		q.region = true
 		words := q.read(0, q.prepare(0, q.boxes[0].Crop))
 		for j := range words {

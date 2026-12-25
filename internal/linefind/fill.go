@@ -25,6 +25,25 @@ const (
 	fillText = 40
 )
 
+// What tells a fill with text on it from the space in or between large letters, in
+// percent.
+const (
+	fillLevel  = 40 // least of its pixels at its own luma
+	fillInked  = 8  // least of its pixels that are text
+	fillEnds   = 40 // least of its rows' ends at its own luma
+	fillSides  = 70 // least of its rows with the page fillBeside past their ends
+	fillAgain  = 40 // most of its rows with its luma again within fillClear
+	fillAround = 90 // least of its columns with the page, or a fill, above and below
+	fillApart  = 3  // least of its pixels that are surely text
+)
+
+const (
+	// A letter's stroke is thinner than fillBeside, and the space between two
+	// letters comes again within fillClear pixels.
+	fillBeside = 4
+	fillClear  = 20
+)
+
 // near reports whether v is the luma u of a fill or a page.
 func near(v uint8, u int) bool { return absInt(int(v)-u) <= fillSpread }
 
@@ -165,15 +184,16 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 			strokes, inked = strokes+n, inked+1
 		}
 		ends += is(r.Min.X, y, f.Level) + is(r.Max.X-1, y, f.Level)
-		sides += is(r.Min.X-4, y, f.Page) + is(r.Max.X+3, y, f.Page)
-		for k := 5; k <= 20; k++ {
+		sides += is(r.Min.X-fillBeside, y, f.Page) + is(r.Max.X-1+fillBeside, y, f.Page)
+		for k := fillBeside + 1; k <= fillClear; k++ {
 			if is(r.Min.X-k, y, f.Level)+is(r.Max.X-1+k, y, f.Level) > 0 {
 				again++
 				break
 			}
 		}
 	}
-	if level*100 < 40*dx*dy || text*100 < 8*dx*dy || ends*100 < 80*dy || sides*100 < 140*dy || again*100 > 40*dy {
+	if level*100 < fillLevel*dx*dy || text*100 < fillInked*dx*dy ||
+		ends*100 < 2*fillEnds*dy || sides*100 < 2*fillSides*dy || again*100 > fillAgain*dy {
 		return false
 	}
 	// Above and below it is the page, or the fill of another line.
@@ -182,15 +202,15 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		page += is(x, r.Min.Y-3, f.Page) + is(x, r.Max.Y+2, f.Page)
 		fill += is(x, r.Min.Y-3, f.Level) + is(x, r.Max.Y+2, f.Level)
 	}
-	if (page+fill)*100 < 180*dx {
+	if (page+fill)*100 < 2*fillAround*dx {
 		return false
 	}
 	// Text of neither the page's luma nor one between is surely text. Any other can
 	// be the hole of a letter, unless it crosses the rows many times.
-	if apart*100 >= 3*dx*dy {
+	if apart*100 >= fillApart*dx*dy {
 		return true
 	}
-	if page*100 < 180*dx && (dx < 2*dy || strokes < 3*inked) {
+	if page*100 < 2*fillAround*dx && (dx < 2*dy || strokes < 3*inked) {
 		return false
 	}
 	return strokes*dy >= 2*inked*dx || dx >= 3*dy && strokes*2 >= 5*inked

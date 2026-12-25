@@ -163,7 +163,8 @@ does the same in training, and the two must stay in step.
   halo beside every stroke, a background up to 32 levels past the crop's own
   on the side away from the ink counts as the crop's own.
 - **Fills behind part of a line.** The fills the finder found are taken out of the
-  crop the same way, and their text gets the contrast of the text beside them.
+  crop, and their text gets the contrast of the text beside them. Training lines have
+  none, so only the reader does this.
 - **Fill.** When a border or the end of a colour closes around the line on all
   four sides, as around a tag or selected text, everything past it counts as
   background. Without this a border reads as brackets, and text on a tight fill
