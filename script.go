@@ -145,6 +145,10 @@ const urduLetters = "ٹڈڑںھہۂۃےۓ"
 
 func isArabicLetter(r rune) bool { return unicode.Is(unicode.Arabic, r) && unicode.IsLetter(r) }
 
+// isVowelSign reports whether r is a vowel sign of Arabic. unicode.Arabic has
+// none of them.
+func isVowelSign(r rune) bool { return r >= '\u064b' && r <= '\u0652' || r == '\u0670' }
+
 func hasUrdu(w Word) bool { return strings.ContainsAny(w.Text, urduLetters) }
 
 // arabicOrPersian reports whether lines are a page of Arabic or Persian, where
@@ -210,8 +214,11 @@ func settleYehKaf(lines []Line) {
 				continue
 			}
 			rs := []rune(w.Text)
-			for k := 0; k+1 < len(rs); k++ {
-				if c, ok := to[rs[k]]; ok && unicode.Is(unicode.Arabic, rs[k+1]) {
+			for k, r := range rs {
+				c, ok := to[r]
+				rest := rs[k+1:]
+				next := slices.IndexFunc(rest, func(r rune) bool { return !isVowelSign(r) })
+				if ok && next >= 0 && unicode.Is(unicode.Arabic, rest[next]) {
 					rs[k] = c
 				}
 			}

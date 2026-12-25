@@ -13,7 +13,7 @@ repository.
 | :----- | :--- | :---- |
 | `fetch_fonts.sh` | Downloads the open fonts into `fonts/` and rewrites `fonts/LICENSES.md` | `sh fetch_fonts.sh` |
 | `bend.py` | Bends open Lao fonts so their stems curve as macOS's Lao does, into `fonts/sea-bent` | `python bend.py` |
-| `wikitext.py` | Fetches Wikipedia words for languages wordfreq lacks | `wikitext.py LANG [LANG ...]` |
+| `wikitext.py` | Fetches Wikipedia words for languages wordfreq lacks, and Arabic ones with vowel signs | `wikitext.py LANG [LANG ...]` |
 | `charsets.py` | Each family's characters | module |
 | `textsrc.py` | Training text: words, interface tokens, held-out fifth | module |
 | `families.py` | Pairs each family's characters, languages, text and fonts | module |

@@ -6,7 +6,7 @@ from functools import partial
 from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, PHONETIC, RTL, SEA, WESTERN
 from synth import Generator, fonts
 from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, WESTERN_LANGS, cjk_line,
-                     line, phonetic_line, rtl_label, rtl_line)
+                     line, phonetic_line, rtl_label, rtl_line, rtl_marked_line)
 
 # name: (charset, languages, line generator, {split: font folders})
 # Families in SHAPED render through HarfBuzz, and their labels run in visual
@@ -44,6 +44,8 @@ FAMILIES = {
     # the rtl model. The rtl set crops every line by its font's height, and the
     # finder crops a word of low letters tighter.
     "rtl-tight": (RTL, {"ar": 5, "fa": 5, "ur": 2, "he": 2}, rtl_label, {"train": ["rtl-train"], "heldout": ["rtl-heldout"]}),
+    # Arabic with its vowel signs, which wordfreq strips from every word.
+    "rtl-marks": (RTL, {"ar": 5, "fa": 1, "ur": 0.5}, rtl_marked_line, {"train": ["rtl-train"], "heldout": ["rtl-heldout"]}),
     "indic": (INDIC, INDIC_LANGS, line, {"train": ["indic-train"], "heldout": ["indic-heldout"]}),
     # Devanagari alone, in UI sans weights, for fine-tuning the indic model on
     # Hindi interface text. Same alphabet as indic.
@@ -58,8 +60,8 @@ FAMILIES = {
     "caucasian-ethiopic": (CAUCASIAN_ETHIOPIC, CAUCASIAN_ETHIOPIC_LANGS, line,
                            {"train": ["cau-train"], "heldout": ["cau-heldout"]}),
 }
-SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "indic", "indic-deva", "sea", "sea-tight"}
-TIGHT = {"rtl-tight", "sea-tight", "western-headline"}  # cropped by ink, as the line finder does
+SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "rtl-marks", "indic", "indic-deva", "sea", "sea-tight"}
+TIGHT = {"rtl-tight", "rtl-marks", "sea-tight", "western-headline"}  # cropped by ink, as the line finder does
 HEADLINE = {"western-headline"}  # large type
 PICTURED = {"western-icons"}  # icons beside the text
 

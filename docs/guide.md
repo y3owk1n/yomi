@@ -56,6 +56,7 @@ packages it imports.
 | `models/caucasian` | Georgian, Armenian, Ethiopic | 0.5 MB |
 | `models/router` | names each line's script family | 0.1 MB |
 | `models/phonetic` | everything in western, plus the phonetic letters of dictionary pronunciations | 0.5 MB |
+| `models/rtlmarks` | Arabic with its vowel signs, beside `models/rtl` | 0.4 MB |
 | `models/latin` | printable ASCII only | 0.6 MB |
 
 Every recognizer also reads ASCII, so a Russian or Thai interface with
@@ -103,6 +104,27 @@ from 50.5 / 50.9%. English and French read at about 80%, German at about 60%
 and Spanish at about 50%. `ɡ` reads as `g`, and French nasal vowels, as in
 /bɔ̃/, do not read. The reread adds up to 10% CPU time on Western interface
 pages.
+
+**Arabic vowel signs.** The right-to-left recognizer misreads a letter with a
+vowel sign on it, as in أيضًا. Add the marks recognizer to read such words. It
+needs the right-to-left recognizer, and works with or without a router.
+
+```go
+yomi.WithModel(rtlmarksModel) // github.com/y3owk1n/yomi/models/rtlmarks
+```
+
+The marks recognizer rereads the Arabic, Persian and Urdu lines the right-to-left
+recognizer is unsure of. The engine takes only the words with a sign from it.
+
+| Words with signs, read exactly | Without | With |
+| :- | -: | -: |
+| App text in open fonts | 0% | 61% |
+| Wikipedia words in Mac fonts | 0% | 41% |
+
+It reads 48% of the Wikipedia words with one sign and 20% of those with two. It also
+puts a sign on a few plain words, which loses up to 2 words a set in our tests. Pages
+in Arabic script take about 20% longer, or 7 to 10 ms on our test pages. Other pages
+take no longer.
 
 Each `Model` function loads its weights once and returns the same
 `*yomi.Model` after that. The only error it can return is a corrupt embedded
@@ -201,8 +223,9 @@ results is screen content.
 
 ```sh
 go install github.com/y3owk1n/yomi/cmd/yomi@latest
-yomi read -model auto -scale 2 shot.png    # every recognizer but phonetic, routed
+yomi read -model auto -scale 2 shot.png    # every recognizer but phonetic and rtlmarks, routed
 yomi read -model auto+phonetic -scale 2 dictionary.png
+yomi read -model auto+rtlmarks -scale 2 arabic.png
 yomi read -model western -scale 1.5 shot.png
 yomi bench -model auto DIR                 # times and reads an evaluation set
 ```
