@@ -313,3 +313,50 @@ loopR:
 	SUBS  $16, R1, R1
 	BNE   loopR
 	RET
+
+// func taps16(out, in, k *float32, off *int, taps, n int, b float32, relu int)
+TEXT ·taps16(SB), NOSPLIT, $0-64
+	MOVD  out+0(FP), R0
+	MOVD  in+8(FP), R1
+	MOVD  k+16(FP), R2
+	MOVD  off+24(FP), R3
+	MOVD  taps+32(FP), R4
+	MOVD  n+40(FP), R5
+	FMOVS b+48(FP), F16
+	MOVD  relu+56(FP), R6
+	VDUP  V16.S[0], V16.S4
+	VEOR  V17.B16, V17.B16, V17.B16
+
+loopT:
+	VMOV V16.B16, V0.B16
+	VMOV V16.B16, V1.B16
+	VMOV V16.B16, V2.B16
+	VMOV V16.B16, V3.B16
+	MOVD R2, R7
+	MOVD R3, R8
+	MOVD R4, R9
+
+tap:
+	MOVD.P  8(R8), R10
+	ADD     R10<<2, R1, R10
+	VLD1R.P 4(R7), [V4.S4]
+	VLD1    (R10), [V5.S4, V6.S4, V7.S4, V8.S4]
+	VFMLA   V4.S4, V5.S4, V0.S4
+	VFMLA   V4.S4, V6.S4, V1.S4
+	VFMLA   V4.S4, V7.S4, V2.S4
+	VFMLA   V4.S4, V8.S4, V3.S4
+	SUBS    $1, R9, R9
+	BNE     tap
+
+	CBZ   R6, storeT
+	VFMAX V17.S4, V0.S4, V0.S4
+	VFMAX V17.S4, V1.S4, V1.S4
+	VFMAX V17.S4, V2.S4, V2.S4
+	VFMAX V17.S4, V3.S4, V3.S4
+
+storeT:
+	VST1.P [V0.S4, V1.S4, V2.S4, V3.S4], 64(R0)
+	ADD    $64, R1, R1
+	SUBS   $16, R5, R5
+	BNE    loopT
+	RET

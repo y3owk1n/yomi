@@ -58,6 +58,12 @@ func pointwise4x16(wt, in, out *float32, b *[4]float32, cin, n, end, relu int)
 //go:noescape
 func pointwise4x8(wt, in, out *float32, b *[4]float32, cin, n, end, relu int)
 
+// taps16 writes out[p] = b + sum over t of k[t] * in[off[t]+p] for the taps t and
+// every p below n, a multiple of 16, clamped at zero when relu is 1.
+//
+//go:noescape
+func taps16(out, in, k *float32, off *int, taps, n int, b float32, relu int)
+
 // charTile computes the logits of four classes over runs of four steps with
 // NEON (dot4x4), four ranks per instruction, and returns the first step it
 // left. z starts at the first of the four classes. A rank not a multiple of

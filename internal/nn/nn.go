@@ -161,6 +161,7 @@ type tensor struct {
 type scratch struct {
 	a, b, tile, planes       []float32
 	open, proj, rows, logits []float32
+	taps                     []int
 }
 
 var pool = sync.Pool{New: func() any { return &scratch{} }}
@@ -404,7 +405,7 @@ func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 		switch {
 		case l.pointwise():
 			pointwise(l, x, y, s)
-		case l.Groups == l.Cin && l.Cin == l.Cout:
+		case l.Groups == l.Cin && l.Cin == l.Cout && l.Sw <= 2:
 			depthwise(l, x, y, s)
 		default:
 			direct(l, x, y)
@@ -507,87 +508,99 @@ func addScaled(dst, src []float32, k float32) {
 	}
 }
 
-// depthwise convolves each channel with its own kernel. Each kernel tap adds
-// a scaled run of an input row over the output columns it reaches, so the
-// inner loops carry no bounds tests.
+// depthwise convolves each channel with its own kernel, at a stride of one or
+// two. It first copies a channel into rows padded with zeros, so every tap of an
+// output row reads a run as long as that row, and tapRow adds them in one pass.
 func depthwise(l *layer, x, y tensor, s *scratch) {
-	// At a stride of two, a tap reads every other column. Each channel splits
-	// into its even and odd columns first, so every tap reads a run.
-	var even, odd []float32
-	we, wo := (x.w+1)/2, x.w/2
+	// The columns the first tap reads. A vector kernel reads sixteen at least.
+	cols := max(y.w, 16)
+	reach := (l.Kw - 1) * l.Dw / l.Sw
+	stride := cols + reach
+	// At a stride of two a tap reads every other column, so the even columns of a
+	// row come first and the odd ones after them.
+	plane := stride
 	if l.Sw == 2 {
-		buf := s.get(&s.planes, x.h*(we+wo))
-		even, odd = buf[:x.h*we], buf[x.h*we:]
+		stride *= 2
 	}
+	off := s.taps[:0] // where each tap starts, from the first
+	for ky := range l.Kh {
+		for kx := range l.Kw {
+			c := kx * l.Dw
+			off = append(off, ky*l.Dh*stride+c%l.Sw*plane+c/l.Sw)
+		}
+	}
+	s.taps = off
+	buf := s.get(&s.planes, x.h*stride)
+	clear(buf) // the padding stays zero, since each channel writes the same columns
 	for c := range l.Cout {
 		in := x.data[c*x.h*x.w : (c+1)*x.h*x.w]
-		if l.Sw == 2 {
-			for iy := range x.h {
-				row := in[iy*x.w : (iy+1)*x.w]
-				for i := range we {
-					even[iy*we+i] = row[2*i]
-				}
-				for i := range wo {
-					odd[iy*wo+i] = row[2*i+1]
-				}
+		for iy := range x.h {
+			row, to := in[iy*x.w:(iy+1)*x.w], buf[iy*stride:(iy+1)*stride]
+			if l.Sw == 1 {
+				copy(to[l.Pw:], row)
+				continue
 			}
+			everyOther(to[(l.Pw+1)/2:plane], row[min(l.Pw%2, x.w):])
+			everyOther(to[plane+l.Pw/2:], row[min(1-l.Pw%2, x.w):])
 		}
-		out := y.data[c*y.h*y.w : (c+1)*y.h*y.w]
 		k := l.w[c*l.Kh*l.Kw : (c+1)*l.Kh*l.Kw]
-		bias := l.b[c]
 		for oy := range y.h {
-			orow := out[oy*y.w : (oy+1)*y.w]
-			for i := range orow {
-				orow[i] = bias
+			// The kernel's rows from top up to end are in the input.
+			iy := oy*l.Sh - l.Ph
+			top, end := 0, l.Kh
+			for top < end && iy+top*l.Dh < 0 {
+				top++
 			}
-			for ky := range l.Kh {
-				iy := oy*l.Sh - l.Ph + ky*l.Dh
-				if iy < 0 || iy >= x.h {
-					continue
-				}
-				irow := in[iy*x.w : (iy+1)*x.w]
-				for kx := range l.Kw {
-					kv := k[ky*l.Kw+kx]
-					off := kx*l.Dw - l.Pw // ix = ox*Sw + off
-					if off >= x.w {
-						continue // past the end of a line this narrow
-					}
-					// valid ox: 0 <= ox*Sw+off < x.w
-					ox0 := 0
-					if off < 0 {
-						ox0 = (-off + l.Sw - 1) / l.Sw
-					}
-					ox1 := min(y.w, (x.w-1-off)/l.Sw+1)
-					if ox1 <= ox0 {
-						continue
-					}
-					switch l.Sw {
-					case 1:
-						src := irow[ox0+off : ox1+off]
-						dst := orow[ox0:ox1]
-						addScaled(dst, src, kv)
-					case 2:
-						// ix = 2*(ox+base) + parity, a column of one plane.
-						parity := off & 1
-						base := (off - parity) / 2
-						plane, pw := even, we
-						if parity == 1 {
-							plane, pw = odd, wo
-						}
-						src := plane[iy*pw+ox0+base : iy*pw+ox1+base]
-						dst := orow[ox0:ox1]
-						addScaled(dst, src, kv)
-					default:
-						for ox := ox0; ox < ox1; ox++ {
-							orow[ox] += kv * irow[ox*l.Sw+off]
-						}
-					}
-				}
+			for end > top && iy+(end-1)*l.Dh >= x.h {
+				end--
 			}
-			if l.Relu {
-				reluRow(orow)
+			from := buf
+			if top < end {
+				from = buf[(iy+top*l.Dh)*stride:]
 			}
+			out := y.data[(c*y.h+oy)*y.w : (c*y.h+oy+1)*y.w]
+			tapRow(out, from, k[top*l.Kw:end*l.Kw], off, l.b[c], l.Relu)
 		}
+	}
+}
+
+// everyOther copies every other value of src to dst, as far as both reach.
+func everyOther(dst, src []float32) {
+	for i := range min(len(dst), (len(src)+1)/2) {
+		dst[i] = src[2*i]
+	}
+}
+
+// tapRow writes out[p] = b + sum over t of k[t] * in[off[t]+p], clamped at zero
+// when relu is set. in has sixteen columns for each tap, or more on a longer row.
+func tapRow(out, in, k []float32, off []int, b float32, relu bool) {
+	if blockRun() == 0 || len(k) == 0 {
+		for p := range out {
+			out[p] = b
+		}
+		for t, v := range k {
+			addScaled(out, in[off[t]:], v)
+		}
+		if relu {
+			reluRow(out)
+		}
+		return
+	}
+	r := 0
+	if relu {
+		r = 1
+	}
+	n := len(out)
+	if n < 16 {
+		var row [16]float32
+		taps16(&row[0], &in[0], &k[0], &off[0], len(k), 16, b, r)
+		copy(out, row[:])
+		return
+	}
+	end := n &^ 15
+	taps16(&out[0], &in[0], &k[0], &off[0], len(k), end, b, r)
+	if end < n {
+		taps16(&out[n-16], &in[n-16], &k[0], &off[0], len(k), 16, b, r)
 	}
 }
 

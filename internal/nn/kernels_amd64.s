@@ -222,6 +222,47 @@ loopR:
 	VZEROUPPER
 	RET
 
+// func taps16(out, in, k *float32, off *int, taps, n int, b float32, relu int)
+TEXT ·taps16(SB), NOSPLIT, $0-64
+	MOVQ         out+0(FP), DI
+	MOVQ         in+8(FP), SI
+	MOVQ         k+16(FP), DX
+	MOVQ         off+24(FP), BX
+	MOVQ         taps+32(FP), R8
+	MOVQ         n+40(FP), CX
+	VBROADCASTSS b+48(FP), Y4
+	MOVQ         relu+56(FP), R9
+	VXORPS       Y5, Y5, Y5
+
+loopT:
+	VMOVUPS Y4, Y0
+	VMOVUPS Y4, Y1
+	XORQ    R10, R10 // tap
+
+tap:
+	MOVQ         (BX)(R10*8), R11
+	VBROADCASTSS (DX)(R10*4), Y2
+	VFMADD231PS  (SI)(R11*4), Y2, Y0
+	VFMADD231PS  32(SI)(R11*4), Y2, Y1
+	INCQ         R10
+	CMPQ         R10, R8
+	JLT          tap
+
+	TESTQ  R9, R9
+	JZ     storeT
+	VMAXPS Y5, Y0, Y0
+	VMAXPS Y5, Y1, Y1
+
+storeT:
+	VMOVUPS Y0, (DI)
+	VMOVUPS Y1, 32(DI)
+	ADDQ    $64, DI
+	ADDQ    $64, SI
+	SUBQ    $16, CX
+	JNZ     loopT
+	VZEROUPPER
+	RET
+
 // func cpuid(leaf, sub uint32) (a, b, c, d uint32)
 TEXT ·cpuid(SB), NOSPLIT, $0-24
 	MOVL leaf+0(FP), AX

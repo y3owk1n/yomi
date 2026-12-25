@@ -18,3 +18,5 @@ func reluRow(row []float32) {
 func blockRun() int { return 0 }
 
 func runBlock([]float32, *[4]float32, []float32, []float32, int, int, int) {}
+
+func taps16(_, _, _ *float32, _ *int, _, _ int, _ float32, _ int) {}
