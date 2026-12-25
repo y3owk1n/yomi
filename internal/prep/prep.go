@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // bgBand is how far either side of a luma the background's band reaches, and
@@ -23,6 +24,8 @@ const (
 type scratch struct {
 	grey, ground, pre, suf []uint8
 	ink, shrunk            []float32
+	left, right            []int
+	part                   []float64
 }
 
 var pool = sync.Pool{New: func() any { return &scratch{} }}
@@ -51,6 +54,35 @@ type Crop struct {
 	Resampled bool
 }
 
+// Maps is the memory of the ink maps of one read. Its zero value works.
+type Maps struct {
+	buf  []float32
+	used atomic.Int64
+}
+
+var mapsPool = sync.Pool{New: func() any { return &Maps{} }}
+
+// NewMaps returns Maps with the memory of an earlier read, if there is any.
+func NewMaps() *Maps {
+	m := mapsPool.Get().(*Maps)
+	if n := int(m.used.Swap(0)); n > len(m.buf) {
+		m.buf = make([]float32, n)
+	}
+	return m
+}
+
+// Free lets a later read write over every ink map m made.
+func (m *Maps) Free() { mapsPool.Put(m) }
+
+// get returns n values, which hold what their last use left in them.
+func (m *Maps) get(n int) []float32 {
+	end := int(m.used.Add(int64(n)))
+	if end > len(m.buf) {
+		return make([]float32, n)
+	}
+	return m.buf[end-n : end : end]
+}
+
 // Prepare returns the ink map of c, height rows tall, and its width. It
 // reproduces train/prep.py: integer luma, ink strength against the background
 // under each pixel, underlines erased, integer box downsample when the crop is
@@ -59,8 +91,8 @@ type Crop struct {
 // included. The rows of c.Rect above and below the frame are background, so the
 // letters of a line that the frame's edge cuts keep their size. It returns nil
 // for a crop under two pixels either way, or so narrow that the downsample would
-// leave no column.
-func Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
+// leave no column. The map is good until m is freed.
+func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	r := c.Rect
 	in := r.Intersect(img.Rect)
 	r.Min.X, r.Max.X = in.Min.X, in.Max.X
@@ -192,7 +224,9 @@ func Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 		x, h, w = d, nh, nw
 	}
 	ow := max(4, int(math.RoundToEven(float64(w)*float64(height)/float64(h))))
-	return bilinear(x, h, w, height, ow), ow
+	out := m.get(height * ow)
+	s.bilinear(out, x, h, w, height, ow)
+	return out, ow
 }
 
 // morph sets each pixel of g, h rows of w, to the largest, when hi is set, or
@@ -384,9 +418,9 @@ func abs32(v int32) int32 {
 	return v
 }
 
-func bilinear(x []float32, ih, iw, oh, ow int) []float32 {
-	out := make([]float32, oh*ow)
-	x0s, x1s, fxs := make([]int, ow), make([]int, ow), make([]float64, ow)
+// bilinear writes x, ih rows of iw, to out as oh rows of ow.
+func (s *scratch) bilinear(out, x []float32, ih, iw, oh, ow int) {
+	x0s, x1s, fxs := grow(&s.left, ow), grow(&s.right, ow), grow(&s.part, ow)
 	for j := range ow {
 		xs := min(max((float64(j)+0.5)*float64(iw)/float64(ow)-0.5, 0), float64(iw-1))
 		x0 := int(math.Floor(xs))
@@ -405,5 +439,4 @@ func bilinear(x []float32, ih, iw, oh, ow int) []float32 {
 			out[i*ow+j] = float32(top*(1-fy) + bot*fy)
 		}
 	}
-	return out
 }

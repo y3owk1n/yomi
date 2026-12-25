@@ -27,6 +27,7 @@ import (
 
 	"github.com/y3owk1n/yomi/internal/linefind"
 	"github.com/y3owk1n/yomi/internal/nn"
+	"github.com/y3owk1n/yomi/internal/prep"
 )
 
 // Model is a loaded recognizer for one set of scripts.
@@ -136,7 +137,9 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	scale = max(1, scale)
 	boxes, tinted := linefind.Find(frame, scale, linefind.DefaultParams())
-	p := &page{Engine: e, frame: frame, scale: scale, boxes: boxes}
+	maps := prep.NewMaps()
+	defer maps.Free()
+	p := &page{Engine: e, frame: frame, maps: maps, scale: scale, boxes: boxes}
 	// Longest lines first, so no worker is left with a long one at the end.
 	order := indices(len(boxes))
 	sort.Slice(order, func(a, b int) bool { return boxes[order[a]].Crop.Dx() > boxes[order[b]].Crop.Dx() })
@@ -210,7 +213,9 @@ const (
 // text, without line finding, for a second look at a known line.
 func (e *Engine) ReadLine(frame *image.RGBA, box image.Rectangle, scale float64) []Word {
 	scale = max(1, scale)
-	p := &page{Engine: e, frame: frame, scale: scale, hinted: true, region: true}
+	maps := prep.NewMaps()
+	defer maps.Free()
+	p := &page{Engine: e, frame: frame, maps: maps, scale: scale, hinted: true, region: true}
 	box = box.Intersect(p.bounds())
 	p.boxes = []linefind.Box{{Crop: box, Ink: box}}
 	return p.read(0, p.prepare(0, box))

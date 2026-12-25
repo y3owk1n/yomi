@@ -57,7 +57,7 @@ func (p *page) readNote(n linefind.Note, pad int) []Word {
 		}
 	}
 	crop := p.px(image.Rect(n.Ink.Min.X-3, n.Ink.Min.Y-pad, n.Ink.Max.X+3, n.Ink.Max.Y+pad))
-	x, w := prep.Prepare(p.frame, prep.Crop{Rect: crop.Intersect(p.frame.Rect), Cut: cut, Resampled: p.resampled()}, m.net.Height)
+	x, w := p.maps.Prepare(p.frame, prep.Crop{Rect: crop.Intersect(p.frame.Rect), Cut: cut, Resampled: p.resampled()}, m.net.Height)
 	if x == nil || w < m.net.Stride {
 		return nil
 	}
