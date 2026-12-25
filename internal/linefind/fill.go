@@ -32,14 +32,15 @@ const (
 	fillInked  = 8  // least of its pixels that are text
 	fillEnds   = 40 // least of its rows' ends at its own luma
 	fillSides  = 70 // least of its rows with the page fillBeside past their ends
-	fillAgain  = 40 // most of its rows with its luma again within fillClear
+	fillAgain  = 35 // most of the pixels from fillBeside to fillClear at its own luma
 	fillAround = 90 // least of its columns with the page, or a fill, above and below
 	fillApart  = 3  // least of its pixels that are surely text
 )
 
 const (
-	// A letter's stroke is thinner than fillBeside, and the space between two
-	// letters comes again within fillClear pixels.
+	// A letter's stroke is thinner than fillBeside, and most of what is past it, up
+	// to fillClear, is space again. Text beside a fill can have its luma too, but
+	// covers less.
 	fillBeside = 4
 	fillClear  = 20
 )
@@ -115,6 +116,18 @@ func (f Fill) plain(row []uint8) bool {
 	return page > 2 && other <= 2
 }
 
+// mostlyPage reports whether row is the page between f's sides, but for the tops of
+// the letters of a line close below.
+func (f Fill) mostlyPage(row []uint8) bool {
+	n := 0
+	for _, v := range row[f.Rect.Min.X:f.Rect.Max.X] {
+		if near(v, f.Page) {
+			n++
+		}
+	}
+	return n*10 >= 7*f.Rect.Dx()
+}
+
 // wider reports whether the fill in row goes on past a side of f, as that of a
 // longer line above or below f does.
 func (f Fill) wider(row []uint8) bool {
@@ -128,8 +141,8 @@ func (f Fill) bottom(l []uint8, w, h int) int {
 	s, x, y := f.Rect.Min.X, f.Rect.Max.X, f.Rect.Min.Y+1
 	for ; y < h && y-f.Rect.Min.Y <= fillMaxH; y++ {
 		row := l[y*w : y*w+w]
-		ends := near(row[s+1], f.Page) || near(row[x-2], f.Page)
-		if ends && f.plain(row) || f.wider(row) {
+		left, right := near(row[s+1], f.Page), near(row[x-2], f.Page)
+		if (left || right) && f.plain(row) || left && right && f.mostlyPage(row) || f.wider(row) {
 			break
 		}
 	}
@@ -186,21 +199,18 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		ends += is(r.Min.X, y, f.Level) + is(r.Max.X-1, y, f.Level)
 		sides += is(r.Min.X-fillBeside, y, f.Page) + is(r.Max.X-1+fillBeside, y, f.Page)
 		for k := fillBeside + 1; k <= fillClear; k++ {
-			if is(r.Min.X-k, y, f.Level)+is(r.Max.X-1+k, y, f.Level) > 0 {
-				again++
-				break
-			}
+			again += is(r.Min.X-k, y, f.Level) + is(r.Max.X-1+k, y, f.Level)
 		}
 	}
 	if level*100 < fillLevel*dx*dy || text*100 < fillInked*dx*dy ||
-		ends*100 < 2*fillEnds*dy || sides*100 < 2*fillSides*dy || again*100 > fillAgain*dy {
+		ends*100 < 2*fillEnds*dy || sides*100 < 2*fillSides*dy || again*100 > 2*fillAgain*dy*(fillClear-fillBeside) {
 		return false
 	}
 	// Above and below it is the page, or the fill of another line.
 	page, fill := 0, 0
 	for x := r.Min.X; x < r.Max.X; x++ {
-		page += is(x, r.Min.Y-3, f.Page) + is(x, r.Max.Y+2, f.Page)
-		fill += is(x, r.Min.Y-3, f.Level) + is(x, r.Max.Y+2, f.Level)
+		page += is(x, r.Min.Y-2, f.Page) + is(x, r.Max.Y+1, f.Page)
+		fill += is(x, r.Min.Y-2, f.Level) + is(x, r.Max.Y+1, f.Level)
 	}
 	if (page+fill)*100 < 2*fillAround*dx {
 		return false

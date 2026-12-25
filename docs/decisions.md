@@ -1496,6 +1496,18 @@ Rejected on the way:
   two tall letters all passed, which lost up to 577 words. A fill must be at least as
   wide as it is tall, with no more of it within 20 pixels of its sides.
 
+**Search matches (2026-12-26).** On eight pages with a word marked in yellow, 92.4% of
+the words on those lines read right. On a dark page the yellow is about as light as the
+text, so the words beside a match passed for more of its fill. yomi now measures how much of
+that luma is beside a fill, not whether there is any. Close lines also hid the bottom of a
+fill, and the page above and below it, behind the letters of the next line. Now 95.7% read
+right, and selected words went from 91.1 to 92.8% and from 94.8 to 95.2%. The development
+websites won 2 words and lost none, and the 7 characters that the captures had gained where
+there is no text are gone.
+
+Rejected: a fill down to two thirds as wide as it is tall, for a match as short as "or". It
+read one more word, and 3 more characters where there is no text.
+
 **Not adopted: a vote on the height of capitals (2026-12-26).** A line whose letters are
 all of one height takes them as lowercase or capitals from the nearest line with two
 heights, so one line can change the crops of a whole page. Letting every line on the page
