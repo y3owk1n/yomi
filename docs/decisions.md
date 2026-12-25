@@ -1332,6 +1332,36 @@ Rejected: that crop as the only one, which lost Korean characters. That crop for
 rows too, where each half of 東京都渋谷区 read as the whole row. Leaving half rows out costs
 5 of the 864 headings.
 
+**Large type in pieces is found again on a smaller frame (2026-12-25).** The finder
+took the wide strokes of large headings for background. It found "iPhone" as "i", "P"
+and "hone", and bold Hindi headlines as halves of words. The ink of such pieces
+overlaps, and that of rows of text does not. yomi shrinks only the region around the
+pieces, by 2, 3 and then 4 times, until one line covers them. It reads both the pieces
+and that line. The line stays when it is surer and has at least four fifths of their
+characters. On pages mainly in CJK, the rule above joins the pieces instead.
+
+The real captures gained 14 characters and no strays. The development sets won 12
+words and lost 2.
+
+With all three changes yomi reads 23,458 of the 24,700 characters of the real
+captures, up from 23,432, with the same 2,122 strays. It hits the same number of
+clickable labels. The development sets won 37 words and lost 7. Of 1,440 headings of
+22 to 48 px in Chinese, Japanese, Korean, English and Hindi, 773 read exactly, up from
+692. Of 252 English and Hindi headings at 32 to 64 px that the rules were not tuned
+on, 204 did, up from 173.
+
+The held-out websites and words won 78 and lost 8, with 1 more stray word. They were
+run once, on an earlier build. That build cut lines at 1.25 times, treated half rows
+of large type as whole ones, and read up to three crops of each large line.
+
+A page takes 0 to 4% more CPU time, and one of large Hindi headlines 5 to 7%. GitHub's
+page takes about 2 ms longer.
+
+Rejected: the joined line without a floor on characters, where tight Tamil and Thai
+rows became one line. Reading every size that covers the pieces, with 2 more headings
+of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
+pieces after all lines are read, where that page took 14 ms longer.
+
 **Not adopted: joining a word by its headline or baseline bar (2026-12-23).**
 The headline of a bold Hindi word is as long and even as a rule, so the row
 pass clears it, and the line can lose the marks above it. Finding such bars

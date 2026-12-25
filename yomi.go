@@ -136,7 +136,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 		return nil, err
 	}
 	scale = max(1, scale)
-	boxes, tinted := linefind.Find(frame, scale, linefind.DefaultParams())
+	boxes, tinted, whole := linefind.Find(frame, scale, linefind.DefaultParams())
 	maps := prep.NewMaps()
 	defer maps.Free()
 	p := &page{Engine: e, frame: frame, maps: maps, scale: scale, boxes: boxes}
@@ -157,7 +157,17 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	}
 	bounds := p.bounds()
 	lines := make([]Line, len(boxes))
-	e.each(ctx, order, func(i int) {
+	stacked := mainFamily(p.families) == "cjk"
+	if stacked {
+		whole = nil // joinStacked joins the pieces
+	}
+	reads := make([][]Word, len(whole))
+	e.each(ctx, indices(len(whole)+len(boxes)), func(i int) {
+		if i < len(whole) {
+			reads[i] = p.readWhole(whole[i])
+			return
+		}
+		i = order[i-len(whole)]
 		words := insertWords(p.read(i, ready[i]), marks[i])
 		ink := boxes[i].Ink
 		if (ink.Min.Y <= 0 || ink.Max.Y >= bounds.Max.Y) && confidence(words) < cutFloor {
@@ -174,8 +184,10 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 			}
 		})
 	}
-	if mainFamily(p.families) == "cjk" {
+	if stacked {
 		lines = p.joinStacked(ctx, lines)
+	} else {
+		joinWhole(lines, whole, reads)
 	}
 	lines = append(lines, p.readTinted(ctx, tinted, lines)...)
 	if err := ctx.Err(); err != nil {

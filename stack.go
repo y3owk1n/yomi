@@ -96,6 +96,49 @@ func (p *page) joinStacked(ctx context.Context, lines []Line) []Line {
 	return kept
 }
 
+// wholeChars is the least characters a line read whole may have, as a share of
+// those its pieces read as.
+const wholeChars = 0.8
+
+// readWhole reads a line of large type that the finder has in pieces.
+func (p *page) readWhole(w linefind.Whole) []Word {
+	q := *p
+	q.boxes = []linefind.Box{w.Box}
+	words := q.read(0, q.prepare(0, w.Crop))
+	fitInk(words, w.Ink)
+	return words
+}
+
+// joinWhole replaces the pieces of each line in whole with its reading in reads,
+// when that reading is surer. The finder can take rows of tight text for pieces of
+// one line. Those read as fewer characters when they are read as one.
+func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word) {
+	for k, w := range whole {
+		var pieces []Word
+		var box image.Rectangle
+		for _, i := range w.Pieces {
+			pieces = append(pieces, lines[i].Words...)
+			box = box.Union(lines[i].Box)
+		}
+		if confidence(reads[k]) <= confidence(pieces) || float64(letters(reads[k])) < wholeChars*float64(letters(pieces)) {
+			continue
+		}
+		for _, i := range w.Pieces {
+			lines[i].Words = nil
+		}
+		lines[w.Pieces[0]] = Line{Box: box, Words: reads[k]}
+	}
+}
+
+// letters returns the number of characters in words.
+func letters(words []Word) int {
+	n := 0
+	for _, w := range words {
+		n += len(w.Chars)
+	}
+	return n
+}
+
 // findStacks returns the groups of boxes that may be one row. Each starts from
 // a box seed allows and grows by those ok allows. A group whose ink is in tried
 // is left out, and the others are added to it.

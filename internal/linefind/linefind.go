@@ -57,9 +57,10 @@ type Box struct {
 	Cuts                        [][]Box
 }
 
-// Find returns the lines in img, and the coloured lines that differ from their
-// background in tint and not in luma, as a blue link on a grey picture does.
-func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
+// Find returns the lines in img, the coloured lines that differ from their
+// background in tint and not in luma, as a blue link on a grey picture does, and
+// the lines of large type that lines has in pieces.
+func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box, whole []Whole) {
 	l, w, h := luma1x(img, scale)
 	var wg sync.WaitGroup
 	wg.Go(func() {
@@ -68,9 +69,10 @@ func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box) {
 		planes.put(t)
 	})
 	lines = findLuma(l, w, h, p)
+	whole = wholes(l, w, h, p, lines)
 	wg.Wait()
 	planes.put(l)
-	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) })
+	return lines, slices.DeleteFunc(tinted, func(b Box) bool { return found(b.Ink, lines) }), whole
 }
 
 // tintAspect is the least width of a tinted line in heights. A narrower one is

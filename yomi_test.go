@@ -803,6 +803,13 @@ func TestEngine_Read_ReadsLightCJKHeadings(t *testing.T) {
 	expectEach(t, "testdata/fixtures/cjk-headings-light@2x.png", 1, []string{"系统设置", "机器学习概论", "光学文字認識"})
 }
 
+// TestEngine_Read_ReadsHeadingsWhole reads headings of 36 and 56 px, which the
+// finder has in pieces. "iPhone" once read as Phone.
+func TestEngine_Read_ReadsHeadingsWhole(t *testing.T) {
+	expectEach(t, "testdata/fixtures/headings-dark@2x.png", 1, []string{"iPhone", "Settings", "Welcome back"})
+	expectEach(t, "testdata/fixtures/headings-hindi@2x.png", 1, []string{"हिन्दी विकिपीडिया", "मुख्य पृष्ठ"})
+}
+
 // TestEngine_Read_ReadsTextBesideAPhoto reads four rows, two of them beside the
 // foot of a photo, whose pieces once joined the row and made its crop too tall.
 func TestEngine_Read_ReadsTextBesideAPhoto(t *testing.T) {
