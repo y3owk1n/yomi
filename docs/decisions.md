@@ -1490,13 +1490,13 @@ the crop's border took a button's fill for text when the crop ran past the
 button. The commonest luma took the text for background on a gradient. The
 busiest band of 17 levels, then its commonest luma, handles both.
 
-**A frame around a label is background (2026-12-26).** A crop runs a little past its text.
+**A label is read on its own fill (2026-12-26).** A crop runs a little past its text.
 Around a tag with a thin border it took in the border, and "Display" read as "[Display]".
 Around selected text or a small filled tag it took in the page, which covered more of the
 crop than the fill did. The page then counted as the background, and the text came out
 dark on a white block. yomi now looks for an edge above, below, left and right of the text,
-each at most the text's height away and all of about one luma. When it finds all four,
-everything past them is background.
+each at most the text's height away, with about one luma past all of them. When it finds
+all four, everything past them is background.
 
 The test is 12 pages in WebKit of short labels in 35 interface styles, in four languages,
 light and dark. Words read right, of all styles, went from 64.5% to 71.6%:
@@ -1508,13 +1508,19 @@ light and dark. Words read right, of all styles, went from 64.5% to 71.6%:
 | Selected text | 23 to 88% | 0 to 70% | 11 to 76% | 38 to 80% |
 | Bold white on a red tag | 61 to 100% | 45 to 79% | 33 to 100% | 69 to 92% |
 
-The rendered sets and the development websites won 19 words and lost 2. The held-out sets
-won 8 and lost 1. The real captures read the same. CPU time rose by under 1%.
+The rendered sets and the development websites won 6 words and lost none. The held-out
+sets won 7 and lost none. The real captures read the same. CPU time rose by 0.7%, and the
+search allocates nothing. English text filled with a gradient fell from 86 to 82%.
 
-Rejected: a frame with no clear margin inside its top and bottom. Heavy letters cover more
+An icon can also be a box with a mark in it. On 216 drawings of 12 such icons, wider than
+tall, yomi read 38 marks as characters before and 50 now. It was 72 before a fill's content
+had to be half its height.
+
+Rejected: a fill with no clear margin inside its top and bottom. Heavy letters cover more
 than their background does, so they passed for a fill, and extra bold Chinese fell from 66
-to 16%. Also a frame about as wide as it is tall, which let an icon of a box with a mark
-in it read as I. A frame inside a longer line, as a badge or a key beside its label, is not found.
+to 16%. A fill about as wide as it is tall let a square icon read as I. Refusing one whose
+content touches both sides cost selected text 19 points in English and 24 in Korean, and
+removed no more icons. A badge or a key inside a longer line is not found.
 
 **Arabic ي and ك settle on the page's word endings (2026-11-22).** They draw
 like Persian ی and ک at the start and middle of a word, and the recognizer

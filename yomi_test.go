@@ -1266,10 +1266,10 @@ func TestEngine_Read_ReadsStruckThroughText(t *testing.T) {
 	}
 }
 
-// TestEngine_Read_ReadsLabelsInATightFrame reads labels in a thin border and on
+// TestEngine_Read_ReadsLabelsOnATightFill reads labels in a thin border and on
 // a fill hardly larger than the text, as a tag or selected text has. The border
 // once read as brackets, and the text on a fill as dark on light.
-func TestEngine_Read_ReadsLabelsInATightFrame(t *testing.T) {
+func TestEngine_Read_ReadsLabelsOnATightFill(t *testing.T) {
 	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/framed-labels@2x.png"), 2)
 	if err != nil {
 		t.Fatal(err)

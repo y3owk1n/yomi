@@ -3,26 +3,29 @@ package prep
 import "image"
 
 const (
-	// frameEdge is the least difference in luma between a frame's edge and the
-	// background inside it. frameSame is the most between two of its sides.
-	frameEdge = 32
-	frameSame = 40
-	// frameMin is the least height of a frame's inside, in pixels.
-	frameMin = 6
+	// fillEdge is the least difference in luma between a fill and what is past
+	// its edge. fillSame is the most between two of its sides, past the edge.
+	fillEdge = 32
+	fillSame = 40
+	// fillMin is the least height of a fill, in pixels.
+	fillMin = 6
 )
 
-// Frame returns the inside of the frame drawn close around the line whose ink
-// is ink, or an empty rectangle when there is none. A frame is the border of a
-// tag, or the edge of a fill, as behind selected text. It has four sides of about
-// one luma, each at most the ink's height away from the ink, and a clear margin
-// just inside its top and bottom. Without that margin heavy letters, which can
-// cover more than their background does, look like a fill. It is also wider than
-// it is tall. A square one is an icon, such as a box with a mark in it.
-func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
+// Fill returns the area of plain background a label sits on, or an empty
+// rectangle when the page is that background. ink is the ink of the label's
+// line. The area ends at the border of a tag, or where the colour behind selected
+// text does. It has four sides, each at most the ink's height away from the ink,
+// and about one luma past all of them. Three more checks tell it from other shapes:
+//   - Its top and bottom have a clear margin inside. Heavy letters, which can cover
+//     more than their background does, have none.
+//   - It is wider than tall, unlike a square icon of a box with a mark in it.
+//   - What is in it is at least half as tall as it is, unlike the mark in a wider
+//     icon, as a card or a window.
+func Fill(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	none := image.Rectangle{}
 	ink = ink.Intersect(img.Rect)
 	d := ink.Dy()
-	if d < frameMin || ink.Dx() < frameMin {
+	if d < fillMin || ink.Dx() < fillMin {
 		return none
 	}
 	reach := ink.Inset(-d).Intersect(img.Rect)
@@ -48,7 +51,7 @@ func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 		sum, miss := 0, 0
 		for range n {
 			v := luma(x, y)
-			if absInt(v-bg) < frameEdge {
+			if absInt(v-bg) < fillEdge {
 				if miss++; miss*20 > n {
 					return 0, false
 				}
@@ -59,7 +62,7 @@ func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 		return sum / n, true
 	}
 
-	// The ends of the ink can hold a border's round corners.
+	// The ends of the ink can hold a tag's round corners.
 	in := min(d, ink.Dx()) / 4
 	top := ink.Min.Y + d/4
 	side, ok := 0, false
@@ -72,13 +75,13 @@ func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	top++
 	same := func(x, y, dx, dy, n int) bool {
 		v, ok := edge(x, y, dx, dy, n)
-		return ok && absInt(v-side) <= frameSame
+		return ok && absInt(v-side) <= fillSame
 	}
 	bottom := ink.Max.Y - d/4
 	for bottom < reach.Max.Y && !same(ink.Min.X+in, bottom, 1, 0, ink.Dx()-2*in) {
 		bottom++
 	}
-	if bottom == reach.Max.Y || bottom-top < frameMin {
+	if bottom == reach.Max.Y || bottom-top < fillMin {
 		return none
 	}
 
@@ -103,10 +106,15 @@ func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 	if !ok1 || !ok2 || (right+1-left)*4 < (bottom-top)*5 {
 		return none
 	}
+	// Sides well inside the ink under a top and bottom outside it are the stems of
+	// its first and last letters, between two other rows.
+	if top < ink.Min.Y && bottom > ink.Max.Y && (left > ink.Min.X+d/10 || right+1 < ink.Max.X-d/10) {
+		return none
+	}
 	for _, y := range [2]int{top + 1, bottom - 2} {
 		n := 0
 		for x := left; x <= right; x++ {
-			if absInt(luma(x, y)-bg) < frameEdge {
+			if absInt(luma(x, y)-bg) < fillEdge {
 				n++
 			}
 		}
@@ -114,11 +122,25 @@ func Frame(img *image.RGBA, ink image.Rectangle) image.Rectangle {
 			return none
 		}
 	}
+	// The rows of the first and last ink, away from the fill's round corners.
+	first, last := bottom, top
+	margin := (bottom - top) / 4
+	for y := top; y < bottom; y++ {
+		for x := left + margin; x <= right-margin; x++ {
+			if absInt(luma(x, y)-bg) >= fillEdge {
+				first, last = min(first, y), y
+				break
+			}
+		}
+	}
+	if (last+1-first)*2 < bottom-top {
+		return none
+	}
 	return image.Rect(left, top, right+1, bottom)
 }
 
 // roundCorners gives the background to the pixels of g, rows w long, that a
-// frame's round corners leave inside in: from each corner, the run of other
+// fill's round corners leave inside in: from each corner, the run of other
 // pixels at the side of each row, until a row has none.
 func roundCorners(g []uint8, w int, in image.Rectangle, bg int32) {
 	half := min(in.Dx(), in.Dy()) / 2
@@ -127,7 +149,7 @@ func roundCorners(g []uint8, w int, in image.Rectangle, bg int32) {
 			for i := range half {
 				row := (y0[0] + i*y0[1]) * w
 				n := 0
-				for n < half && abs32(int32(g[row+x0[0]+n*x0[1]])-bg) >= frameEdge/2 {
+				for n < half && abs32(int32(g[row+x0[0]+n*x0[1]])-bg) >= fillEdge/2 {
 					g[row+x0[0]+n*x0[1]] = uint8(bg)
 					n++
 				}
