@@ -709,8 +709,37 @@ models still see what they were trained on.
 
 Rejected: a least length of 0.5, which erased the strokes of 工 and 크 and lost 498 words.
 Allowing a faint edge below the line erased Arabic strokes in a real capture, and running
-the new pass before the old one cost English 3 points of words at 1x. A strikethrough still
-ruins the letters it crosses. Only 6 to 31% of such words read.
+the new pass before the old one cost English 3 points of words at 1x.
+
+**Struck-through text (2026-12-26).** A line through a word joined its letters, and "hour
+while the" read as "hetr włłe the". The pass that erases underlines now finds these lines
+too. A strikethrough has text above and below it, and at least a quarter of its length has
+no ink beside it. Each pixel of the line takes the stronger ink of the two pixels just above
+and below the line. Strokes that cross the line stay whole, and the rest of it goes.
+
+The test is the same 54 pages with the links struck through. Characters read right at 2x:
+
+| | No line | Before | Now |
+| --- | --- | --- | --- |
+| English | 99.6% | 76.1% | 95.7% |
+| Russian | 100.0% | 74.4% | 96.2% |
+| Korean | 99.1% | 71.9% | 94.0% |
+| Hindi | 99.0% | 72.5% | 91.5% |
+| Arabic | 96.8% | 83.4% | 92.7% |
+| Thai | 99.5% | 82.8% | 92.9% |
+| Simplified Chinese | 98.2% | 85.8% | 93.5% |
+| Traditional Chinese | 99.0% | 83.4% | 91.7% |
+| Japanese | 99.0% | 82.4% | 97.5% |
+
+The rendered sets and the development websites did not change by a word. The held-out
+websites lost one Korean label of three words at 1x. The real captures gained one character
+and lost one. CPU time did not change. The pass changed none of 7,655 crops from the
+rendered sets.
+
+Rejected: a search from 0.3 of the crop's height, which took the headline of Devanagari
+letters for a strikethrough and lost 33 words. Clearing the whole line read up to 10 points
+fewer characters, and keeping only the strokes with ink on both sides up to 3.
+The finder still boxes some struck-through lines too short.
 
 **Faint text (2026-11-25, 2026-11-26).** A second pass at a lower edge finds
 grey text, kept only on plain ground. A lower edge everywhere cost held-out

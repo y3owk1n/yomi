@@ -157,7 +157,8 @@ does the same in training, and the two must stay in step.
 - **Ink map.** Each pixel's distance from its background toward the ink
   extreme, from 0 to 1. Underlines are erased, since browsers draw them under
   the spaces between words and against the feet of Chinese, Japanese and
-  Korean characters. The map is box-filtered and then resampled to 32 rows.
+  Korean characters. So are strikethroughs, except where a letter's stroke
+  crosses them. The map is box-filtered and then resampled to 32 rows.
 
 ## Route
 
