@@ -2,14 +2,19 @@ package yomi_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"image"
 	"image/draw"
 	"image/png"
+	"math"
+	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"unicode"
 
 	"github.com/y3owk1n/yomi"
@@ -1321,5 +1326,100 @@ func TestEngine_Read_SettlesYehAndKafOnThePagesLanguage(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestLoadModel_RefusesModelsThatDoNotFit damages one thing in a model file at
+// a time. The vector kernels do not check the sizes in it, so a bad one that
+// loads can crash a read or make it read past its memory.
+func TestLoadModel_RefusesModelsThatDoNotFit(t *testing.T) {
+	type object = map[string]any
+	layer := func(m object, i int) object { return m["layers"].([]any)[i].(object) }
+	for _, tt := range []struct {
+		name, model string
+		damage      func(object)
+	}{
+		{"no layers", "western", func(m object) { m["layers"] = []any{} }},
+		{"a missing layer", "western", func(m object) { m["layers"] = slices.Delete(m["layers"].([]any), 3, 5) }},
+		{"too many channels", "western", func(m object) { layer(m, 2)["cin"] = 1 << 40 }},
+		{"no channels", "western", func(m object) { layer(m, 2)["cout"] = 0 }},
+		{"weights before file", "western", func(m object) { layer(m, 0)["w"] = -8 }},
+		{"weights past file", "western", func(m object) { layer(m, 0)["w"] = 1 << 40 }},
+		{"a stride of zero", "western", func(m object) { layer(m, 0)["sw"] = 0 }},
+		{"another stride", "western", func(m object) { m["stride"] = 2 }},
+		{"another height", "western", func(m object) { m["height"] = 48 }},
+		{"a short alphabet", "western", func(m object) { m["alphabet"] = "ab" }},
+		{"another rank", "cjk", func(m object) { layer(m, len(m["layers"].([]any))-1)["rank"] = 1 << 40 }},
+		{"labels on characters", "router", func(m object) { m["alphabet"] = "ab" }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			raw, err := os.ReadFile("models/" + tt.model + "/model.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			weights, err := os.ReadFile("models/" + tt.model + "/weights.bin")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var m object
+			if err := json.Unmarshal(raw, &m); err != nil {
+				t.Fatal(err)
+			}
+			tt.damage(m)
+			b, err := json.Marshal(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := yomi.LoadModel(fstest.MapFS{"model.json": {Data: b}, "weights.bin": {Data: weights}}); err == nil {
+				t.Error("loaded")
+			}
+		})
+	}
+}
+
+// TestEngine_Read_ReadsAnyFrame reads cuts of the fixture frames, some of them
+// noise, at sizes and scales no screen has. A crash in a read ends the program
+// that called it.
+func TestEngine_Read_ReadsAnyFrame(t *testing.T) {
+	var models []yomi.Option
+	for _, load := range []func() (*yomi.Model, error){phonetic.Model, rtlmarks.Model} {
+		m, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		models = append(models, yomi.WithModel(m))
+	}
+	e := routedEngine(t, models...)
+	paths, err := filepath.Glob("testdata/fixtures/*.png")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no fixture frames: %v", err)
+	}
+	r := rand.New(rand.NewPCG(1, 2))
+	scales := []float64{-1, 0, 0.4, 1, 1.25, 1.5, 2, 3, 7.3, 40, math.Inf(1), math.NaN()}
+	for _, path := range paths {
+		src := loadFrame(t, path)
+		for range 4 {
+			w, h := 1+r.IntN(500), 1+r.IntN(300)
+			switch r.IntN(4) {
+			case 0:
+				w = 1 + r.IntN(8)
+			case 1:
+				h = 1 + r.IntN(8)
+			}
+			at := image.Pt(r.IntN(src.Rect.Dx()), r.IntN(src.Rect.Dy()))
+			frame := src.SubImage(image.Rectangle{at, at.Add(image.Pt(w, h))}).(*image.RGBA)
+			if r.IntN(4) == 0 {
+				frame = image.NewRGBA(frame.Rect)
+				for i := range frame.Pix {
+					frame.Pix[i] = uint8(r.Uint32())
+				}
+			}
+			scale := scales[r.IntN(len(scales))]
+			if _, err := e.Read(context.Background(), frame, scale); err != nil {
+				t.Fatalf("%s %v at %v: %v", path, frame.Rect, scale, err)
+			}
+			from := image.Pt(r.IntN(600)-100, r.IntN(400)-100)
+			e.ReadLine(frame, image.Rectangle{from, from.Add(image.Pt(r.IntN(400), r.IntN(60)))}, scale)
+		}
 	}
 }

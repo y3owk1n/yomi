@@ -65,7 +65,8 @@ func (m *Model) Without(letters string) *Model {
 	return &n
 }
 
-// Load reads model.json and weights.bin from fsys.
+// Load reads model.json and weights.bin from fsys. It returns an error for a
+// model whose layers do not fit each other or the weights.
 func Load(fsys fs.FS) (*Model, error) {
 	raw, err := fs.ReadFile(fsys, "model.json")
 	if err != nil {
@@ -87,17 +88,15 @@ func Load(fsys fs.FS) (*Model, error) {
 	default:
 		return nil, fmt.Errorf("model.json: unknown dtype %q", m.DType)
 	}
+	if err := m.check(len(bin) / size); err != nil {
+		return nil, fmt.Errorf("model.json: %w", err)
+	}
 	for i := range m.Layers {
 		l := &m.Layers[i]
-		short := false
 		// weights returns n weights from the one at off. Each layer decodes its
 		// own, so none stay in memory in a layout no kernel reads.
 		weights := func(off, n int) []float32 {
 			f := make([]float32, n)
-			if off+n > len(bin)/size {
-				short = true
-				return f
-			}
 			for i := range f {
 				if at := bin[(off+i)*size:]; size == 2 {
 					f[i] = halfToFloat(binary.LittleEndian.Uint16(at))
@@ -119,11 +118,6 @@ func Load(fsys fs.FS) (*Model, error) {
 			l.w, l.b = weights(l.WOff, l.C), weights(l.BOff, 1)
 			l.cw, l.cb = weights(l.CWOff, l.Classes*l.Rank), weights(l.CBOff, l.Classes)
 			l.pwt, l.pb = tile4(weights(l.PWOff, l.Rank*l.C), l.Rank, l.C), weights(l.PBOff, l.Rank)
-		default:
-			return nil, fmt.Errorf("unknown op %q", l.Op)
-		}
-		if short {
-			return nil, fmt.Errorf("layer %d reaches past weights.bin", i)
 		}
 	}
 	return &m, nil
