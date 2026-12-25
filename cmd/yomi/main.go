@@ -29,12 +29,12 @@ import (
 	"time"
 
 	"github.com/y3owk1n/yomi"
+	"github.com/y3owk1n/yomi/models/auto"
 	"github.com/y3owk1n/yomi/models/caucasian"
 	"github.com/y3owk1n/yomi/models/cjk"
 	"github.com/y3owk1n/yomi/models/indic"
 	"github.com/y3owk1n/yomi/models/latin"
 	"github.com/y3owk1n/yomi/models/phonetic"
-	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
 	"github.com/y3owk1n/yomi/models/rtlmarks"
 	"github.com/y3owk1n/yomi/models/sea"
@@ -45,28 +45,6 @@ var models = map[string]func() (*yomi.Model, error){
 	"latin": latin.Model, "western": western.Model, "cjk": cjk.Model,
 	"rtl": rtl.Model, "indic": indic.Model, "sea": sea.Model, "caucasian": caucasian.Model,
 	"phonetic": phonetic.Model, "rtlmarks": rtlmarks.Model,
-}
-
-// auto returns an engine with the router, every recognizer the router names, and
-// those of extra.
-func auto(extra ...func() (*yomi.Model, error)) (*yomi.Engine, error) {
-	opts := []yomi.Option{}
-	for _, load := range append([]func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model}, extra...) {
-		m, err := load()
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, yomi.WithModel(m))
-	}
-	r, err := router.Model()
-	if err != nil {
-		return nil, err
-	}
-	m, err := western.Model()
-	if err != nil {
-		return nil, err
-	}
-	return yomi.New(m, append(opts, yomi.WithRouter(r))...), nil
 }
 
 func load(path string) (*image.RGBA, error) {
@@ -140,14 +118,18 @@ func engine(name, dir string) (*yomi.Engine, error) {
 		return yomi.New(m), nil
 	}
 	if names := strings.Split(name, "+"); names[0] == "auto" {
-		var extra []func() (*yomi.Model, error)
+		var extra []yomi.Option
 		for _, n := range names[1:] {
 			if n != "phonetic" && n != "rtlmarks" {
 				return nil, fmt.Errorf("unknown model %q in %q, want phonetic or rtlmarks", n, name)
 			}
-			extra = append(extra, models[n])
+			m, err := models[n]()
+			if err != nil {
+				return nil, err
+			}
+			extra = append(extra, yomi.WithModel(m))
 		}
-		return auto(extra...)
+		return auto.New(extra...)
 	}
 	model, ok := models[name]
 	if !ok {

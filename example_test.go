@@ -11,12 +11,8 @@ import (
 	"os"
 
 	"github.com/y3owk1n/yomi"
-	"github.com/y3owk1n/yomi/models/caucasian"
 	"github.com/y3owk1n/yomi/models/cjk"
-	"github.com/y3owk1n/yomi/models/indic"
 	"github.com/y3owk1n/yomi/models/router"
-	"github.com/y3owk1n/yomi/models/rtl"
-	"github.com/y3owk1n/yomi/models/sea"
 	"github.com/y3owk1n/yomi/models/western"
 )
 
@@ -49,10 +45,14 @@ func ExampleEngine_Read() {
 	}
 }
 
-// An engine for text in any script: every recognizer, and the router to
-// pick one per line.
+// An engine for Western and Chinese, Japanese and Korean text, with the router
+// to pick a recognizer for each line. models/auto builds the one for any script.
 func ExampleWithRouter() {
 	base, err := western.Model()
+	if err != nil {
+		log.Fatal(err)
+	}
+	c, err := cjk.Model()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -60,15 +60,7 @@ func ExampleWithRouter() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	opts := []yomi.Option{yomi.WithRouter(r)}
-	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model} {
-		m, err := load()
-		if err != nil {
-			log.Fatal(err)
-		}
-		opts = append(opts, yomi.WithModel(m))
-	}
-	e := yomi.New(base, opts...)
+	e := yomi.New(base, yomi.WithModel(c), yomi.WithRouter(r))
 	_ = e
 }
 

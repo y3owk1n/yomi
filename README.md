@@ -72,16 +72,10 @@ for _, l := range lines {
 }
 ```
 
-To read any script, give one engine every recognizer and the router:
+To read any script, use the engine with every recognizer and the router:
 
 ```go
-e := yomi.New(westernModel,
-	yomi.WithModel(cjkModel),
-	yomi.WithModel(rtlModel),
-	yomi.WithModel(indicModel),
-	yomi.WithModel(seaModel),
-	yomi.WithModel(caucasianModel),
-	yomi.WithRouter(routerModel))
+e, err := auto.New() // github.com/y3owk1n/yomi/models/auto
 ```
 
 The [guide](docs/guide.md) covers scale, results, single lines, concurrency

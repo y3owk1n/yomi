@@ -13,15 +13,13 @@ import (
 	"unicode"
 
 	"github.com/y3owk1n/yomi"
-	"github.com/y3owk1n/yomi/models/caucasian"
+	"github.com/y3owk1n/yomi/models/auto"
 	"github.com/y3owk1n/yomi/models/cjk"
-	"github.com/y3owk1n/yomi/models/indic"
 	"github.com/y3owk1n/yomi/models/latin"
 	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
 	"github.com/y3owk1n/yomi/models/rtlmarks"
-	"github.com/y3owk1n/yomi/models/sea"
 	"github.com/y3owk1n/yomi/models/western"
 )
 
@@ -54,22 +52,11 @@ func engine(t *testing.T) *yomi.Engine {
 // reading any script would.
 func routedEngine(tb testing.TB, opts ...yomi.Option) *yomi.Engine {
 	tb.Helper()
-	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model} {
-		m, err := load()
-		if err != nil {
-			tb.Fatal(err)
-		}
-		opts = append(opts, yomi.WithModel(m))
-	}
-	r, err := router.Model()
+	e, err := auto.New(opts...)
 	if err != nil {
 		tb.Fatal(err)
 	}
-	w, err := western.Model()
-	if err != nil {
-		tb.Fatal(err)
-	}
-	return yomi.New(w, append(opts, yomi.WithRouter(r))...)
+	return e
 }
 
 func text(lines []yomi.Line) string {

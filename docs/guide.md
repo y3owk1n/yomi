@@ -65,27 +65,26 @@ English words in it reads with one model.
 **One script.** If you know the script, pass its recognizer to `New` and
 nothing else. This is the fastest engine.
 
-**Any script.** Pass a base recognizer to `New`, add the others with
-`WithModel`, and add the router with `WithRouter`. `ExampleWithRouter` builds
-this engine.
+**Any script.** `auto.New` returns an engine with the six script recognizers and
+the router. Importing `models/auto` links them all, 7 MB.
 
 ```go
-e := yomi.New(westernModel,
-	yomi.WithModel(cjkModel),
-	yomi.WithModel(rtlModel),
-	yomi.WithModel(indicModel),
-	yomi.WithModel(seaModel),
-	yomi.WithModel(caucasianModel),
-	yomi.WithRouter(routerModel))
+e, err := auto.New() // github.com/y3owk1n/yomi/models/auto
 ```
+
+**Some scripts.** Pass a base recognizer to `yomi.New`, add the others with
+`yomi.WithModel`, and add the router with `yomi.WithRouter`. `ExampleWithRouter`
+builds one for Western and Chinese, Japanese and Korean text.
 
 `Read` routes every line of a frame before it reads any. A script counts as
 on the page only once a line of real length is written in it, so an icon on
 an English page reads with the Western recognizer rather than the Chinese or
 Arabic one. A menu of short words may have no such line. Its script then comes
 from all of its lines added up. A line in a family the engine has no recognizer
-for reads with the model passed to `New`, and a line the router finds no text in
-reads as nothing. Without a router, the model passed to `New` reads every line.
+for reads with the model passed to `yomi.New`, and a line the router finds no text
+in reads as nothing. Without a router, that model reads every line.
+
+You can add the next two recognizers to any of these engines.
 
 **Dictionaries.** Add the phonetic recognizer to read pronunciations such as
 /ˈskedʒuːl/. It works with or without a router.
