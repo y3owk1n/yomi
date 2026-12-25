@@ -205,6 +205,18 @@ const (
 	strokeRun = 3 * flatRun
 )
 
+// flatRow is a run of near-equal luma in a row, from s up to e.
+type flatRow struct{ s, e, level int }
+
+// rowScratch holds what edges reuses from row to row.
+type rowScratch struct {
+	flat        []bool
+	left, right []int
+	runs        []flatRow
+}
+
+var rowPool = sync.Pool{New: func() any { return &rowScratch{} }}
+
 // edges marks ink: per row, runs of at least flatRun pixels within
 // flatSpread of each other are background, and any other pixel that differs
 // by more than p.Edge from the nearest background on each side that has one
@@ -219,11 +231,15 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 	clear(e)
 	clear(cleared)
 	bands(h, func(y0, y1 int) {
-		flat := make([]bool, w)
-		left := make([]int, w)
-		right := make([]int, w)
-		type run struct{ s, e, level int }
-		var runs []run
+		s := rowPool.Get().(*rowScratch)
+		if len(s.flat) < w {
+			s.flat, s.left, s.right = make([]bool, w), make([]int, w), make([]int, w)
+		}
+		flat, left, right, runs := s.flat[:w], s.left[:w], s.right[:w], s.runs
+		defer func() {
+			s.runs = runs
+			rowPool.Put(s)
+		}()
 		for y := y0; y < y1; y++ {
 			row := l[y*w : y*w+w]
 			// A row the same as the one above, as in blank space, marks the same.
@@ -243,7 +259,7 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 					x++
 				}
 				if x-s >= flatRun {
-					runs = append(runs, run{s, x, (int(lo) + int(hi)) / 2})
+					runs = append(runs, flatRow{s, x, (int(lo) + int(hi)) / 2})
 				} else {
 					allFlat = false
 				}
@@ -257,7 +273,7 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 			}
 			// A run is background when it is at the level of the row's longest
 			// run or too long to be a stroke.
-			var bg run
+			var bg flatRow
 			for _, r := range runs {
 				if r.e-r.s > bg.e-bg.s {
 					bg = r

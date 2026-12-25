@@ -262,6 +262,17 @@ text, boxes and confidence stayed the same to the last bit. They were not compar
 the last columns of a row and lines under sixteen steps now use fused multiply-adds, so the last
 bits of a score can differ.
 
+**Memory reused for prepared lines (2026-12-25).** The ink maps of a read's lines were a quarter of
+what it allocated, and nothing needs them after the read. The next read now writes over them. The
+networks and the line finder also reuse more small buffers. With reads back to back, a read leaves
+18 to 30% less garbage on the four frames above. With reads 400 ms apart, three of the frames leave
+6 to 20% less and Russian Wikipedia leaves 4% more. CPU time falls by 1 to 2%. yomi still holds
+18 MB between reads after Go has collected garbage twice, and peak memory did not change.
+
+Rejected: having the goroutine that starts the workers do a share of the work. It changed nothing.
+Rejected: splitting each pass of the line finder into four parts, where it has one for each CPU.
+CPU time fell by 1.6%, but the time to read a frame rose by 1.5%.
+
 **Two rereads of the wrong pixels (2026-12-24).** At the end of a CJK line, the crop for
 reading a Latin run again ran past the last column and copied pixels of the next row. Those
 columns are now blank. The confidence changed in 7 of 1,230 reads, and in 1 of 154 on the

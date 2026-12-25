@@ -14,7 +14,8 @@ import (
 type page struct {
 	*Engine
 	frame *image.RGBA
-	scale float64 // frame pixels per logical pixel
+	maps  *prep.Maps // of the lines prepared
+	scale float64    // frame pixels per logical pixel
 	boxes []linefind.Box
 	// families holds the script families the page is written in, each with how
 	// many lines are surely in it. Nil is a page of any.
@@ -94,7 +95,7 @@ func (p *page) prepare(i int, crop image.Rectangle) prepared {
 		cut = append(cut, p.px(n.Ink.Inset(-1)))
 	}
 	// Every model reads the same input: an ink map 32 rows tall.
-	x, w := prep.Prepare(p.frame, prep.Crop{Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Resampled: p.resampled()}, p.base.net.Height)
+	x, w := p.maps.Prepare(p.frame, prep.Crop{Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Resampled: p.resampled()}, p.base.net.Height)
 	if x == nil || w < p.base.net.Stride {
 		return prepared{}
 	}

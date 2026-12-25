@@ -76,7 +76,13 @@ func blobs(e []bool, w, h int) []blob {
 		}
 		above = first
 	}
-	var out []blob
+	n := 0
+	for i, r := range runs {
+		if int(r.parent) == i {
+			n++
+		}
+	}
+	out := make([]blob, 0, n)
 	for i, r := range runs {
 		x0, x1, y := int(r.x0), int(r.x1), int(r.y)
 		k := &runs[root(int32(i))].blob

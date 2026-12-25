@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io/fs"
 	"math"
-	"slices"
 	"strings"
 	"sync"
 )
@@ -160,6 +159,7 @@ type tensor struct {
 // outputs in turn, and the rest belong to one step each.
 type scratch struct {
 	a, b, wide, tile, planes []float32
+	line                     []float32
 	open, proj, rows, logits []float32
 	taps                     []int
 }
@@ -216,7 +216,8 @@ func (m *Model) Steps(in []float32, w int) []Step {
 			}
 		}
 		steps := make([]Step, t)
-		top := slices.Clone(x.data[:t])
+		top := s.get(&s.line, t)
+		copy(top, x.data[:t])
 		for k := 1; k < c; k++ {
 			for j, v := range x.data[k*t : (k+1)*t] {
 				if v > top[j] {
@@ -396,7 +397,7 @@ func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 	for i := range n {
 		l := &m.Layers[i]
 		if l.Op == "linectx" {
-			lineContext(l, x)
+			lineContext(l, x, s)
 			continue
 		}
 		oh, ow := l.out(x.h, x.w)
@@ -408,7 +409,7 @@ func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 		case l.Groups == l.Cin && l.Cin == l.Cout && l.Sw <= 2:
 			depthwise(l, x, y, s)
 		default:
-			direct(l, x, y)
+			direct(l, x, y, s)
 		}
 		x = y
 	}
@@ -618,10 +619,10 @@ func tapRow(out, in, k []float32, off []int, b float32, relu bool) {
 // kernel tap it gathers the input row the tap reads, at the layer's stride,
 // once, and adds it into every output channel's row scaled by the tap's
 // weight, so the inner loop is a run of multiply-adds with no bounds tests.
-func direct(l *layer, x, y tensor) {
+func direct(l *layer, x, y tensor, s *scratch) {
 	cpg := l.Cin / l.Groups
 	opg := l.Cout / l.Groups
-	tap := make([]float32, y.w)
+	tap := s.get(&s.line, y.w)
 	for oy := range y.h {
 		for co := range l.Cout {
 			row := y.data[(co*y.h+oy)*y.w : (co*y.h+oy+1)*y.w]
@@ -677,9 +678,10 @@ func transpose(w []float32, n int) []float32 {
 // lineContext adds relu(W * mean + b) to every step, the mean taken over the
 // line (x has one row here). l.w is W transposed, so each channel's mean scales a
 // row of it.
-func lineContext(l *layer, x tensor) {
+func lineContext(l *layer, x tensor, s *scratch) {
 	n := x.h * x.w
-	sum := make([]float32, l.C)
+	buf := s.get(&s.line, 2*l.C)
+	sum, add := buf[:l.C], buf[l.C:]
 	c := 0
 	// Four channels at a time, since each addition to a sum waits on the last.
 	for ; c+4 <= l.C; c += 4 {
@@ -694,11 +696,12 @@ func lineContext(l *layer, x tensor) {
 		sum[c], sum[c+1], sum[c+2], sum[c+3] = s0, s1, s2, s3
 	}
 	for ; c < l.C; c++ {
+		sum[c] = 0
 		for _, v := range x.data[c*n:][:n] {
 			sum[c] += v
 		}
 	}
-	add := slices.Clone(l.b)
+	copy(add, l.b)
 	for c, v := range sum {
 		addScaled(add, l.w[c*l.C:][:l.C], v/float32(n))
 	}
