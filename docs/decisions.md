@@ -861,6 +861,28 @@ letters read surely. The best gained 6 words on the first rows, and the worst lo
 Another rule read every line under 0.97 sureness again, not only those with a mixed-case
 word. It won 19 words on the development sets and lost 44.
 
+**Headwords of two words (2026-12-25).** yomi cuts a line of two type sizes at each gap where
+the size may change, and kept the surest read. In "voice over B1 informal", the surest read was
+"voice" alone. That cut left "over" with the smaller text, and it read as OVef. yomi now adds
+up the sureness over 0.8 of every letter in a read, and keeps the read with the largest sum. It
+reads the same cuts as before, so a read takes no longer.
+
+The three sets of headword rows have 2,712 headword words over both scales. The new rule reads
+24 more of them and loses 5. It also wins 9 smaller words and loses 10. After the rule was
+final, it was tested on new rows with other words and mostly other fonts. It won 4 of 1,008
+headword words and lost none. No word was won or lost on four sets of names in mixed case,
+the development sets or the held-out websites.
+
+Not adopted:
+
+- The full margin with more cuts, with this rule and a check for an added space. The two
+  entries above describe both. It won 169 headword words and lost 22. It also lost 14 words on
+  three sets of names, and 7 on the fourth.
+- Keeping the line's own read of the smaller side when it is surer. It lost more small words
+  than it won.
+- Dropping a reread that changes a word read at 0.99 or over. It lost headword words, and the
+  names read the same.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
