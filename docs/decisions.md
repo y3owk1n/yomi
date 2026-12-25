@@ -883,6 +883,42 @@ Not adopted:
 - Dropping a reread that changes a word read at 0.99 or over. It lost headword words, and the
   names read the same.
 
+**Not adopted: a western model trained on lines of two type sizes (2026-12-25).** The finder
+sizes the crop of such a line by its smaller text. In that crop the o of a headword stands as
+tall as an O does in other lines. The western model's first read was right on 207 of 2,655
+headword rows, and the cuts described above fix most of the others. The training families
+draw each line in one type size.
+
+A new family drew 500,000 lines of large text beside smaller text, in the finder's crop and in
+open fonts. The shipped model read 67% of their first words in small letters right, and 99% on
+headlines. It was fine-tuned on them for 6,000 steps. On its old lines a second loss held it to
+the scores of the shipped model. The rule was written before the run. No set could lose more
+words than it won, counted by set and language. The development sets could gain no strays.
+
+Each column is the share of the new weights in an average with the shipped ones. The four sets
+of headword rows have 1,860 headword words at each scale. A new set has 528 words with
+capitals beside smaller text, as in Zoo access and COVID.
+
+| | Shipped | 25% | 50% | 75% | 100% |
+| --- | --- | --- | --- | --- | --- |
+| Headword words read, 1x / 2x | 1,376 / 1,367 | 1,406 / 1,396 | 1,427 / 1,421 | 1,460 / 1,445 | 1,488 / 1,473 |
+| Words in capitals read, 1x / 2x | 439 / 425 | 442 / 437 | 453 / 453 | 465 / 460 | 466 / 463 |
+| Four sets of names, won / lost | | 69 / 15 | 99 / 35 | 146 / 71 | 183 / 108 |
+| The fourth set of names, won / lost | | 11 / 3 | 16 / 7 | 25 / 29 | 34 / 42 |
+| Development sets, won / lost | | 30 / 32 | 43 / 61 | not run | not run |
+| Strays on the development sets | 3,695 | 3,709 | 3,706 | not run | not run |
+
+At 75 and 100% the fourth set of names lost more words than it won. At 25 and 50% the
+development sets lost more than they won and gained strays. The real captures gained 4
+characters at both. The held-out websites were not scored.
+
+Nine of the 32 words lost at 25% are on the pronunciation pages. The phonetic model rereads a
+line when its least sure character is under 0.9. The new weights read eight more of those lines
+at 0.9 or over, and the phonetic model no longer rereads them. /hɒt/ came back as /hot/. That
+accounts for six of the nine. A new phonetic model would not bring them back, since the western
+model decides which lines it reads. Another try has to keep the western model's doubt on those
+lines, or measure that limit again.
+
 **Rows that the frame's edge cuts (2026-12-24).** A scrolled window often cuts its first
 or last row. The crop stopped at the edge, so the letters filled it and came out too large
 for the model. On Wikipedia, a last row cut at its baseline read as nothing. Crops now run
