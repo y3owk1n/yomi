@@ -739,7 +739,9 @@ rendered sets.
 Rejected: a search from 0.3 of the crop's height, which took the headline of Devanagari
 letters for a strikethrough and lost 33 words. Clearing the whole line read up to 10 points
 fewer characters, and keeping only the strokes with ink on both sides up to 3.
-The finder still boxes some struck-through lines too short.
+The finder still boxes some struck-through lines too short, since the line cuts small
+letters in two. Joining the halves across a line two rows deep read up to 6 points more of
+these characters, but the held-out websites won 7 words and lost 19, and it cost CPU time.
 
 **Faint text (2026-11-25, 2026-11-26).** A second pass at a lower edge finds
 grey text, kept only on plain ground. A lower edge everywhere cost held-out
@@ -1487,6 +1489,32 @@ program that wants only sure text can filter on it.
 the crop's border took a button's fill for text when the crop ran past the
 button. The commonest luma took the text for background on a gradient. The
 busiest band of 17 levels, then its commonest luma, handles both.
+
+**A frame around a label is background (2026-12-26).** A crop runs a little past its text.
+Around a tag with a thin border it took in the border, and "Display" read as "[Display]".
+Around selected text or a small filled tag it took in the page, which covered more of the
+crop than the fill did. The page then counted as the background, and the text came out
+dark on a white block. yomi now looks for an edge above, below, left and right of the text,
+each at most the text's height away and all of about one luma. When it finds all four,
+everything past them is background.
+
+The test is 12 pages in WebKit of short labels in 35 interface styles, in four languages,
+light and dark. Words read right, of all styles, went from 64.5% to 71.6%:
+
+| | English | Chinese | Korean | Russian |
+| --- | --- | --- | --- | --- |
+| Thin square border | 35 to 93% | 25 to 91% | 13 to 93% | 32 to 100% |
+| Thin round border | 18 to 85% | 62 to 83% | 40 to 81% | 15 to 100% |
+| Selected text | 23 to 88% | 0 to 70% | 11 to 76% | 38 to 80% |
+| Bold white on a red tag | 61 to 100% | 45 to 79% | 33 to 100% | 69 to 92% |
+
+The rendered sets and the development websites won 19 words and lost 2. The held-out sets
+won 8 and lost 1. The real captures read the same. CPU time rose by under 1%.
+
+Rejected: a frame with no clear margin inside its top and bottom. Heavy letters cover more
+than their background does, so they passed for a fill, and extra bold Chinese fell from 66
+to 16%. Also a frame about as wide as it is tall, which let an icon of a box with a mark
+in it read as I. A frame inside a longer line, as a badge or a key beside its label, is not found.
 
 **Arabic ي and ك settle on the page's word endings (2026-11-22).** They draw
 like Persian ی and ک at the start and middle of a word, and the recognizer

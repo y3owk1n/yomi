@@ -95,7 +95,9 @@ func (p *page) prepare(i int, crop image.Rectangle) prepared {
 		cut = append(cut, p.px(n.Ink.Inset(-1)))
 	}
 	// Every model reads the same input: an ink map 32 rows tall.
-	x, w := p.maps.Prepare(p.frame, prep.Crop{Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Resampled: p.resampled()}, p.base.net.Height)
+	x, w := p.maps.Prepare(p.frame, prep.Crop{
+		Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Frame: prep.Frame(p.frame, p.px(ink)), Resampled: p.resampled(),
+	}, p.base.net.Height)
 	if x == nil || w < p.base.net.Stride {
 		return prepared{}
 	}

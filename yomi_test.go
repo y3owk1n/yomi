@@ -1266,6 +1266,22 @@ func TestEngine_Read_ReadsStruckThroughText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsLabelsInATightFrame reads labels in a thin border and on
+// a fill hardly larger than the text, as a tag or selected text has. The border
+// once read as brackets, and the text on a fill as dark on light.
+func TestEngine_Read_ReadsLabelsInATightFrame(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/framed-labels@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Fields(text(lines))
+	for _, want := range []string{"Display", "Downloads", "Notifications", "Rename", "Help", "Account", "Billing", "Settings", "Keyboard"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("did not read %q; read:\n%s", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_FitsWordBoxesToTheInk expects a word's box to span its
 // line's ink, not the padded crop the recognizer read, so a short word in
 // large type keeps a word's shape: "21,780" in 34 px bold is wider than twice
