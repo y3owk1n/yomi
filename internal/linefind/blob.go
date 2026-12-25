@@ -3,6 +3,7 @@ package linefind
 import (
 	"slices"
 	"sort"
+	"sync"
 )
 
 type blob struct {
@@ -27,25 +28,35 @@ func boundsOf(bs []blob) blob {
 	return all
 }
 
+// run is a row's run of marked pixels.
+type run struct {
+	x0, x1, y int32
+	parent    int32 // the index of another run of its blob, or its own
+	blob      int32 // on a root, its blob, from 1
+}
+
+var runPool = sync.Pool{New: func() any { return new([]run) }}
+
 // blobs returns the 8-connected blobs of marked pixels, in the order their
 // first pixels come row by row. It joins runs of marked pixels, each to those
 // it touches in the row above.
 func blobs(e []bool, w, h int) []blob {
-	type run struct {
-		x0, x1, y int
-		parent    int // the index of another run of its blob, or its own
-	}
-	var runs []run
-	root := func(i int) int {
+	pooled := runPool.Get().(*[]run)
+	runs := (*pooled)[:0]
+	defer func() {
+		*pooled = runs
+		runPool.Put(pooled)
+	}()
+	root := func(i int32) int32 {
 		for runs[i].parent != i {
 			runs[i].parent = runs[runs[i].parent].parent
 			i = runs[i].parent
 		}
 		return i
 	}
-	above := 0 // the first run of the row above that can touch the next run
+	above := int32(0) // the first run of the row above that can touch the next run
 	for y := range h {
-		row, first := e[y*w:y*w+w], len(runs)
+		row, first := e[y*w:y*w+w], int32(len(runs))
 		for x := 0; x < w; x++ {
 			if !row[x] {
 				continue
@@ -54,27 +65,27 @@ func blobs(e []bool, w, h int) []blob {
 			for x < w && row[x] {
 				x++
 			}
-			k := len(runs)
-			runs = append(runs, run{x0, x - 1, y, k})
-			for above < first && runs[above].x1 < x0-1 {
+			k := int32(len(runs))
+			runs = append(runs, run{x0: int32(x0), x1: int32(x - 1), y: int32(y), parent: k})
+			for above < first && int(runs[above].x1) < x0-1 {
 				above++
 			}
-			for i := above; i < first && runs[i].x0 <= x; i++ {
+			for i := above; i < first && int(runs[i].x0) <= x; i++ {
 				runs[root(i)].parent = root(k)
 			}
 		}
 		above = first
 	}
-	index := make([]int, len(runs)) // a root's blob, from 1
 	var out []blob
 	for i, r := range runs {
-		k := &index[root(i)]
+		x0, x1, y := int(r.x0), int(r.x1), int(r.y)
+		k := &runs[root(int32(i))].blob
 		if *k == 0 {
-			out = append(out, blob{r.x0, r.y, r.x1, r.y})
-			*k = len(out)
+			out = append(out, blob{x0, y, x1, y})
+			*k = int32(len(out))
 		}
 		b := &out[*k-1]
-		b.x0, b.x1, b.y1 = min(b.x0, r.x0), max(b.x1, r.x1), r.y
+		b.x0, b.x1, b.y1 = min(b.x0, x0), max(b.x1, x1), y
 	}
 	return out
 }

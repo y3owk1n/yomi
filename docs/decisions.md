@@ -179,6 +179,32 @@ real captures.
 network that read it before. On 28 real captures that was 1.7% of the width the networks
 read, too little for a cache.
 
+**One copy of the weights (2026-12-25).** The models Neru loads took 22.3 MB of memory between
+reads, and now take 15.8. yomi kept most weights twice, in the order of the file and in the
+order the kernels read. Each layer now decodes its own weights and keeps the second only.
+
+A read also leaves less garbage. yomi had the scores of 12,098 characters in memory for every
+step of a CJK line. It now has them for 16 steps at a time. Each network sizes its buffers
+once per line, where they grew layer by layer. The finder keeps its runs of ink in a pool.
+
+Two steps take less time. The line-context step uses the vector kernel. When a row of pixels
+is the same as the row above, the finder copies that row's marks. These are medians of five
+runs on an M5, with every recognizer Neru loads:
+
+| Frame at 2x | CPU time | Garbage a read before | after | Peak process memory before | after |
+|---|---|---|---|---|---|
+| GitHub Explore | -4.8% | 14.7 MB | 9.9 MB | 172 MB | 154 MB |
+| Chinese Wikipedia | -2.6% | 23.7 MB | 12.5 MB | 207 MB | 172 MB |
+| Al Jazeera | -5.1% | 30.0 MB | 22.3 MB | 241 MB | 231 MB |
+| Russian Wikipedia | -3.5% | 29.6 MB | 19.9 MB | 191 MB | 190 MB |
+
+Peak memory includes the decoded screenshot and the test program. The text, boxes and
+confidence of 902 reads stayed the same to the last bit.
+
+Rejected: a kernel that adds four weights of a depthwise convolution in one pass. The four
+frames took 1 to 3% more CPU time with it. The ends of each row need a slower loop, and that
+took longer than the shared pass saved.
+
 **Two rereads of the wrong pixels (2026-12-24).** At the end of a CJK line, the crop for
 reading a Latin run again ran past the last column and copied pixels of the next row. Those
 columns are now blank. The confidence changed in 7 of 1,230 reads, and in 1 of 154 on the

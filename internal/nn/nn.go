@@ -29,7 +29,7 @@ type layer struct {
 	PBOff                  int `json:"proj_b"`
 	CWOff                  int `json:"char_w"`
 	CBOff                  int `json:"char_b"`
-	pw, pb, cw, cb         []float32
+	pb, cw, cb             []float32
 	w, b                   []float32
 	wt                     []float32 // pointwise weights in tiles of 4 output channels: [co/4][ci][4]
 	pwt                    []float32 // gated projection weights, tiled as wt
@@ -79,50 +79,60 @@ func Load(fsys fs.FS) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	var f []float32
+	size := 4
 	switch m.DType {
 	case "":
-		f = make([]float32, len(bin)/4)
-		for i := range f {
-			f[i] = math.Float32frombits(binary.LittleEndian.Uint32(bin[i*4:]))
-		}
 	case "f16":
-		f = make([]float32, len(bin)/2)
-		for i := range f {
-			f[i] = halfToFloat(binary.LittleEndian.Uint16(bin[i*2:]))
-		}
+		size = 2
 	default:
 		return nil, fmt.Errorf("model.json: unknown dtype %q", m.DType)
 	}
 	for i := range m.Layers {
 		l := &m.Layers[i]
-		var nw, nb int
+		short := false
+		// weights returns n weights from the one at off. Each layer decodes its
+		// own, so none stay in memory in a layout no kernel reads.
+		weights := func(off, n int) []float32 {
+			f := make([]float32, n)
+			if off+n > len(bin)/size {
+				short = true
+				return f
+			}
+			for i := range f {
+				if at := bin[(off+i)*size:]; size == 2 {
+					f[i] = halfToFloat(binary.LittleEndian.Uint16(at))
+				} else {
+					f[i] = math.Float32frombits(binary.LittleEndian.Uint32(at))
+				}
+			}
+			return f
+		}
 		switch l.Op {
 		case "conv":
-			nw, nb = l.Cout*(l.Cin/l.Groups)*l.Kh*l.Kw, l.Cout
-		case "linectx":
-			nw, nb = l.C*l.C, l.C
-		case "gated":
-			nw, nb = l.C, 1
-			np, nc := l.Rank*l.C, l.Classes*l.Rank
-			if l.PWOff+np > len(f) || l.CWOff+nc > len(f) || l.CBOff+l.Classes > len(f) {
-				return nil, fmt.Errorf("layer %d reaches past weights.bin", i)
+			l.w, l.b = weights(l.WOff, l.Cout*(l.Cin/l.Groups)*l.Kh*l.Kw), weights(l.BOff, l.Cout)
+			if l.pointwise() {
+				l.wt, l.w = tile4(l.w, l.Cout, l.Cin), nil
 			}
-			l.pw, l.pb = f[l.PWOff:l.PWOff+np], f[l.PBOff:l.PBOff+l.Rank]
-			l.cw, l.cb = f[l.CWOff:l.CWOff+nc], f[l.CBOff:l.CBOff+l.Classes]
-			l.pwt = tile4(l.pw, l.Rank, l.C)
+		case "linectx":
+			l.w, l.b = transpose(weights(l.WOff, l.C*l.C), l.C), weights(l.BOff, l.C)
+		case "gated":
+			l.w, l.b = weights(l.WOff, l.C), weights(l.BOff, 1)
+			l.cw, l.cb = weights(l.CWOff, l.Classes*l.Rank), weights(l.CBOff, l.Classes)
+			l.pwt, l.pb = tile4(weights(l.PWOff, l.Rank*l.C), l.Rank, l.C), weights(l.PBOff, l.Rank)
 		default:
 			return nil, fmt.Errorf("unknown op %q", l.Op)
 		}
-		if l.WOff+nw > len(f) || l.BOff+nb > len(f) {
+		if short {
 			return nil, fmt.Errorf("layer %d reaches past weights.bin", i)
-		}
-		l.w, l.b = f[l.WOff:l.WOff+nw], f[l.BOff:l.BOff+nb]
-		if l.Op == "conv" && l.Kh == 1 && l.Kw == 1 && l.Groups == 1 {
-			l.wt = tile4(l.w, l.Cout, l.Cin)
 		}
 	}
 	return &m, nil
+}
+
+// pointwise reports whether l is a 1x1 convolution, which reads its weights
+// from wt and not w.
+func (l *layer) pointwise() bool {
+	return l.Kh == 1 && l.Kw == 1 && l.Groups == 1 && l.Sh == 1 && l.Sw == 1
 }
 
 // halfToFloat widens an IEEE 754 half-precision number.
@@ -237,6 +247,11 @@ func (m *Model) Steps(in []float32, w int) []Step {
 	return gated(last, m.run(in, w, s, len(m.Layers)-1), s)
 }
 
+// charSteps is how many steps have their character logits in memory at a time, a
+// multiple of the steps charTile covers. A long Chinese line has 200 steps of
+// twelve thousand characters, 10 MB of logits.
+const charSteps = 16
+
 // gated applies a gated head to features x (C channels, one row, T steps).
 // The steps it opens share one pass over the character weights.
 func gated(l *layer, x tensor, buf *scratch) []Step {
@@ -262,12 +277,13 @@ func gated(l *layer, x tensor, buf *scratch) []Step {
 	if len(open) == 0 {
 		return steps
 	}
-	n := len(open)
-	z := charLogits(l, project(l, x, open, buf), buf)
-	arg := make([]int, n)
-	sum := make([]float64, n)
-	for s := range n {
-		row := z[s*l.Classes : (s+1)*l.Classes]
+	h := project(l, x, open, buf)
+	var z []float32
+	for s, j := range open {
+		if s%charSteps == 0 {
+			z = charLogits(l, h[s*l.Rank:min(len(h), (s+charSteps)*l.Rank)], buf)
+		}
+		row := z[s%charSteps*l.Classes:][:l.Classes]
 		best := 0
 		for ci, v := range row {
 			if v > row[best] {
@@ -284,15 +300,12 @@ func gated(l *layer, x tensor, buf *scratch) []Step {
 				total += math.Exp(float64(v - top))
 			}
 		}
-		arg[s], sum[s] = best, total
-	}
-	for s, j := range open {
-		p := float32(1/sum[s]) * steps[j].Prob // softmax of the best class times P(not blank)
+		p := float32(1/total) * steps[j].Prob // softmax of the best class times P(not blank)
 		pBlank := 1 - steps[j].Prob
 		if pBlank >= p {
 			steps[j] = Step{0, pBlank}
 		} else {
-			steps[j] = Step{arg[s] + 1, p}
+			steps[j] = Step{best + 1, p}
 		}
 	}
 	return steps
@@ -361,28 +374,41 @@ func charLogits(l *layer, h []float32, buf *scratch) []float32 {
 
 func sigmoid(v float32) float32 { return float32(1 / (1 + math.Exp(-float64(v)))) }
 
+// out returns the height and width l makes of an input of h by w.
+func (l *layer) out(h, w int) (int, int) {
+	return (h+2*l.Ph-l.Dh*(l.Kh-1)-1)/l.Sh + 1, (w+2*l.Pw-l.Dw*(l.Kw-1)-1)/l.Sw + 1
+}
+
 // run applies the first n layers to an ink map of Height rows.
 func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 	x := tensor{1, m.Height, w, in}
-	useA := true
+	// Each buffer gets the size of its largest output first, or it would grow and
+	// leave garbage at each wider layer.
+	bufs := [2]*[]float32{&s.a, &s.b}
+	var sizes [2]int
+	turn, oh, ow := 0, m.Height, w
+	for i := range n {
+		if l := &m.Layers[i]; l.Op != "linectx" {
+			oh, ow = l.out(oh, ow)
+			sizes[turn] = max(sizes[turn], l.Cout*oh*ow)
+			turn = 1 - turn
+		}
+	}
+	for i, b := range bufs {
+		s.get(b, sizes[i])
+	}
+	turn = 0
 	for i := range n {
 		l := &m.Layers[i]
 		if l.Op == "linectx" {
 			lineContext(l, x)
 			continue
 		}
-		oh := (x.h+2*l.Ph-l.Dh*(l.Kh-1)-1)/l.Sh + 1
-		ow := (x.w+2*l.Pw-l.Dw*(l.Kw-1)-1)/l.Sw + 1
-		var buf []float32
-		if useA {
-			buf = s.get(&s.a, l.Cout*oh*ow)
-		} else {
-			buf = s.get(&s.b, l.Cout*oh*ow)
-		}
-		useA = !useA
-		y := tensor{l.Cout, oh, ow, buf}
+		oh, ow := l.out(x.h, x.w)
+		y := tensor{l.Cout, oh, ow, s.get(bufs[turn], l.Cout*oh*ow)}
+		turn = 1 - turn
 		switch {
-		case l.Kh == 1 && l.Kw == 1 && l.Groups == 1 && l.Sh == 1 && l.Sw == 1:
+		case l.pointwise():
 			pointwise(l, x, y, s)
 		case l.Groups == l.Cin && l.Cin == l.Cout:
 			depthwise(l, x, y, s)
@@ -392,13 +418,6 @@ func (m *Model) run(in []float32, w int, s *scratch, n int) tensor {
 		x = y
 	}
 	return x
-}
-
-func relu(v float32) float32 {
-	if v < 0 {
-		return 0
-	}
-	return v
 }
 
 // tile4 rearranges a (cout, cin) weight matrix into tiles of four output
@@ -624,27 +643,51 @@ func direct(l *layer, x, y tensor) {
 	}
 }
 
+// transpose returns the n by n matrix w with its rows as columns.
+func transpose(w []float32, n int) []float32 {
+	t := make([]float32, n*n)
+	for i := range n {
+		for j := range n {
+			t[j*n+i] = w[i*n+j]
+		}
+	}
+	return t
+}
+
 // lineContext adds relu(W * mean + b) to every step, the mean taken over the
-// line (x has one row here).
+// line (x has one row here). l.w is W transposed, so each channel's mean scales a
+// row of it.
 func lineContext(l *layer, x tensor) {
 	n := x.h * x.w
-	mean := make([]float32, l.C)
-	for c := range l.C {
-		var s float32
-		for _, v := range x.data[c*n : (c+1)*n] {
-			s += v
+	sum := make([]float32, l.C)
+	c := 0
+	// Four channels at a time, since each addition to a sum waits on the last.
+	for ; c+4 <= l.C; c += 4 {
+		r0, r1, r2, r3 := x.data[c*n:][:n], x.data[(c+1)*n:][:n], x.data[(c+2)*n:][:n], x.data[(c+3)*n:][:n]
+		var s0, s1, s2, s3 float32
+		for p, v := range r0 {
+			s0 += v
+			s1 += r1[p]
+			s2 += r2[p]
+			s3 += r3[p]
 		}
-		mean[c] = s / float32(n)
+		sum[c], sum[c+1], sum[c+2], sum[c+3] = s0, s1, s2, s3
 	}
-	for c := range l.C {
-		v := l.b[c]
-		for k := range l.C {
-			v += l.w[c*l.C+k] * mean[k]
+	for ; c < l.C; c++ {
+		for _, v := range x.data[c*n:][:n] {
+			sum[c] += v
 		}
-		v = relu(v)
-		row := x.data[c*n : (c+1)*n]
-		for p := range row {
-			row[p] += v
+	}
+	add := slices.Clone(l.b)
+	for c, v := range sum {
+		addScaled(add, l.w[c*l.C:][:l.C], v/float32(n))
+	}
+	for c, v := range add {
+		if v > 0 {
+			row := x.data[c*n : (c+1)*n]
+			for p := range row {
+				row[p] += v
+			}
 		}
 	}
 }
