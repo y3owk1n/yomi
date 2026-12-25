@@ -325,6 +325,15 @@ func TestEngine_Read_ReadsRowsTheEdgeCuts(t *testing.T) {
 	}
 }
 
+// TestEngine_ReadLine_ReadsNothingInANarrowRegion reads a region far taller than
+// it is wide, which once crashed.
+func TestEngine_ReadLine_ReadsNothingInANarrowRegion(t *testing.T) {
+	frame := image.NewRGBA(image.Rect(0, 0, 40, 400))
+	if words := routedEngine(t).ReadLine(frame, image.Rect(0, 0, 1, 200), 2); len(words) != 0 {
+		t.Errorf("read %v", words)
+	}
+}
+
 // TestEngine_Read_SkipsIconsBesideLabels reads a sidebar with GitHub's Octicons
 // (MIT), which training never drew. Three of them once read as E, [] and ?. The
 // characters of its last row stand where an icon would, and are read.

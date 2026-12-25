@@ -58,13 +58,14 @@ type Crop struct {
 // height rows. The polarity and contrast come from the whole crop, blanked marks
 // included. The rows of c.Rect above and below the frame are background, so the
 // letters of a line that the frame's edge cuts keep their size. It returns nil
-// for a crop under two pixels either way.
+// for a crop under two pixels either way, or so narrow that the downsample would
+// leave no column.
 func Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	r := c.Rect
 	in := r.Intersect(img.Rect)
 	r.Min.X, r.Max.X = in.Min.X, in.Max.X
 	h, w := r.Dy(), r.Dx()
-	if in.Dy() < 2 || w < 2 {
+	if in.Dy() < 2 || w < max(2, h/height) {
 		return nil, 0
 	}
 	s := pool.Get().(*scratch)
