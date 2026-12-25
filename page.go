@@ -17,6 +17,7 @@ type page struct {
 	maps  *prep.Maps // of the lines prepared
 	scale float64    // frame pixels per logical pixel
 	boxes []linefind.Box
+	fills []linefind.Fill // in logical pixels
 	// families holds the script families the page is written in, each with how
 	// many lines are surely in it. Nil is a page of any.
 	families map[string]int
@@ -94,9 +95,15 @@ func (p *page) prepare(i int, crop image.Rectangle) prepared {
 	for _, n := range p.boxes[i].Notes {
 		cut = append(cut, p.px(n.Ink.Inset(-1)))
 	}
+	var bands []prep.Band
+	for _, f := range p.fills {
+		if q := p.px(f.Rect); q.Overlaps(r) {
+			bands = append(bands, prep.Band{Rect: q, Level: f.Level, Page: f.Page, Blur: int(math.Ceil(p.scale))})
+		}
+	}
 	// Every model reads the same input: an ink map 32 rows tall.
 	x, w := p.maps.Prepare(p.frame, prep.Crop{
-		Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Fill: prep.Fill(p.frame, p.px(ink)), Resampled: p.resampled(),
+		Rect: r, Blank: blank, Cut: cut, Keep: p.px(ink), Fill: prep.Fill(p.frame, p.px(ink)), Bands: bands, Resampled: p.resampled(),
 	}, p.base.net.Height)
 	if x == nil || w < p.base.net.Stride {
 		return prepared{}
@@ -197,6 +204,7 @@ func (p *page) readTinted(ctx context.Context, tinted []linefind.Box, lines []Li
 		q := *p
 		q.frame = linefind.Tint(p.frame, p.px(b.Crop).Intersect(p.frame.Rect))
 		q.boxes = []linefind.Box{{Crop: b.Crop.Sub(b.Crop.Min), Ink: b.Ink.Sub(b.Crop.Min)}}
+		q.fills = nil // they are lumas, and places in the whole frame
 		q.region = true
 		words := q.read(0, q.prepare(0, q.boxes[0].Crop))
 		for j := range words {

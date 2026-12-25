@@ -1282,6 +1282,49 @@ func TestEngine_Read_ReadsLabelsOnATightFill(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsSelectedText reads text with some of it selected, over
+// several lines on a dark page and within a line on a light one. Selected words
+// once went unread or came out garbled.
+func TestEngine_Read_ReadsSelectedText(t *testing.T) {
+	for name, want := range map[string][]string{
+		"selected-dark@2x.png": {
+			"Files that you remove",
+			"settings window and choose which",
+			"folders to keep in sync. Files",
+			"next update. Press the button again to",
+			"that you remove here stay",
+			"folders to keep in sync. Files",
+			"window and choose which",
+			"and choose which folders to keep",
+			"folders to keep in sync. Files",
+			"which folders to keep in sync. Files",
+			"settings window and choose which",
+			"in sync. Files that you",
+			"and choose which folders to keep in",
+			"you remove here stay on the",
+			"choose which folders to keep in sync.",
+			"window and choose which folders",
+			"other computers until the next update. Press",
+		},
+		"selected-light@2x.png": {
+			"keep in sync. Files that you remove here",
+			"settings window and choose which folders to keep",
+			"settings window and choose which folders to keep",
+			"sync. Files that you remove here stay on",
+			"choose which folders to keep in sync. Files",
+			"in sync. Files that you remove here stay",
+		},
+	} {
+		lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/"+name), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := text(lines), strings.Join(want, " \n")+" \n"; got != want {
+			t.Errorf("%s read:\n%s\nwant:\n%s", name, got, want)
+		}
+	}
+}
+
 // TestEngine_Read_FitsWordBoxesToTheInk expects a word's box to span its
 // line's ink, not the padded crop the recognizer read, so a short word in
 // large type keeps a word's shape: "21,780" in 34 px bold is wider than twice
