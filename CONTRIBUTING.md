@@ -7,15 +7,17 @@ wrong, so a good report is the most useful thing to send.
 
 ## Report a misread
 
-Open an issue at
-[github.com/y3owk1n/yomi/issues](https://github.com/y3owk1n/yomi/issues)
-with:
+Fill in the
+[misread form](https://github.com/y3owk1n/yomi/issues/new?template=misread.yml).
+You do not need yomi installed if you saw the misread in an app that reads
+with it, such as Neru. The form asks for:
 
 - a PNG capture of the text, cropped to the lines that read wrong, at the
   resolution your screen drew it (`screencapture -i -x shot.png` on macOS)
 - the scale you read it at: 2 for a Retina capture, 1 for a standard display,
   1.25 or 1.5 for a display scaled between
-- what yomi read: `yomi read -model auto -scale 2 shot.png`
+- what yomi read, from the app or from
+  `yomi read -model auto -scale 2 shot.png`
 - what it should read, and the app or site it came from
 
 A capture is screen content, and an issue is public. Crop out names, email
