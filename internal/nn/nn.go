@@ -442,7 +442,7 @@ func pointwise(l *layer, x, y tensor, s *scratch) {
 // relu is set. s lends the buffers of a short line and a short last tile.
 func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	run := blockRun()
-	if run == 0 || cin == 0 {
+	if run == 0 {
 		matmulRows(wt, bias, in, out, cin, cout, n, relu)
 		return
 	}
@@ -522,10 +522,8 @@ func addScaled(dst, src []float32, k float32) {
 // two. It first copies a channel into rows padded with zeros, so every tap of an
 // output row reads a run as long as that row, and tapRow adds them in one pass.
 func depthwise(l *layer, x, y tensor, s *scratch) {
-	// The columns the first tap reads. A vector kernel reads sixteen at least.
-	cols := max(y.w, 16)
-	reach := (l.Kw - 1) * l.Dw / l.Sw
-	stride := cols + reach
+	// A vector kernel reads sixteen columns at least for each tap.
+	stride := max(y.w, 16) + (l.Kw-1)*l.Dw/l.Sw
 	// At a stride of two a tap reads every other column, so the even columns of a
 	// row come first and the odd ones after them.
 	plane := stride
@@ -550,8 +548,8 @@ func depthwise(l *layer, x, y tensor, s *scratch) {
 				copy(to[l.Pw:], row)
 				continue
 			}
-			everyOther(to[(l.Pw+1)/2:plane], row[min(l.Pw%2, x.w):])
-			everyOther(to[plane+l.Pw/2:], row[min(1-l.Pw%2, x.w):])
+			everyOther(to[(l.Pw+1)/2:plane], row[l.Pw%2:])
+			everyOther(to[plane+l.Pw/2:], row[1-l.Pw%2:])
 		}
 		k := l.w[c*l.Kh*l.Kw : (c+1)*l.Kh*l.Kw]
 		for oy := range y.h {
