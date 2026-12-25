@@ -1077,6 +1077,12 @@ busiest band of 17 levels, then its commonest luma, handles both.
 like Persian ی and ک at the start and middle of a word, and the recognizer
 often chose the Persian letter. Arabic interface text rose about 2 points.
 
+**A final ی on an Arabic page is ى (2026-12-25).** The two draw the same at the end of a
+word, and the rule above left that letter as it was read. On 15 pages of common Arabic
+words in five Mac fonts, 20 of 4,700 reads were wrong only in it, and all 20 are now
+right. No word changed on any development set, in the real captures or in the held-out
+sets. The Persian name فارسی, as in a list of languages, already read with ى there.
+
 **The Persian ending هٔ is spelled as two characters (2026-12-25).** Persian text spells
 it as ه and a hamza above, U+0654. Firefox's Persian strings have it 26 times and four
 Persian string files of Mac apps 152 times. None has the one letter ۀ. The recognizer
