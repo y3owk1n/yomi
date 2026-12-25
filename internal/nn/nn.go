@@ -439,7 +439,7 @@ func pointwise(l *layer, x, y tensor, s *scratch) {
 
 // matmul writes out[co*n+p] = bias[co] + sum over ci of w[co][ci] * in[ci*n+p]
 // for cout channels and n positions, w tiled by tile4, clamped at zero when
-// relu is set. s lends the buffers of a short line and a short last tile.
+// relu is set. s has the buffers for a short line and a short last tile.
 func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch) {
 	run := blockRun()
 	if run == 0 {
@@ -472,8 +472,9 @@ func matmul(wt, bias, in, out []float32, cin, cout, n int, relu bool, s *scratch
 			b := (*[4]float32)(bias[co : co+4])
 			runBlock(wt[co*cin:(co+4)*cin], b, in[q:], out[co*n+q:], cin, n, r)
 		}
-		// The rows of a short line, and of a last tile under four channels, whose
-		// weights pad with zeros, are computed aside and the real part is kept.
+		// The kernel writes four rows of sixteen. A short line has shorter rows and
+		// a last tile may have fewer, so the kernel writes to tmp for them, and
+		// the real part is copied out.
 		for co := full; co < cout; co += 4 {
 			var b [4]float32
 			nco := copy(b[:], bias[co:cout])
@@ -519,10 +520,11 @@ func addScaled(dst, src []float32, k float32) {
 }
 
 // depthwise convolves each channel with its own kernel, at a stride of one or
-// two. It first copies a channel into rows padded with zeros, so every tap of an
-// output row reads a run as long as that row, and tapRow adds them in one pass.
+// two. It first copies the channel into rows padded with zeros. Each weight, or
+// tap, of an output row then reads a run of input as long as that row, and tapRow
+// adds the runs in one kernel call.
 func depthwise(l *layer, x, y tensor, s *scratch) {
-	// A vector kernel reads sixteen columns at least for each tap.
+	// taps16 reads at least sixteen columns for each tap.
 	stride := max(y.w, 16) + (l.Kw-1)*l.Dw/l.Sw
 	// At a stride of two a tap reads every other column, so the even columns of a
 	// row come first and the odd ones after them.
@@ -580,7 +582,7 @@ func everyOther(dst, src []float32) {
 }
 
 // tapRow writes out[p] = b + sum over t of k[t] * in[off[t]+p], clamped at zero
-// when relu is set. in has sixteen columns for each tap, or more on a longer row.
+// when relu is set. Each tap can read max(16, len(out)) values of in.
 func tapRow(out, in, k []float32, off []int, b float32, relu bool) {
 	if blockRun() == 0 || len(k) == 0 {
 		for p := range out {
