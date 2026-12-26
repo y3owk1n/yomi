@@ -1716,6 +1716,43 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Headings up to 96 px read whole (2026-12-26).** "Move without mouse" in 80 px bold read as
+"MS YYhout mouse", and changed with the width of the window. The search on a smaller frame
+found such headings only in part. Six things were wrong.
+
+- It looked only around the pieces, and a letter such as the M can be in none. It now looks
+  along the row for 16 times the height of the pieces on each side.
+- It took the first smaller frame that covered the pieces. It now tries all and keeps the
+  longest line.
+- The strokes of an E can stand beside the line without overlapping it. They now count as
+  pieces.
+- The read of the whole line had to be surer than its pieces and have 80% of their
+  characters. It now has a lead of 0.1 and needs 75%.
+- The space between the stems of an M and a t was taken for a marked word, and drawn
+  inverted. A band with its own luma above and below it now needs the page to go on beside it
+  for 11 pixels, as beside the middle row of a selection.
+- A smaller frame can miss the tail of a g, and the crop then cut it off. The crop is now at
+  least 1.5 times as high as the ink.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| Three headings of the report's page, 44 to 80 px, in 72 layouts | 114 of 216 | 215 |
+| 160 new headings in 8 fonts, 36 to 96 px | 79 | 131 |
+| Of those, 72 to 96 px | 8 of 61 | 46 |
+| Lines with two marked words | 1,043 of 1,080 | 1,047 |
+
+No new heading was lost, and the text under each still read right. The development sets won 2
+words and lost none. The real captures lost 1 of 23,470 characters. Reading took the same time
+on eight of nine pages. The Arabic Wikipedia page took 2% more CPU time for the same text, as
+yomi reads two rows of it whole and drops that read.
+
+Rejected:
+
+- Joining pieces up to one height apart on a row, without the wider search. It read 143 of the
+  216, as it cannot add a letter that is in no piece.
+- Keeping the smaller frame whose line has the largest area. It fixed the cut tail and read 119
+  of the 160.
+
 **Grey text is read from the faint pass (2026-12-26).** The first pass marks pixels
 that differ from their background by over 40 luma levels. In text 45 to 80 levels from
 its background, it marked only the middle of each stroke and found lines in pieces.

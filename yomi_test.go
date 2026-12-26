@@ -1472,6 +1472,13 @@ func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
 	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
 }
 
+// TestEngine_Read_ReadsVeryLargeHeadings reads headings of 72 and 96 px, one beside
+// smaller text. They once came back as pieces, as "faste" and "apps".
+func TestEngine_Read_ReadsVeryLargeHeadings(t *testing.T) {
+	expectEach(t, "testdata/fixtures/heading-96@2x.png", 1, []string{"Build apps faster"})
+	expectEach(t, "testdata/fixtures/heading-72@2x.png", 1, []string{"Work from anywhere"})
+}
+
 // TestEngine_Read_ReadsAnEllipsisOnce reads a line that ends in an ellipsis after a
 // space. It once came back with a full stop too, as .….
 func TestEngine_Read_ReadsAnEllipsisOnce(t *testing.T) {
