@@ -698,6 +698,11 @@ Rejected:
   number broken.
 - An l at the end of capitals, as in APl. HCl ends so too.
 
+**A web address has two slashes (2026-12-26).** https://go.dev often read as https:/go.dev, as
+the training text has no links. The missing slash now goes in after http: and https:. On
+new pages in eight Mac fonts, 467 of 594 links read exactly, up from 241. The development
+sets gained 10 words and lost none. An address such as file:/etc/hosts keeps its one slash.
+
 **Kana and Han that draw alike (2026-12-23).** In the Mac's Japanese font 入力
 often read as 入カ, and the particle へ as ヘ. The rules turn ヘ with no katakana
 after it into へ, カ and エ after a Han character into 力 and 工, and ー beside a
