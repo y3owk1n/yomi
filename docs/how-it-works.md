@@ -127,7 +127,9 @@ patches do not persist either.
 **Large type.** The finder can take the wide strokes of large type for background, and
 return a heading as lines that overlap, or with strokes of a letter beside a line. Where
 lines at least 20 pixels tall do that, the row they are on is shrunk 2, 3 and 4 times and
-its line found again. The same is done for each single line at least 30 pixels tall. The
+its line found again. The same is done for each single line at least 30 pixels tall, and
+for one with a flat stroke after it at half its height. That is the Japanese ー or a dash,
+which the finder takes for a drawn rule when it is 24 pixels long. The
 longest one stays, since a letter can be in no piece at all. It is read whole, from a crop
 at least 1.5 times as high as its ink, unless a single line had all of that ink already.
 That read stays unless the pieces read surer by 0.1 or it has under three quarters of their

@@ -45,6 +45,14 @@ func wholes(l []uint8, w, h int, p Params, lines []Box) []Whole {
 	for _, b := range lines {
 		inks = append(inks, b.Ink)
 	}
+	// ends are the inks with the long marks after them.
+	ends, marked := slices.Clone(inks), make([]bool, len(lines))
+	for i, r := range inks {
+		if r.Dy() >= wholeMinH && r.Dy() <= wholeMaxH {
+			ends[i].Max.X = longMark(l, w, r, p.Edge)
+			marked[i] = ends[i] != r
+		}
+	}
 	seen := make([]bool, len(lines))
 	var out []Whole
 	for i := range lines {
@@ -52,16 +60,17 @@ func wholes(l []uint8, w, h int, p Params, lines []Box) []Whole {
 			continue
 		}
 		seen[i] = true
-		ink, pieces := inks[i], []int{i}
+		ink, pieces, mark := ends[i], []int{i}, marked[i]
 		for grew := true; grew; {
 			grew = false
-			for j, r := range inks {
-				if !seen[j] && (r.Overlaps(ink) || scrapOf(r, ink) || scrapOf(ink, r)) {
+			for j, r := range ends {
+				if !seen[j] && (r.Overlaps(ink) || scrapOf(r, ink) || scrapOf(ink, r) || mark && follows(r, ink) || marked[j] && follows(ink, r)) {
 					ink, pieces, grew, seen[j] = ink.Union(r), append(pieces, j), true, true
+					mark = mark || marked[j]
 				}
 			}
 		}
-		if (len(pieces) > 1 || ink.Dy() >= scrapMinH) && ink.Dy() >= wholeMinH && ink.Dy() <= wholeMaxH && ink.Dx() >= ink.Dy() {
+		if (len(pieces) > 1 || mark || ink.Dy() >= scrapMinH) && ink.Dy() >= wholeMinH && ink.Dy() <= wholeMaxH && ink.Dx() >= ink.Dy() {
 			out = append(out, Whole{Box{Ink: ink}, pieces})
 		}
 	}
@@ -92,6 +101,43 @@ func scrapOf(r, ink image.Rectangle) bool {
 	return ink.Dy() >= scrapMinH && ink.Dx() > 2*ink.Dy() && r.Dy()*3 <= ink.Dy()*2 &&
 		r.Min.Y >= ink.Min.Y-2 && r.Max.Y <= ink.Max.Y+2 &&
 		max(r.Min.X-ink.Max.X, ink.Min.X-r.Max.X)*2 <= ink.Dy()
+}
+
+// longMark returns the right end of ink, or of the ー after it. The finder takes that
+// stroke for a rule when it is RunMax long. It is flat, half to one and a half times as
+// long as ink is high, at the middle of its height, and alone in its columns.
+func longMark(l []uint8, w int, ink image.Rectangle, edge int) int {
+	h := ink.Dy()
+	stroke := func(x int) bool {
+		bg, y0, y1 := int(l[ink.Min.Y*w+x]), -1, -1
+		for y := range h {
+			if absInt(int(l[(ink.Min.Y+y)*w+x])-bg) > edge {
+				if y0 < 0 {
+					y0 = y
+				}
+				y1 = y
+			}
+		}
+		return y0 >= 0 && (y1-y0+1)*4 <= h && (y0+y1)*10 >= 6*h && (y0+y1)*10 <= 14*h
+	}
+	x0 := ink.Max.X
+	for x0 < w && x0-ink.Max.X <= h/2 && !stroke(x0) {
+		x0++
+	}
+	x1 := x0
+	for x1 < w && x1-x0 <= 3*h/2 && stroke(x1) {
+		x1++
+	}
+	if n := x1 - x0; n*2 < h || n*2 > 3*h {
+		return ink.Max.X
+	}
+	return x1
+}
+
+// follows reports whether r is close after ink, on its row and about as high.
+func follows(r, ink image.Rectangle) bool {
+	gap := r.Min.X - ink.Max.X
+	return gap >= 0 && gap*2 <= ink.Dy() && min(r.Max.Y, ink.Max.Y)-max(r.Min.Y, ink.Min.Y) >= ink.Dy()/2
 }
 
 // withPieces returns the lines of found that are large type, each once and the widest
