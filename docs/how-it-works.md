@@ -133,6 +133,12 @@ at least 1.5 times as high as its ink, unless a single line had all of that ink 
 That read stays unless the pieces read surer by 0.1 or it has under three quarters of their
 characters. The ground must be plain for a quarter of the height around the pieces.
 
+**Large Han, kana and Hangul.** A heading can be the only Chinese, Japanese or Korean text
+on its page. yomi makes a second crop, sized for glyphs of full height, for each line found
+again as above and for each line at least 20 pixels tall that the router takes for CJK. When
+the router leads for CJK there by 6, the CJK recognizer reads it. That read stays when it is
+at least 0.7 sure, surer than the first, and mostly CJK.
+
 **The crop.** The baseline is the lower median of the members' bottoms.
 Fragments under half the median height that stand beside the glyphs, not
 over or under one as a dot or a vowel sign does, do not vote. The x-height

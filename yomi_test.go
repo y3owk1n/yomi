@@ -1603,6 +1603,13 @@ func TestEngine_Read_ReadsAHeadingInABanner(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsACJKHeadingOnAnEnglishPage reads a large heading that is the
+// only CJK text on its page. It once read as Latin noise or as nothing.
+func TestEngine_Read_ReadsACJKHeadingOnAnEnglishPage(t *testing.T) {
+	expectEach(t, "testdata/fixtures/japanese-heading-english-page@2x.png", 1, []string{"今日のおすすめ"})
+	expectEach(t, "testdata/fixtures/chinese-heading-english-page@2x.png", 1, []string{"關於我們的產品"})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

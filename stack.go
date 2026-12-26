@@ -26,74 +26,118 @@ type stack struct {
 	line Line
 }
 
+// rowBox returns the box of a row of large glyphs with the given ink. Its crop is
+// padded as capitals, as a Han crop is.
+func rowBox(ink image.Rectangle) linefind.Box {
+	h := float64(ink.Dy())
+	side := int(0.35*h + 0.5)
+	crop := image.Rect(ink.Min.X-side, ink.Max.Y-int(1.365*h+0.5), ink.Max.X+side, ink.Max.Y+int(0.6*h+0.5))
+	return linefind.Box{Crop: crop, Ink: ink}
+}
+
+// largeRows returns the lines of large type that may be Han, kana or Hangul on a page
+// of any script, as a heading on an English page. They are those in whole, which the
+// finder has in pieces, and those the router first took for CJK.
+func (p *page) largeRows(whole []linefind.Whole, ready []prepared) []stack {
+	if p.router == nil {
+		return nil
+	}
+	var rows []stack
+	for _, w := range whole {
+		rows = append(rows, stack{in: w.Pieces, row: rowBox(w.Ink)})
+	}
+	for i, b := range p.boxes {
+		r := ready[i].route
+		if b.Ink.Dy() >= stackLarge && b.Ink.Dx() >= b.Ink.Dy() && len(r.labels) > 0 && r.labels[0] == "cjk" {
+			rows = append(rows, stack{in: []int{i}, row: rowBox(b.Ink)})
+		}
+	}
+	return rows
+}
+
+// readRow reads the row of st when the router is sure that it is CJK. gone, if not
+// nil, marks the boxes that are part of another row now.
+func (p *page) readRow(st *stack, gone []bool) {
+	q := *p
+	q.hinted, q.families = true, nil
+	q.boxes = []linefind.Box{st.row}
+	for j, b := range p.boxes {
+		if (gone == nil || !gone[j]) && !slices.Contains(st.in, j) {
+			q.boxes = append(q.boxes, b)
+		}
+	}
+	// The router is cheap, and rules out most icons and photographs.
+	l := q.prepare(0, st.row.Crop)
+	if l.x == nil || l.route.labels[0] != "cjk" || l.route.margin() < hanMargin {
+		return
+	}
+	words := q.read(0, l)
+	fitInk(words, st.row.Ink)
+	st.line = Line{Box: st.row.Crop, Words: words}
+}
+
+// joiner puts rows of large glyphs in place of the lines that are their pieces.
+type joiner struct {
+	*page
+	lines []Line
+	sure  []float64 // of each line
+	// joined marks the lines that are or were in a row, and gone those whose
+	// words another line has now.
+	joined, gone []bool
+}
+
+func newJoiner(p *page, lines []Line) *joiner {
+	j := &joiner{p, lines, make([]float64, len(lines)), make([]bool, len(lines)), make([]bool, len(lines))}
+	for i, l := range lines {
+		j.sure[i], _, _ = lineSureness(l.Words)
+	}
+	return j
+}
+
+// join puts each of stacks that reads as CJK, and surer than its pieces, in their
+// place. The first of two that share a piece stays.
+func (j *joiner) join(stacks []stack) {
+	used := make([]bool, len(j.lines))
+	for _, st := range stacks {
+		if slices.ContainsFunc(st.in, func(i int) bool { return used[i] }) {
+			continue
+		}
+		var parts, width float64
+		for _, i := range st.in {
+			w := float64(j.boxes[i].Ink.Dx())
+			parts, width = parts+j.sure[i]*w, width+w
+		}
+		v, n, cjk := lineSureness(st.line.Words)
+		// A row of large glyphs has about one for each height of its width.
+		// Two rows of text can read as a lone sure glyph.
+		full := 2*n*st.row.Ink.Dy() >= st.row.Ink.Dx()
+		if !cjk || !full || v < stackSure || v <= parts/width {
+			continue
+		}
+		for _, i := range st.in {
+			j.gone[i], used[i], j.joined[i] = true, true, true
+			j.lines[i].Words = nil
+		}
+		i := st.in[0]
+		j.gone[i], j.boxes[i], j.lines[i], j.sure[i] = false, st.row, st.line, v
+	}
+}
+
 // joinStacked joins the pieces of rows of large Han, kana and Hangul. Their
 // strokes are far apart, so the finder can take the upper and lower parts of
 // one row for two lines. An unsure line and the boxes that touch or nearly
 // touch it are read again as one row, which stands when it is surer than they
 // were. Two rows of text read as one row are noise, and unsure.
-func (p *page) joinStacked(ctx context.Context, lines []Line) []Line {
-	boxes := p.boxes
-	sure := make([]float64, len(lines))
-	for i, l := range lines {
-		sure[i], _, _ = lineSureness(l.Words)
-	}
-	gone := make([]bool, len(lines))
+func (j *joiner) joinStacked(ctx context.Context) {
 	tried := map[image.Rectangle]bool{}
 	// The unsure pieces alone come first, since the row above may touch them.
 	// Then the sure ones too, as a piece can read as whole glyphs.
 	for _, limit := range []float64{stackDoubt, 2} {
-		stacks := findStacks(boxes, tried, func(j int) bool { return !gone[j] && sure[j] < stackDoubt },
-			func(j int) bool { return !gone[j] && sure[j] < limit })
-		p.each(ctx, indices(len(stacks)), func(k int) {
-			st := &stacks[k]
-			q := *p
-			q.hinted = true
-			q.boxes = []linefind.Box{st.row}
-			for j, b := range boxes {
-				if !gone[j] && !slices.Contains(st.in, j) {
-					q.boxes = append(q.boxes, b)
-				}
-			}
-			// The router is cheap, and rules out most icons and photographs.
-			l := q.prepare(0, st.row.Crop)
-			if l.x == nil || l.route.labels[0] != "cjk" || l.route.margin() < hanMargin {
-				return
-			}
-			words := q.read(0, l)
-			fitInk(words, st.row.Ink)
-			st.line = Line{Box: st.row.Crop, Words: words}
-		})
-		used := make([]bool, len(lines))
-		for _, st := range stacks {
-			if slices.ContainsFunc(st.in, func(j int) bool { return used[j] }) {
-				continue
-			}
-			var parts, width float64
-			for _, j := range st.in {
-				w := float64(boxes[j].Ink.Dx())
-				parts, width = parts+sure[j]*w, width+w
-			}
-			v, n, cjk := lineSureness(st.line.Words)
-			// A row of large glyphs has about one for each height of its width.
-			// Two rows of text can read as a lone sure glyph.
-			full := 2*n*st.row.Ink.Dy() >= st.row.Ink.Dx()
-			if !cjk || !full || v < stackSure || v <= parts/width {
-				continue
-			}
-			for _, j := range st.in {
-				gone[j], used[j] = true, true
-			}
-			i := st.in[0]
-			gone[i], boxes[i], lines[i], sure[i] = false, st.row, st.line, v
-		}
+		stacks := findStacks(j.boxes, tried, func(i int) bool { return !j.gone[i] && j.sure[i] < stackDoubt },
+			func(i int) bool { return !j.gone[i] && j.sure[i] < limit })
+		j.each(ctx, indices(len(stacks)), func(k int) { j.readRow(&stacks[k], j.gone) })
+		j.join(stacks)
 	}
-	kept := lines[:0]
-	for i, l := range lines {
-		if !gone[i] {
-			kept = append(kept, l)
-		}
-	}
-	return kept
 }
 
 const (
@@ -115,9 +159,13 @@ func (p *page) readWhole(w linefind.Whole) []Word {
 
 // joinWhole replaces the pieces of each line in whole with its reading in reads, unless
 // they are surer by wholeLead. The finder can take rows of tight text for pieces of one
-// line. Those read as fewer characters when they are read as one.
-func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word) {
+// line. Those read as fewer characters when they are read as one. It leaves the lines
+// that joined marks, which are in a row of CJK.
+func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word, joined []bool) {
 	for k, w := range whole {
+		if slices.ContainsFunc(w.Pieces, func(i int) bool { return joined[i] }) {
+			continue
+		}
 		var pieces []Word
 		var box image.Rectangle
 		for _, i := range w.Pieces {
@@ -167,11 +215,7 @@ func findStacks(boxes []linefind.Box, tried map[image.Rectangle]bool, seed, ok f
 		for _, j := range in {
 			grouped[j] = true
 		}
-		// Padded as capitals, as a Han crop is.
-		h := float64(ink.Dy())
-		side := int(0.35*h + 0.5)
-		crop := image.Rect(ink.Min.X-side, ink.Max.Y-int(1.365*h+0.5), ink.Max.X+side, ink.Max.Y+int(0.6*h+0.5))
-		stacks = append(stacks, stack{in: in, row: linefind.Box{Crop: crop, Ink: ink}})
+		stacks = append(stacks, stack{in: in, row: rowBox(ink)})
 	}
 	return stacks
 }
