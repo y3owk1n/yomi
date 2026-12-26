@@ -228,22 +228,21 @@ func (p *page) readNoUrdu(i int, l prepared) []Word {
 	return p.words(p.tallRead(i, l, p.noUrdu.read(l.x, l.w)))
 }
 
-// marksFamily is the family of models/rtlmarks. The router has no class for it.
-// It rereads a line of Arabic letters whose least sure character is under
-// marksDoubt. That is high because the right-to-left recognizer is often sure
-// of the wrong letter it reads for one with a vowel sign. A word read with a
-// sign needs a confidence of marksSure.
 const (
+	// marksFamily is the family of models/rtlmarks. The router has no class for it.
 	marksFamily = "rtl-marks"
-	marksDoubt  = 0.99
-	marksSure   = 0.4
+	// marksSure is the least confidence of a word that its recognizer reads with a
+	// vowel sign.
+	marksSure = 0.4
 )
 
 // withMarks returns words, which r read in l, with those that have vowel signs
-// as the recognizer of marksFamily reads them.
+// as the recognizer of marksFamily reads them. It rereads every line of Arabic
+// letters, since the right-to-left recognizer is often sure of the wrong letter it
+// reads for one with a sign.
 func (p *page) withMarks(l prepared, r reading, words []Word) []Word {
 	m, ok := p.byFamily[marksFamily]
-	if !ok || r.by.net.Family != "rtl" || r.leastSure() >= marksDoubt || r.count(isArabicLetter) == 0 {
+	if !ok || r.by.net.Family != "rtl" || r.count(isArabicLetter) == 0 {
 		return words
 	}
 	for _, w := range p.decode(l, m.read(l.x, l.w)) {

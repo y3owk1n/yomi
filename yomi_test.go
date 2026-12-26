@@ -897,6 +897,25 @@ func TestEngine_Read_ReadsArabicVowelSignsWithTheMarksModel(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsVowelSignsOnASureLine reads vowel signs in lines that the
+// right-to-left model alone is sure of. مثلًا once came back as مثلا.
+func TestEngine_Read_ReadsVowelSignsOnASureLine(t *testing.T) {
+	m, err := rtlmarks.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-tanwin@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Fields(text(lines))
+	for _, want := range []string{"مثلًا", "عفوًا"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("did not read %q; read: %q", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine reads 402.84 GB in a
 // Traditional Chinese Disk Utility window. Its GB once read as SB.
 func TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine(t *testing.T) {

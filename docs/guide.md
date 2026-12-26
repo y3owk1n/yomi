@@ -112,8 +112,7 @@ needs the right-to-left recognizer, and works with or without a router.
 yomi.WithModel(rtlmarksModel) // github.com/y3owk1n/yomi/models/rtlmarks
 ```
 
-The marks recognizer rereads the Arabic, Persian and Urdu lines the right-to-left
-recognizer is unsure of. The engine takes only the words with a sign from it.
+The marks recognizer rereads the Arabic, Persian and Urdu lines. The engine takes only the words with a sign from it.
 
 | Words with signs, read exactly | Without | With |
 | :- | -: | -: |
