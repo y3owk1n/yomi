@@ -191,9 +191,11 @@ func (p *page) settleStop(l prepared, w *Word, next int) {
 	if stem+1 >= to {
 		return
 	}
-	top, foot := inkTop(l, stem, stem+1), rows
-	for foot > top && ink(stem, foot-1, foot) < ink(stem, top, foot)/float32(2*(foot-top)) {
-		foot--
+	// The foot is the first row under the stem. The crop can hold the line below too.
+	top := inkTop(l, stem, stem+1)
+	foot := top + 1
+	for foot < rows && ink(stem, foot, foot+1) > ink(stem, top, foot)/float32(2*(foot-top)) {
+		foot++
 	}
 	low := func(x int) float32 { return ink(x, foot-stopRows, foot) }
 	gap := stem + 1
