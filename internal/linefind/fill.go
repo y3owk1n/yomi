@@ -23,7 +23,11 @@ const (
 	fillMinH   = 11
 	fillMaxH   = 64
 	// fillRound is the most rows and columns that a round corner takes.
-	fillRound = 6
+	fillRound = 10
+	// fillBlend is how far from the fill the page is plain, beside a round corner.
+	fillBlend = 4
+	// fillPad is the most room beside the text of a round fill.
+	fillPad = 9
 	// fillText is the least difference in luma between a fill and text on it.
 	fillText = 40
 )
@@ -63,8 +67,9 @@ func findFills(l []uint8, w, h int) []Fill {
 		found = append(found, fs...)
 		mu.Unlock()
 	})
+	// The page between two marks on one line can look like a fill. The marks come first.
 	slices.SortFunc(found, func(a, b Fill) int {
-		return cmp.Or(a.Rect.Min.Y-b.Rect.Min.Y, a.Rect.Min.X-b.Rect.Min.X)
+		return cmp.Or(a.open(l, w, h)-b.open(l, w, h), a.Rect.Min.Y-b.Rect.Min.Y, a.Rect.Min.X-b.Rect.Min.X)
 	})
 	// The rows of a round corner each start a fill of their own.
 	out := found[:0]
@@ -74,6 +79,15 @@ func findFills(l []uint8, w, h int) []Fill {
 		}
 	}
 	return out
+}
+
+// open returns 1 when f's own luma goes on above and below it, else 0.
+func (f Fill) open(l []uint8, w, h int) int {
+	x, up, down := (f.Rect.Min.X+f.Rect.Max.X)/2, f.Rect.Min.Y-2, f.Rect.Max.Y+1
+	if up >= 0 && down < h && near(l[up*w+x], f.Level) && near(l[down*w+x], f.Level) {
+		return 1
+	}
+	return 0
 }
 
 // fillsFrom appends to fs the fills whose first row is y.
@@ -87,11 +101,18 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 		if x == s {
 			x++
 		}
-		page := int(row[s-2])
-		if x-s < fillMinH || absInt(page-level) < fillEdge || !near(row[x+1], page) {
+		if x-s < fillMinH {
 			continue
 		}
-		f := Fill{Rect: image.Rect(s, y, x, y), Level: level, Page: page}
+		f := Fill{Rect: image.Rect(s, y, x, y), Level: level, Page: int(row[s-2])}
+		past := row[x+1]
+		// A round corner blends more pixels than a side does.
+		if far := (Fill{Level: level, Page: int(row[max(0, s-fillBlend)])}); far.blend(row[s-2]) && far.blend(past) {
+			f.Page, past = far.Page, row[min(w, x+fillBlend)-1]
+		}
+		if absInt(f.Page-level) < fillEdge || !near(past, f.Page) {
+			continue
+		}
 		// The row above can be a blend of the fill and the page.
 		up, up2 := l[(y-1)*w:y*w], l[(y-2)*w:(y-1)*w]
 		round := !f.plain(up) && !f.plain(up2) && !f.wider(up)
@@ -99,9 +120,11 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 			if f.Rect.Min.Y = f.rounded(l, w); f.Rect.Min.Y == y {
 				continue
 			}
+			f.Round = true
+			f.grow(l, w, h, y)
 		}
 		f.Rect.Max.Y = f.bottom(l, w, h)
-		if round || f.blend(row[s-1]) || f.blend(row[x]) {
+		if f.blend(row[s-1]) || f.blend(row[x]) {
 			f.widen(l, w)
 		}
 		top := l[f.Rect.Min.Y*w:]
@@ -124,19 +147,44 @@ func (f Fill) rounded(l []uint8, w int) int {
 		if f.plain(row) || f.blend(row[(s+x)/2]) && f.plain(l[(up-1)*w:up*w]) {
 			return up + 1
 		}
-		left, right := 0, 0
-		for left <= fillRound && !near(row[s+left], f.Level) {
-			left++
-		}
-		for right <= fillRound && !near(row[x-1-right], f.Level) {
-			right++
-		}
-		if left < was || left > fillRound || absInt(left-right) > 1 {
+		left, ok := f.corners(row)
+		if left < was || !ok {
 			return y
 		}
 		was = left
 	}
 	return y
+}
+
+// corners returns how far past f's left side its luma starts in row, and whether
+// round corners can be why, since it ends as far before the right side.
+func (f Fill) corners(row []uint8) (int, bool) {
+	left, right := 0, 0
+	for left <= fillRound && !near(row[f.Rect.Min.X+left], f.Level) {
+		left++
+	}
+	for right <= fillRound && !near(row[f.Rect.Max.X-1-right], f.Level) {
+		right++
+	}
+	return left, left <= fillRound && absInt(left-right) <= 1
+}
+
+// grow moves the sides of f, known from row y, out as the corners at its top do.
+func (f *Fill) grow(l []uint8, w, h, y int) {
+	for y++; y < min(h, f.Rect.Min.Y+fillRound); y++ {
+		row := l[y*w : y*w+w]
+		s, x := f.Rect.Min.X, f.Rect.Max.X
+		for s > 2 && f.Rect.Min.X-s < fillRound && near(row[s-1], f.Level) {
+			s--
+		}
+		for x < w-2 && x-f.Rect.Max.X < fillRound && near(row[x], f.Level) {
+			x++
+		}
+		if absInt((f.Rect.Min.X-s)-(x-f.Rect.Max.X)) > 1 {
+			return
+		}
+		f.Rect.Min.X, f.Rect.Max.X = s, x
+	}
 }
 
 // widen moves the sides of f out to those of its middle row, since round corners
@@ -155,17 +203,44 @@ func (f *Fill) widen(l []uint8, w int) {
 
 // tight reports whether text comes close to both sides of f, as that of a marked word
 // does. A button or a selected row with round corners has room there, and reads as
-// it is.
+// it is. An icon button is about as wide as it is tall.
 func (f Fill) tight(l []uint8, w int) bool {
-	left, right := false, false
-	for y := f.Rect.Min.Y + fillRound; y < f.Rect.Max.Y-fillRound; y++ {
-		row := l[y*w+f.Rect.Min.X : y*w+f.Rect.Max.X]
-		for i := range min(fillRound, len(row)) {
-			left = left || absInt(int(row[i])-f.Level) >= fillText
-			right = right || absInt(int(row[len(row)-1-i])-f.Level) >= fillText
+	if 2*f.Rect.Dx() < 3*f.Rect.Dy() {
+		return false
+	}
+	first, last := f.text(l, w)
+	return first < fillPad && last >= f.Rect.Dx()-fillPad
+}
+
+// text returns the first and last columns with text of f, a round fill.
+func (f Fill) text(l []uint8, w int) (first, last int) {
+	first, last = f.Rect.Dx(), -1
+	for y := f.Rect.Min.Y; y < f.Rect.Max.Y; y++ {
+		row := l[y*w : y*w+w]
+		side, ok := f.corners(row)
+		if !ok {
+			continue // the blend of an uneven corner is no text
+		}
+		for i := side; i < f.Rect.Dx()-side; i++ {
+			if absInt(int(row[f.Rect.Min.X+i])-f.Level) >= fillText {
+				first, last = min(first, i), max(last, i)
+			}
 		}
 	}
-	return left && right
+	return first, last
+}
+
+// side returns how many pixels a round corner of f leaves to the page at either end
+// of row.
+func (f Fill) side(row []uint8) int {
+	if !f.Round {
+		return 0
+	}
+	cut, ok := f.corners(row)
+	if !ok {
+		return 0
+	}
+	return cut
 }
 
 // plain reports whether row has no text between f's sides, only page, or page
@@ -208,7 +283,12 @@ func (f Fill) bottom(l []uint8, w, h int) int {
 	for ; y < h && y-f.Rect.Min.Y <= fillMaxH; y++ {
 		row := l[y*w : y*w+w]
 		left, right := near(row[s+1], f.Page), near(row[x-2], f.Page)
-		if (left || right) && f.plain(row) || left && right && f.mostlyPage(row) || f.wider(row) {
+		if f.side(row) > 0 {
+			continue
+		}
+		// The feet of letters in the page's luma can touch both round sides for a row.
+		ends := (left || right) && f.plain(row) && (!f.Round || f.plain(l[min(y+1, h-1)*w:][:w]))
+		if ends || left && right && f.mostlyPage(row) || f.wider(row) {
 			break
 		}
 	}
@@ -243,7 +323,9 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	ends, sides, again := 0, 0, 0
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		was, n := false, 0
-		for _, v := range l[y*w+r.Min.X : y*w+r.Max.X] {
+		row := l[y*w : y*w+w]
+		side := f.side(row)
+		for _, v := range row[r.Min.X+side : r.Max.X-side] {
 			if near(v, f.Level) {
 				level++
 			}
@@ -262,7 +344,7 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		if n > 0 {
 			strokes, inked = strokes+n, inked+1
 		}
-		ends += is(r.Min.X, y, f.Level) + is(r.Max.X-1, y, f.Level)
+		ends += is(r.Min.X+side, y, f.Level) + is(r.Max.X-1-side, y, f.Level)
 		sides += is(r.Min.X-fillBeside, y, f.Page) + is(r.Max.X-1+fillBeside, y, f.Page)
 		for k := fillBeside + 1; k <= fillClear; k++ {
 			again += is(r.Min.X-k, y, f.Level) + is(r.Max.X-1+k, y, f.Level)
@@ -288,6 +370,13 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	}
 	if page*100 < 2*fillAround*dx && (dx < 2*dy || strokes < 3*inked) {
 		return false
+	}
+	if f.Round {
+		first, last := f.text(l, w)
+		if last < first {
+			return false
+		}
+		dx = last - first + 1 // the room beside the text has no strokes
 	}
 	return strokes*dy >= 2*inked*dx || dx >= 3*dy && strokes*2 >= 5*inked
 }

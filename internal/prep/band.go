@@ -66,8 +66,8 @@ func flatten(g []uint8, w int, r, in image.Rectangle, bs []Band) {
 	}
 	for _, b := range bs {
 		o := b.Rect.Intersect(in)
-		if b.Round && b.Rect.In(in) {
-			roundCorners(g, w, b.Rect.Sub(r.Min), int32(b.Level))
+		if b.Round && o.Dx() == b.Rect.Dx() {
+			roundCorners(g, w, o.Sub(r.Min), int32(b.Level))
 		}
 		most := 1
 		for y := o.Min.Y; y < o.Max.Y; y++ {
