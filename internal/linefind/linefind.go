@@ -276,7 +276,12 @@ const quietShare = 0.8
 // line, or the other pieces of a large heading, do not count against it,
 // while a photograph's texture does.
 func quiet(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spread int) bool {
-	m := max(2, ink.Dy()/2)
+	return quietRing(l, w, h, ink, inks, spread, ink.Dy()/2)
+}
+
+// quietRing is quiet with a ring m pixels wide, or 2 when m is less.
+func quietRing(l []uint8, w, h int, ink image.Rectangle, inks []image.Rectangle, spread, m int) bool {
+	m = max(2, m)
 	o := ink.Inset(-m).Intersect(image.Rect(0, 0, w, h))
 	var near []image.Rectangle
 	for _, r := range inks {
