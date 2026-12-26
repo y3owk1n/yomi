@@ -1716,6 +1716,25 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Lines cut at commas (2026-12-26).** In a fixed-width font a comma fills little of its cell. With
+a space after it the gap passes 1.6 line heights, and "First, open the settings page" came back
+as two lines. yomi now joins two pieces on one row when a stop or comma is between them and the
+gap is at most 2.5 cores. It does this for cores of up to 9 px.
+
+| Lines read exactly | Before | After |
+|---|---|---|
+| Page used to set the limits, 14 fonts | 1,360 of 1,680 | 1,423 |
+| Page of other sentences, 8 fonts | 623 of 960 | 708 |
+
+No line on either page got worse. The development sets won 8 words and lost 4. Three of those are
+Chinese or Japanese. The real captures lost 1 character of 23,471 and kept every link. Time and
+memory did not change.
+
+Rejected: a wider gap beside any small mark. At 1.9 to 2.7 line heights it joined icons and menu
+items on the real captures, which lost 17 to 71 characters. Also rejected: no limit on the core.
+One Chinese and Japanese set then won 29 words and lost 23, and the fixed-width pages gained
+nothing more.
+
 **Stray spaces in addresses and file names (2026-12-26).** The marks of a fixed-width font have
 room around them, and the recognizer read a space there. example.com came back as example. com,
 https:// as https: //, and name() as name (). Of 8,640 lines of English text, addresses, file

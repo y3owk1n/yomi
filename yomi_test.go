@@ -757,6 +757,14 @@ func TestEngine_Read_ReadsNamesInFixedWidthFonts(t *testing.T) {
 	})
 }
 
+// TestEngine_Read_KeepsLinesWholeAtCommas reads sentences in a font with wide room
+// after its commas. First, once came back as a line of its own.
+func TestEngine_Read_KeepsLinesWholeAtCommas(t *testing.T) {
+	expectEach(t, "testdata/fixtures/fixed-width-text@2x.png", 1, []string{
+		"First, open the settings page", "Copy it, then paste it here", "So far, so good. Next, please",
+	})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
