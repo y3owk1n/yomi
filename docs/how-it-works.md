@@ -35,6 +35,10 @@ selection of several lines is a band for each line. Every pixel of a fill gets t
 that is as far from the page's as it was from the fill's, so the line looks as it
 would unselected.
 
+**Gradients.** A gradient has no one background luma for a row to compare with. The
+finder measures the backgrounds in blocks of 8 pixels, follows each gradient behind
+the text on it, and gives it one luma. The reader's crops keep the gradient.
+
 **Ink.** Each row splits into runs: six or more pixels within six luma levels
 of each other. A run is background when it is at the level of the row's
 longest run or too long to be the inside of a stroke. A pixel that is not
