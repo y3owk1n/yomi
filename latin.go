@@ -1,0 +1,216 @@
+package yomi
+
+import (
+	"image"
+	"math"
+	"slices"
+	"unicode"
+
+	"github.com/y3owk1n/yomi/internal/linefind"
+)
+
+const (
+	// stripDoubt is the probability of a letter under which latinStrips reads its
+	// run again. It always reads a run with a digit or a mark again.
+	stripDoubt = 0.98
+	// stripPad is the background on each side of a strip, in logical pixels.
+	stripPad = 8
+	// stripInk is the least share of a strip that its text covers.
+	stripInk = 0.75
+)
+
+// latinStrips reads the Latin in l, a line of Chinese, Japanese or Korean, again with
+// the base model, each run cut out as a line of its own. The crop of l is sized for its
+// CJK, and Latin reads better in a crop of its own size. words is r, the reading of l,
+// decoded.
+func (p *page) latinStrips(l prepared, r reading, words []Word) []Word {
+	var text []rune
+	var at []int // the step each character was read at
+	for j, c := range r.chars {
+		if c != ' ' {
+			text, at = append(text, c), append(at, j)
+		}
+	}
+	var blank []bool
+	for i := 0; i < len(text); i++ {
+		first := i
+		for i < len(text) && text[i] <= unicode.MaxASCII {
+			i++
+		}
+		last := i
+		for first < last && !isAlnum(text[first]) {
+			first++
+		}
+		for first < last && !isAlnum(text[last-1]) {
+			last--
+		}
+		if first == 0 && last == len(text) || !doubtful(r, text[first:last], at[first:last]) {
+			continue
+		}
+		if blank == nil {
+			blank = blankColumns(l.x, l.w)
+		}
+		// cut returns the middle of the gap between character k and the next, or -1
+		// when they touch. endMark can put a mark past the last column.
+		stride := r.by.net.Stride
+		cut := func(k int) int {
+			from, to := widestBlank(blank, (at[k]+1)*stride, max(at[k+1], at[k]+2)*stride)
+			if from >= len(blank) || !blank[from] {
+				return -1
+			}
+			return (from + to) / 2
+		}
+		from, to := 0, l.w
+		if first > 0 {
+			from = cut(first - 1)
+		}
+		if last < len(text) {
+			to = cut(last - 1)
+		}
+		if from < 0 || to < 0 {
+			continue
+		}
+		s := p.readStrip(l, from, to)
+		if s.sure >= (reading{r.by, r.steps[at[first] : at[last-1]+1]}).sureness() && s.fits(text[first:last]) {
+			words = s.splice(words)
+		}
+	}
+	return words
+}
+
+// doubtful reports whether a run of Latin that r read as text, at steps at, is worth
+// another read. A single letter gives the base model too little to go by.
+func doubtful(r reading, text []rune, at []int) bool {
+	letters, doubt := 0, false
+	for k, c := range text {
+		if unicode.IsLetter(c) {
+			letters++
+		}
+		doubt = doubt || !unicode.IsLetter(c) || r.steps[at[k]].Prob < stripDoubt
+	}
+	return letters >= 2 && doubt
+}
+
+// strip is a part of a line read as a line of its own, from x0 to x1 in logical pixels.
+type strip struct {
+	x0, x1 int
+	words  []Word
+	sure   float64
+}
+
+// readStrip reads columns from to to of l with the base model. The strip has no words
+// when the finder sees no one line in it, or the model reads more than ASCII.
+func (p *page) readStrip(l prepared, from, to int) strip {
+	lo := l.r.Sub(p.frame.Rect.Min)
+	x := func(col int) int {
+		return int(math.Round((float64(lo.Min.X) + float64(col*lo.Dx())/float64(l.w)) / p.scale))
+	}
+	s := strip{x0: x(from), x1: x(to)}
+	y0, y1 := int(float64(lo.Min.Y)/p.scale), int(math.Ceil(float64(lo.Max.Y)/p.scale))
+	src := p.px(image.Rect(s.x0, y0, s.x1, y1)).Intersect(p.frame.Rect)
+	if src.Empty() {
+		return s
+	}
+	q := *p
+	q.frame = padded(p.frame, src, int(math.Round(stripPad*p.scale)))
+	q.boxes, _, _, q.fills = linefind.Find(q.frame, p.scale, linefind.DefaultParams())
+	i := slices.IndexFunc(q.boxes, func(b linefind.Box) bool {
+		return float64(b.Ink.Dx()) >= stripInk*float64(s.x1-s.x0)
+	})
+	if i < 0 {
+		return s
+	}
+	m := q.inkMap(i, q.boxes[i].Crop)
+	if m.x == nil {
+		return s
+	}
+	r := p.base.read(m.x, m.w)
+	if r.count(func(c rune) bool { return c > unicode.MaxASCII }) > 0 {
+		return s
+	}
+	s.words, s.sure = q.decode(m, r), r.sureness()
+	place := func(b image.Rectangle) image.Rectangle {
+		return image.Rect(b.Min.X+s.x0-stripPad, y0, b.Max.X+s.x0-stripPad, y1)
+	}
+	for i := range s.words {
+		w := &s.words[i]
+		w.Box = place(w.Box)
+		for k := range w.Chars {
+			w.Chars[k] = place(w.Chars[k])
+		}
+	}
+	return s
+}
+
+// padded returns the part r of img with pad more columns on each side, copies of its
+// first and last.
+func padded(img *image.RGBA, r image.Rectangle, pad int) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, r.Dx()+2*pad, r.Dy()))
+	for y := range r.Dy() {
+		row := out.Pix[out.PixOffset(0, y):]
+		copy(row[4*pad:], img.Pix[img.PixOffset(r.Min.X, r.Min.Y+y):][:4*r.Dx()])
+		for x := range pad {
+			copy(row[4*x:4*x+4], row[4*pad:])
+			copy(row[4*(pad+r.Dx()+x):][:4], row[4*(pad+r.Dx()-1):])
+		}
+	}
+	return out
+}
+
+// fits reports whether s reads like text, the first read of it. It must be about as long
+// and have the same first and last characters, so that no edge of a neighbour is in it
+// and no letter was cut off.
+func (s strip) fits(text []rune) bool {
+	var got []rune
+	for _, w := range s.words {
+		got = append(got, []rune(w.Text)...)
+	}
+	slack := max(2, len(text)/4)
+	return len(got) > 0 && got[0] == text[0] && got[len(got)-1] == text[len(text)-1] &&
+		len(got) >= len(text)-slack && len(got) <= len(text)+slack
+}
+
+// splice returns words with those of s in place of the characters it covers. A word that
+// goes on past a side of s joins the word there, as in 用Python写.
+func (s strip) splice(words []Word) []Word {
+	var out, after []Word
+	part := s.words
+	for _, w := range words {
+		a, b := 0, len(w.Chars)
+		for a < b && middle(w.Chars[a]) < s.x0 {
+			a++
+		}
+		for b > a && middle(w.Chars[b-1]) >= s.x1 {
+			b--
+		}
+		switch {
+		case a == len(w.Chars):
+			out = append(out, w)
+			continue
+		case b == 0:
+			after = append(after, w)
+			continue
+		}
+		if a > 0 {
+			part[0] = glue(w.slice(0, a), part[0])
+		}
+		if b < len(w.Chars) {
+			part[len(part)-1] = glue(part[len(part)-1], w.slice(b, len(w.Chars)))
+		}
+	}
+	return slices.Concat(out, part, after)
+}
+
+func middle(r image.Rectangle) int { return (r.Min.X + r.Max.X) / 2 }
+
+// slice returns characters a to b of w as a word.
+func (w Word) slice(a, b int) Word {
+	box := w.Box
+	box.Min.X, box.Max.X = w.Chars[a].Min.X, w.Chars[b-1].Max.X
+	return Word{Text: string([]rune(w.Text)[a:b]), Box: box, Chars: w.Chars[a:b], Confidence: w.Confidence}
+}
+
+// glue returns a and b, side by side, as one word.
+func glue(a, b Word) Word {
+	return Word{a.Text + b.Text, a.Box.Union(b.Box), slices.Concat(a.Chars, b.Chars), min(a.Confidence, b.Confidence)}
+}

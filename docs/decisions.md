@@ -1716,6 +1716,30 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Latin in a CJK line is read from its own crop (2026-12-26).** On pages of Chinese, Japanese and
+Korean with Latin in every line, 17% of the lines came back wrong, mostly in the Latin. Safari
+read as Sofori, macOS as mQcOS and Docker as DOcker. The same Latin alone in the same fonts read
+right 1,876 times of 1,920, and 1,707 inside its line. The crop of such a line is sized for its
+CJK.
+
+yomi now cuts each doubtful run of Latin out of the line, finds and crops it as a line of its own
+and reads it with Western. The new read stands when it is as sure, about as long, and starts and
+ends on the same characters. The reread from 2026-12-16 still runs first. Without it the first
+pages below read 28 lines fewer.
+
+| Mixed lines read right | Before | After | Won | Lost |
+|---|---|---|---|---|
+| Pages used to set the limits, 11 fonts | 1,601 of 1,920 | 1,667 | 70 | 4 |
+| Pages with other text, 11 of 12 fonts new | 1,509 of 1,920 | 1,555 | 51 | 5 |
+
+The CJK development sets won 12 words and lost none. The other sets, the real captures and 22
+windows of Mac apps in Chinese read the same. A Chinese and a Japanese website take 2% more CPU,
+and a page with Latin in every line 11 to 12%, or 3 to 5 ms.
+
+Rejected: reading every run again, whatever its sureness, which changed no line. Also rejected: a
+wider search for the gap beside a run, and another first or last letter in a very sure read.
+Together they won 21 lines and lost 8.
+
 **Commas lost at the end of a line (2026-12-26).** A comma 5 px tall or more counts as a glyph. It
 hangs too low to join the line, so it became a line of its own and went missing. On two sets of
 English pages that was all 30 of the final commas lost. Such a comma now goes to the end of the

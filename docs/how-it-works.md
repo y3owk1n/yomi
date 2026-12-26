@@ -295,6 +295,8 @@ Some fixes happen after decoding:
 - A web address that lost one of its two slashes gets it back.
 - A word that ends in r gets back a full stop or comma hidden under the arm of the r.
 - An o or a 0 that ends a two letter word, as in so and s0, is settled by its height.
+- Latin in a line of Chinese, Japanese or Korean is read again by the Western
+  recognizer, cut out and cropped as a line of its own.
 - A space inside an address, a file name or a call is dropped when its gap is narrow, as
   in example. com and name (). Fixed-width fonts leave room around their marks.
 - A full stop and an ellipsis read side by side become one. After a space that is the

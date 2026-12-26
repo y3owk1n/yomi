@@ -771,6 +771,14 @@ func TestEngine_Read_KeepsTheLastComma(t *testing.T) {
 	expectEachAt(t, "testdata/fixtures/last-comma@1x.png", 1, 1, []string{"into,", "go,", "line,"})
 }
 
+// TestEngine_Read_ReadsLatinInChineseLines reads Chinese with a Latin name in it. The
+// names once came back as Sofori, DOcker and mQcOS.
+func TestEngine_Read_ReadsLatinInChineseLines(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/latin-in-chinese@1x.png", 1, 1, []string{
+		"请打开 Safari 浏览器", "Docker 容器正在运行", "关于 macOS 的更新",
+	})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
