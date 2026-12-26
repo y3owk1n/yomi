@@ -24,6 +24,9 @@ func (p *page) read(i int, l prepared) []Word {
 	if c := p.cjkLabel(l, r); c.by != nil {
 		r = c
 	}
+	if c := p.cjkLine(l, r); c.by != nil {
+		r = c
+	}
 	if r.by == nil {
 		return nil
 	}
@@ -251,6 +254,30 @@ func (p *page) cjkLabel(l prepared, r reading) reading {
 	}
 	c := m.read(l.x, l.w)
 	if n := c.count(isCJK); n >= 2 && n == c.count(notSpace) && c.sureness() >= cjkLabelSure {
+		return c
+	}
+	return reading{}
+}
+
+// cjkLine reads a line again when its least sure character is under lineDoubt. The
+// new reading must be at least lineSure. A grid of coloured squares read as 国安2 at 0.72.
+const (
+	lineDoubt = 0.95
+	lineSure  = 0.8
+)
+
+// cjkLine reads l, a line of at least pageWidth, with the CJK recognizer when the
+// router picked it and CJK is not on the page. The base model reads such a line, as
+// 会议纪要 2026.pdf in an English list of files, and can read only the Latin in it.
+// The CJK read stands when it is the surer one, at lineSure, with two or more
+// CJK characters. It returns no reading otherwise.
+func (p *page) cjkLine(l prepared, r reading) reading {
+	m, ok := p.byFamily["cjk"]
+	if p.router == nil || !ok || l.w < pageWidth || r.by != p.base || l.route.labels[0] != "cjk" ||
+		p.families == nil || p.families["cjk"] > 0 || r.leastSure() >= lineDoubt {
+		return reading{}
+	}
+	if c := m.read(l.x, l.w); c.count(isCJK) >= 2 && c.sureness() >= max(lineSure, r.sureness()) {
 		return c
 	}
 	return reading{}

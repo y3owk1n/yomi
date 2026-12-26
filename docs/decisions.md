@@ -1716,6 +1716,26 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**A mixed line on a page of another script (2026-12-27).** "Meeting with 王小明" in an English list
+read as "Meeting with Έ:J\R", and "iPhone 新功能" as "iPhone fJjệě". The router picked CJK for
+them, but by less than the 12 that puts a family on the page, so only the Western recognizer read
+them. The CJK recognizer now reads such a line too when the Western read is unsure.
+
+| Lines read exactly | Before | After |
+|---|---|---|
+| 160 mixed lines of 12 to 18 px on English pages | 140 | 147 |
+| 140 mixed headings of 20 to 60 px on English pages | 64 | 102 |
+| 140 on pages in their own language | 100 | 100 |
+| 160 CJK headings on English pages | 129 | 133 |
+
+No line was lost, and the 945 of 960 English lines on the first pages stayed right. The rendered
+sets, the real captures and the development websites read the same. CPU time did not change.
+
+Rejected:
+
+- Reading a line too when CJK is a close second for the router. It read 2 more of the 280 headings.
+- A least confidence of 0.7. A grid of coloured squares on a website read as 国安2.
+
 **A CJK heading on a page of another script (2026-12-27).** 今日のおすすめ in large type on an
 English page read as nothing, and 關於我們的產品 as "mkяЯbZä". The CJK recognizer read most such
 headings right from a crop sized for full height glyphs. But yomi made that crop, and joined the
