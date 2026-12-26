@@ -1510,6 +1510,32 @@ there is no text are gone.
 Rejected: a fill down to two thirds as wide as it is tall, for a match as short as "or". It
 read one more word, and 3 more characters where there is no text.
 
+**Gradients are taken out before lines are found (2026-12-26).** "Mountain Weekend Guide"
+in bold on a gradient read as "ee ie". The finder takes the longest even run of a row for
+the page. On a gradient that can be the white page beside it, which is the colour of the
+letters, so the inside of each wide stroke counted as page too. The finder now measures the
+frame in blocks of 8 pixels, joins the plain blocks whose lumas change slowly, follows them
+behind text, and gives each gradient one luma. It skips a flat page with a shadow on it.
+
+| Words read right | Before | After | On one flat colour |
+| --- | --- | --- | --- |
+| English headings of 24 to 56 px, nine gradients | 74.5% | 83.3% | 90.2% |
+| Eight languages, eight gradients, over 20 px | 72.3% | 81.7% | 86.5% |
+| The same, 13 to 18 px | 95.5% | 96.1% | 95.2% |
+
+At 1x the large text gained 8 points and the small text lost 0.8. The held-out websites won
+25 words and lost 22, so they are level. The development websites won 3 and lost 2. The real
+captures read the same characters. Time per read did not change.
+
+Rejected:
+
+- Telling a stroke from the page by the nearest page run in the row. Every limit fixed some
+  sizes and broke others, since the bar of a large letter is as long as a piece of the page.
+- Taking the gradient out of the reader's crop too. It read English headings better and the
+  eight languages slightly worse, 91.1 against 91.3%.
+- A higher limit on how flat a page may be. It read 15 fewer characters where the captures
+  have no text, but lost 4 more words on the development websites.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for

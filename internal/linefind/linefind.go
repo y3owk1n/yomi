@@ -60,11 +60,15 @@ type Box struct {
 // Find returns the lines in img, the coloured lines that differ from their
 // background in tint and not in luma, as a blue link on a grey picture does, and
 // the lines of large type that lines has in pieces. It finds them with the fills
-// behind text, as of selected text, taken out, and returns those too.
+// behind text, as of selected text, and gradients taken out. It returns the fills
+// too, since the reader takes them out of its crops.
 func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box, whole []Whole, fills []Fill) {
 	l, w, h := luma1x(img, scale)
 	fills = findFills(l, w, h)
 	flatten(l, w, h, fills)
+	if s := findSlopes(l, w, h); s != nil {
+		s.level(l, w)
+	}
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		t := tint1x(img, scale, w, h)

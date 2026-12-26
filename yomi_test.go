@@ -1325,6 +1325,18 @@ func TestEngine_Read_ReadsSelectedText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAHeadingOnAGradient reads a bold heading on a gradient. It
+// once came back as ee and ie.
+func TestEngine_Read_ReadsAHeadingOnAGradient(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/gradient-heading@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "Mountain Weekend Guide"; !strings.HasPrefix(got, want) {
+		t.Errorf("read:\n%s\nwant it to start with:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {
