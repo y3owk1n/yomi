@@ -86,6 +86,10 @@ syllable or the upper strokes of a heading do. Two lines of three or more
 glyphs whose cores are of similar height and share no row stay apart, since
 those are two rows of tight type.
 
+The bowl of a last ن reaches past the letters before it and can start a line of its
+own. Such a piece joins the line it hangs in when over half its width lies under that
+line, a third of its rows are shared, and it is at most two thirds as high.
+
 **Faint text.** A second pass at an edge of 15 levels runs alongside the
 first, for grey text on white or white text on a light bar. It keeps a line
 only where the first pass found nothing and the ground around the line is

@@ -340,6 +340,7 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 	lines = absorbMarks(lines, p)
 	lines = mergeStacked(lines)
 	joinLoose(lines, loose, p)
+	lines = foldTails(lines)
 	for i := range lines {
 		lines[i] = dropIcon(lines[i], l, w)
 	}

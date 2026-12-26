@@ -1472,6 +1472,18 @@ func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
 	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
 }
 
+// TestEngine_Read_KeepsArabicTailsWithTheirWord reads twelve words that
+// end in ن. The tails of two once came back as ان, each on a line of its own.
+func TestEngine_Read_KeepsArabicTailsWithTheirWord(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-tails@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 12 {
+		t.Errorf("read %d lines, want 12:\n%s", len(lines), text(lines))
+	}
+}
+
 // TestEngine_Read_ReadsMarksWithRoom reads words in the page's own colour on marks with
 // room beside the word, two of them with fully round ends. They once were missed.
 func TestEngine_Read_ReadsMarksWithRoom(t *testing.T) {
