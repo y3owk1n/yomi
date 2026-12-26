@@ -1636,6 +1636,16 @@ func TestEngine_Read_ReadsALongVowelMarkInAHeading(t *testing.T) {
 	expectEachAt(t, "testdata/fixtures/long-vowel-heading-english-page.png", 1, 1, []string{"ホームページ"})
 }
 
+// TestEngine_Read_ReadsSerifItalics reads titles in the italics of a serif font.
+func TestEngine_Read_ReadsSerifItalics(t *testing.T) {
+	expectEach(t, "testdata/fixtures/serif-italic@2x.png", 1, []string{
+		"The Old Man and the Sea",
+		"The history of the printing press",
+		"First published in spring by a small house",
+		"Letters from the northern islands",
+	})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

@@ -1716,6 +1716,34 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Serif italics are set upright (2026-12-27).** The western model read 99.8% of upright words and half
+of those in Times New Roman italics. The fonts it trained on have two italics, both without serifs.
+An unsure Latin line is now sheared by 0.2 and read again, when that makes its columns of ink about
+as sharp as before or sharper. Upright lines get at most half as sharp. The surer read stays.
+
+| Italic words read right, 13 to 18 px | Before | After |
+|---|---|---|
+| Times New Roman | 50.3% | 93.2% |
+| Georgia | 71.5% | 76.0% |
+| Helvetica | 93.3% | 95.2% |
+| Didot | 17.8% | 72.7% |
+| Palatino | 34.3% | 51.8% |
+| Baskerville | 26.0% | 45.3% |
+| Hoefler Text | 9.0% | 33.3% |
+
+Didot and the fonts under it were not used to choose the numbers. Upright words read the same. The
+rendered sets lost one word, Takvim as Takvi. The real captures read 23,480 characters, up from 23,479, with
+5 fewer strays. The development websites won 3 lines and lost 1. CPU time does not rise on
+ordinary pages, and rises by 22% on a page of only Georgia italics.
+
+What is left needs a model trained on serif italics. Upright, the letters still have their
+italic shapes, and in Times New Roman an A can read as 4 and first as frst.
+
+Rejected:
+
+- Any line at least 0.7 as sharp. The real captures lost 12 characters.
+- Lines of any width. In short ones an A read as 4.
+
 **A heading cut at its ー (2026-12-27).** 最新ニュース in 28 px type read as 最新ニュ, and ダウンロード as
 ダウンロ. The finder drops a horizontal stroke of 24 px or more as a drawn rule, and in type of that
 size a ー is as long. A large line with such a stroke right after it, at half its height, is now

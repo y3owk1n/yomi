@@ -39,6 +39,7 @@ func (p *page) read(i int, l prepared) []Word {
 	}
 	if r.by == p.base && !p.region {
 		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
+		l, r = italicRead(l, r)
 		l, r = twinRead(l, r)
 	}
 	if family == "cjk" && !p.region {

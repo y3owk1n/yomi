@@ -291,6 +291,11 @@ there. A word's confidence is its least sure character's probability, and a
 lone character under 0.5 is dropped, since that is nearly always an icon read
 as a letter.
 
+The Western recognizer trained on few italic letters with serifs. When a Latin line of about
+four letters or more is unsure, yomi moves its rows sideways to set the letters upright. In
+an italic line that makes the stems sharp, and only then is the line read again. The surer
+read stays.
+
 The Western recognizer can take two narrow letters for one, as in "Al" for "All". When a
 narrow letter of a short line is under 0.98, yomi stretches the line sideways by a tenth and
 reads it again. The new read stays when all it adds is narrow letters beside their twins.
