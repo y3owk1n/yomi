@@ -448,6 +448,27 @@ const (
 	stopMaxH = 9
 )
 
+// joinCommas puts each comma that is a line of its own at the end of the line before it.
+// A comma as tall as a glyph seeds a line, as it hangs too low to join one. It returns
+// small with those commas added.
+func joinCommas(lines []line, small []blob) ([]line, []blob) {
+	for i := 0; i < len(lines); i++ {
+		m := lines[i].blob
+		if lines[i].n != 1 {
+			continue
+		}
+		row := slices.IndexFunc(lines, func(l line) bool { return l.n >= 2 && m.x0 > l.x1 && l.stop(m) })
+		if row < 0 {
+			continue
+		}
+		lines[row].widen(m)
+		small = append(small, m)
+		lines = slices.Delete(lines, i, i+1)
+		i--
+	}
+	return lines, small
+}
+
 // joinAtStops joins the pieces of a line cut beside a stop or comma. In a fixed-width
 // font the mark fills little of its cell, and with a space beside it the gap is wider
 // than GapEm allows.
@@ -492,16 +513,17 @@ func (l line) goesOn(o line, small []blob) bool {
 func (l line) stop(m blob) bool {
 	c0, c1 := l.core()
 	ch := c1 - c0 + 1
+	if m.w()*2 > ch || m.y0 <= c0+ch/3 || m.y1 < c1-ch/4 || m.y1 > c1+ch/2 {
+		return false
+	}
 	x0, x1 := l.x1, l.x0
 	for _, b := range l.members {
 		if b != m {
 			x0, x1 = min(x0, b.x0), max(x1, b.x1)
 		}
 	}
-	if gap := max(m.x0-x1, x0-m.x1); gap <= 0 || gap > ch {
-		return false
-	}
-	return m.w()*2 <= ch && m.y0 > c0+ch/3 && m.y1 >= c1-ch/4 && m.y1 <= c1+ch/2
+	gap := max(m.x0-x1, x0-m.x1)
+	return gap > 0 && gap <= ch
 }
 
 // oneRow reports whether every line in hits has a core overlapping best's by

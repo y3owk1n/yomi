@@ -1716,6 +1716,19 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Commas lost at the end of a line (2026-12-26).** A comma 5 px tall or more counts as a glyph. It
+hangs too low to join the line, so it became a line of its own and went missing. On two sets of
+English pages that was all 30 of the final commas lost. Such a comma now goes to the end of the
+line before it.
+
+Lines with a wrong letter on those pages fell from 538 to 510. Two more pages won 18 lines and
+lost none, the development sets won 7 words and lost none, and the real captures gained 5
+characters. 1,920 lines of Chinese, Japanese and Korean with Latin words in them did not change.
+
+Rejected: joining the comma while lines are grouped. That won 73 lines on the two pages, but the
+comma also carried a Chinese sentence into the next cell. One Chinese and Japanese set won 15
+words and lost 21.
+
 **Lines cut at commas (2026-12-26).** In a fixed-width font a comma fills little of its cell. With
 a space after it the gap passes 1.6 line heights, and "First, open the settings page" came back
 as two lines. yomi now joins two pieces on one row when a stop or comma is between them and the
