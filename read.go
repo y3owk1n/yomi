@@ -709,7 +709,7 @@ func (p *page) decode(l prepared, r reading) []Word {
 // words returns the words of r, a reading of l, with their lookalikes settled.
 func (p *page) words(i int, l prepared, r reading) []Word {
 	words := p.decode(l, r)
-	if r.by.net.Family == "cjk" {
+	if r.by.net.Family == "cjk" && r.by != p.base {
 		words = p.latinStrips(l, r, words)
 	}
 	words = p.withMarks(i, l, r, words)

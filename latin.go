@@ -19,10 +19,9 @@ const (
 	stripInk = 0.75
 )
 
-// latinStrips reads the Latin in l, a line of Chinese, Japanese or Korean, again with
-// the base model, each run cut out as a line of its own. The crop of l is sized for its
-// CJK, and Latin reads better in a crop of its own size. words is r, the reading of l,
-// decoded.
+// latinStrips reads each run of Latin in l, a line of CJK, again with the base model, cut
+// out as a line of its own. The crop of l is sized for its CJK, and Latin reads better in
+// one of its own size. words is r, the reading of l, decoded.
 func (p *page) latinStrips(l prepared, r reading, words []Word) []Word {
 	var text []rune
 	var at []int // the step each character was read at
@@ -157,16 +156,16 @@ func padded(img *image.RGBA, r image.Rectangle, pad int) *image.RGBA {
 	return out
 }
 
-// fits reports whether s reads like text, the first read of it. It must be about as long
-// and have the same first and last characters, so that no edge of a neighbour is in it
-// and no letter was cut off.
+// fits reports whether s may replace text, the first read of it. It must differ, be about
+// as long, and have the same first and last characters. Then no edge of a neighbour is in
+// it and no letter was cut off.
 func (s strip) fits(text []rune) bool {
 	var got []rune
 	for _, w := range s.words {
 		got = append(got, []rune(w.Text)...)
 	}
 	slack := max(2, len(text)/4)
-	return len(got) > 0 && got[0] == text[0] && got[len(got)-1] == text[len(text)-1] &&
+	return len(got) > 0 && !slices.Equal(got, text) && got[0] == text[0] && got[len(got)-1] == text[len(text)-1] &&
 		len(got) >= len(text)-slack && len(got) <= len(text)+slack
 }
 
