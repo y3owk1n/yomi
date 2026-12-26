@@ -582,6 +582,21 @@ Rejected, each to save time or plain words:
 - Keeping every word the shipped model was sure of lost 20 of 161 words with signs. The
   shipped model is often sure of the wrong letter under a sign.
 
+**Every Arabic line is read for vowel signs (2026-12-26).** `models/rtlmarks` skipped a
+line when the shipped model had every character at 0.99 or more. That model can be that sure
+of مثلا where the page has مثلًا. Without the limit, 150 of 226 words with signs in the open
+set read exactly, up from 137. On eight pages of everyday phrases in eight Mac fonts it was
+412 of 928, up from 372. Plain words fell by 3 of 3,990, 4 of 1,818 and 2 of 608. The
+held-out rendered set and the real captures read the same. Pages in Arabic script take 3%
+more CPU time.
+
+Rejected: also taking a word without signs where `models/rtlmarks` is surer. It fixed
+letters in Arabic, but lost 6 to 12 words in 700 to 1,300 of Persian and Urdu, and 26 of
+1,758 in the held-out rendered set.
+
+Most of the signed words that still misread are ones that `models/rtlmarks` itself reads
+wrong, so they need more training.
+
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that
 mail apps draw as text.

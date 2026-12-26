@@ -10,8 +10,7 @@ import (
 // the recognizer of the family the router names reads each line. Without
 // one, the model New was given reads every line. The model of models/phonetic
 // needs no router. The engine rereads with it the Latin lines the other models
-// are unsure of, and with the model of models/rtlmarks the Arabic lines the model
-// of models/rtl is unsure of.
+// are unsure of, and with the model of models/rtlmarks the lines of Arabic letters.
 func WithModel(m *Model) Option {
 	return func(e *Engine) { e.byFamily[m.net.Family] = m }
 }
