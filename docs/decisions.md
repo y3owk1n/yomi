@@ -1716,6 +1716,30 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Not adopted: Kai and Fangsong faces for the CJK model (2026-12-27).** Lines in Kaiti SC, Kaiti
+TC and STFangsong read far worse than in other Chinese fonts. Three rounds of 3,000 steps from the
+shipped model each added 150,000 lines in brush faces. All three read those fonts better and
+lost something in ordinary text.
+
+| Lines read exactly | Kaiti SC | Kaiti TC | STFangsong | PingFang SC | Apple SD Gothic Neo |
+|---|---|---|---|---|---|
+| Shipped model | 34.4% | 40.6% | 53.1% | 84.2% | 90.8% |
+| 1. TW-Kai, Zhuque Fangsong and cwTeX Kai | 54.0% | 55.6% | 61.0% | 83.3% | 89.6% |
+| 2. Their Han characters, with marks and Latin from other fonts | 52.1% | 54.8% | 63.3% | 84.0% | 89.6% |
+| 3. As 2, with a loss for moving from the shipped model on other lines | 46.7% | 47.5% | 60.4% | 83.8% | 91.0% |
+| 25% of round 3 and 75% of the shipped model | 37.5% | 41.0% | 55.2% | 84.4% | 91.0% |
+
+TW-Kai centres its commas and full stops and sets Latin wide, which round 1 learned. Round 3 was the
+best. It read the CJK sets 0 to 0.1 points better by character and the Chinese app windows the same.
+But in one of six sizes it read 10월 31일 as 10 31일, and in another 购物车 as 胸物车. The tests cover
+both, and blends of 40% or more still failed one of them. It also ran 1,227 phrases into a neighbour
+one space away, against 1,150 now, probably since the new lines had few spaces between Chinese words.
+The 25% blend passed every test and gained too little to change the model for.
+
+LXGW WenKai is no help here. The shipped model reads 99.5% of its characters, against 85.0% for
+Kaiti SC. Splitting words at thin gaps in code is no help either, since the gap of a space
+between two Chinese characters is as wide as many gaps inside a word.
+
 **One script in a Chinese line (2026-12-26).** The CJK model reads some Simplified characters as
 their Traditional forms, as 换 as 換, and a few the other way. The two forms look alike in small
 text, and the model's score for the right one was mostly close behind.
@@ -1735,7 +1759,8 @@ writes too.
 | Lines that mix both scripts on purpose | 468 of 540 | 467 | 1 | 2 |
 
 The first and last rows set the rule. The real captures gained 1 character, and the other sets read
-the same. Loading the model allocates 0.2 MB more.
+the same. Loading the model allocates 0.2 MB more, and
+CPU time per page did not change.
 
 Rejected: changing every character by the count of each script in the line, which spoiled 11 of 18
 lines that quote the other script. Also rejected: a wider lead of 5 to 8, which spoiled 6 to 17 of
