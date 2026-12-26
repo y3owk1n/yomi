@@ -948,6 +948,12 @@ func TestEngine_Read_ReadsVowelSignsOnASureLine(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsArabicTakenForIcons reads نسخ and فتح, which once came back as
+// nothing, as an icon does.
+func TestEngine_Read_ReadsArabicTakenForIcons(t *testing.T) {
+	expectEach(t, "testdata/fixtures/arabic-copy-open@2x.png", 1, []string{"نسخ", "فتح"})
+}
+
 // TestEngine_Read_AddsNoVowelSignToAPlainWord reads وبالإضافة, which has no vowel
 // sign, with the recognizer for them. It once came back as وبالإِضافة.
 func TestEngine_Read_AddsNoVowelSignToAPlainWord(t *testing.T) {

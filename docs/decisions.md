@@ -1121,7 +1121,7 @@ draws all of these, with German words from Wikipedia.
 
 The model trained 19,000 steps in four rounds. The shipped weights are 20, 25 and 50% of
 rounds three, two and four, and 5% of the model before. The network and its file are the
-same size, and the time per read did not rise.
+same size.
 
 | Read exactly at 2x, words not in training | Before | After |
 |---|---|---|
@@ -1137,9 +1137,28 @@ same size, and the time per read did not rise.
 | Strays in the real captures | 2,134 | 2,071 |
 | Icons read as characters | 51 | 41 |
 
-Most of the 25 characters lost are in lines that the edge of the window cuts. The
-development sets won 335 words and lost 180. Code won 9 and lost 12. There, no word without
-a ß or İ was read with one, but 27 without a ’ were, up from 8. The held-out websites and rendered sets won 116 words and lost 120.
+Of the 25 characters lost, 9 are in a line that the edge of the window cuts and 11 are in
+Hindi, most of them over a picture. The development sets won 405 words and lost 227. Code won 9
+and lost 12. On the Western sets no word without a ß or İ was read with one, but 27 without
+a ’ were, up from 8.
+
+The dictionary headword pages won 481 words and lost 523. The large headwords won 118 and
+lost 118. The rest of the loss is spacing, as in ·noun read as one word. Words with every
+letter right went from 9,288 to 9,302 of 11,886.
+
+The new model is surer that a short Arabic word is nothing, as it reads an icon, and a short
+line that the router's first family read as nothing was not read again. Now the runner-up's
+read stays if it has two letters and is at least 0.85 sure. CJK is left out, since cjkLabel
+reads those lines. On the Arabic, Persian, Hebrew and Urdu sets the model alone won 5 words
+and lost 18. With the rule they won 18 and lost 8, and strays in the captures did not
+change. A floor of 0.95 won 4 fewer.
+
+Time per read rose 5% on an Arabic news page, which now reads those lines twice. It stayed
+within 3% on an English and a Chinese page. Memory did not rise.
+
+The held-out websites and rendered sets were scored twice, with the model alone and with
+this rule. The model alone won 116 words and lost 120, and the final version won 117 and
+lost 120. The rule was chosen on the development sets.
 
 In a crop too low, the model reads e and a as @, as in @XCUS@ for excuse. That now counts as
 mixed case, so the line is read again.
