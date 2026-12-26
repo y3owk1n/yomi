@@ -64,12 +64,13 @@ SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "rtl-marks", "indic", "indic-deva", "s
 TIGHT = {"rtl-tight", "rtl-marks", "sea-tight", "western-headline"}  # cropped by ink, as the line finder does
 HEADLINE = {"western-headline"}  # large type
 PICTURED = {"western-icons"}  # icons beside the text
+SIGNED = {"rtl-marks"}  # half cropped as the engine does for vowel signs
 
 
 def generator(family, split="train", blank_rate=0.08):
     charset, langs, line_fn, folders = FAMILIES[family]
     return Generator(charset, langs, line_fn, folders[split], blank_rate, split, family in SHAPED, family in TIGHT,
-                     family in HEADLINE, family in PICTURED)
+                     family in HEADLINE, family in PICTURED, family in SIGNED)
 
 
 # The router reads a line's script family, so the engine can pick the model

@@ -155,11 +155,15 @@ The marks model reads Arabic with vowel signs. wordfreq strips the signs from it
 words, so run `ARTICLES=5000 wikitext.py ar` first to fetch words that have them. The
 `rtl-marks` family mixes those words, and words with signs drawn at random, into the
 `rtl` family's lines. The marks model is a fine-tune of the Southeast Asian one, which
-has the same shape. It trained in two rounds of 10,000 steps:
+has the same shape. It trained in four rounds, each from the one before:
 
 - Round 1 took 500,000 `rtl-marks` lines and 500,000 of the `rtl` and `rtl-tight`
-  families.
-- Round 2 took 800,000 and 1,200,000, at `--lr 1e-3`.
+  families, for 10,000 steps.
+- Round 2 took 800,000 and 1,200,000, for 10,000 steps at `--lr 1e-3`.
+- Round 3 took 600,000 and 600,000, for 4,000 steps at `--lr 7e-4`. Half of the
+  `rtl-marks` lines were new, with the double fatha on both sides of a last alef.
+- Round 4 took 600,000 and 600,000, for 10,000 steps at `--lr 1e-3`. Half of the
+  `rtl-marks` lines were new, and half of those had the crop of `marksCrop`.
 
 Export `last.pt`.
 

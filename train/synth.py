@@ -306,13 +306,27 @@ def finder_pads(rng, a, jitter=0.0):
     return [side - int(cols[0]), -top, int(cols[-1]) + 1 + side - a.shape[1], bottom - a.shape[0]]
 
 
+def ink_pads(rng, a):
+    """The padding, as finder_pads returns it, that gives coverage a the second
+    crop of a line with vowel signs, as marksCrop in read.go cuts it."""
+    on = a > 0.3
+    rows, cols = np.nonzero(on.any(1))[0], np.nonzero(on.any(0))[0]
+    if not len(rows):
+        return None
+    h = int(rows[-1] - rows[0] + 1) * rng.uniform(0.85, 1.15)
+    side, top, bottom = int(h / 4), max(1, int(h / 5)), max(1, int(h / 10))
+    return [side - int(cols[0]), top - int(rows[0]), int(cols[-1]) + 1 + side - a.shape[1],
+            int(rows[-1]) + 1 + bottom - a.shape[0]]
+
+
 def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight=False, headline=False,
-           pictured=False, mark=""):
+           pictured=False, mark="", signed=False):
     """The line as an RGB crop, and its label: text as written, or in visual
     order for shaped lines. A tight line is cropped by its ink, not its font. A
     headline is large type, with its neighbours close. A pictured line has an
     icon beside it, which its label leaves out. A mark is drawn at an icon's
-    distance from the text, and the label has it."""
+    distance from the text, and the label has it. Half of signed lines are
+    cropped by ink_pads."""
     # One line in seven is display type, as titles, headings and figures are
     # set, and mostly bold there.
     if headline:
@@ -394,7 +408,7 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
     h, w = a.shape
     pads = [int(round(rng.uniform(0.10, 0.35) * line_h)) for _ in range(4)]
     if tight:
-        pads = finder_pads(rng, a, 0.2 if headline else 0)
+        pads = ink_pads(rng, a) if signed and rng.random() < 0.5 else finder_pads(rng, a, 0.2 if headline else 0)
         if pads is None:
             return None, label
         cut = [max(0, -p) for p in pads]
@@ -506,8 +520,9 @@ class Generator:
     family's alphabet."""
 
     def __init__(self, charset, langs, line_fn, folders, blank_rate=0.08, split="train", shaped=False, tight=False,
-                 headline=False, pictured=False):
+                 headline=False, pictured=False, signed=False):
         self.shaped, self.tight, self.headline, self.pictured = shaped, tight, headline, pictured
+        self.signed = signed
         self.alphabet = Alphabet(charset)
         self.charset = set(charset)
         self.langs, self.line_fn, self.split, self.blank_rate = langs, line_fn, split, blank_rate
@@ -552,7 +567,7 @@ class Generator:
             primary = rng.choice(fits)
             rgb, label = render(rng, text, primary, self.fallbacks, scale,
                                 self.line_fn(rng, self.langs, self.charset, self.split, 6), self.shaped, self.tight,
-                                self.headline, kind < 0.45, mark)
+                                self.headline, kind < 0.45, mark, self.signed)
             if rgb is not None:
                 return prepare(rgb), self.alphabet.labels(label), label
         raise RuntimeError("no font covers the generated text")
