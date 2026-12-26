@@ -742,6 +742,12 @@ func TestEngine_Read_ReadsTheCapitalIOfNames(t *testing.T) {
 	expectEach(t, "testdata/fixtures/names@2x.png", 1, []string{"nodeIndex pageInfo", "userID", "imageInput maxInterval", "die wechselnde Woche"})
 }
 
+// TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
+// and İstanbul as istanbul.
+func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
+	expectEach(t, "testdata/fixtures/spelled@2x.png", 1, []string{"Größe der Straße", "schließen heißt", "İstanbul İzmir"})
+}
+
 // TestEngine_Read_ReadsBothSlashesOfALink reads web addresses, which once lost a slash,
 // and file:/etc/hosts, which has one.
 func TestEngine_Read_ReadsBothSlashesOfALink(t *testing.T) {

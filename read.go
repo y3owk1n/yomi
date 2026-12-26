@@ -416,7 +416,8 @@ func (s *sides) with(large []Word) []Word {
 }
 
 // mixedCase reports whether w has a capital after a small letter, or two
-// capitals and a small letter.
+// capitals and a small letter. An @ counts as a small letter, since a and e read
+// as it in a crop too low, as in @XCUS@.
 func mixedCase(w Word) bool {
 	upper, lower := 0, false
 	for _, r := range w.Text {
@@ -426,7 +427,7 @@ func mixedCase(w Word) bool {
 			}
 			upper++
 		}
-		lower = lower || unicode.IsLower(r)
+		lower = lower || unicode.IsLower(r) || r == '@'
 	}
 	return upper > 1 && lower
 }

@@ -1114,6 +1114,45 @@ Not adopted:
 - Dropping a reread that changes a word read at 0.99 or over. It lost headword words, and the
   names read the same.
 
+**A western model that reads ß and İ (2026-12-26).** The model had an output for both and
+never read either. wordfreq writes ß as ss and İ as i, so neither was in 250,000 training
+lines. Its words also have ' for ’, and no line had a link. A new family, `western-spelled`,
+draws all of these, with German words from Wikipedia.
+
+The model trained 19,000 steps in four rounds. The shipped weights are 20, 25 and 50% of
+rounds three, two and four, and 5% of the model before. The network and its file are the
+same size, and the time per read did not rise.
+
+| Read exactly at 2x, words not in training | Before | After |
+|---|---|---|
+| German words with ß | 0 of 378 | 369 |
+| Turkish words with İ | 0 of 738 | 567 |
+| Words with ’ inside | 88 of 646 | 541 |
+| Words with ' or in quotes | 201 of 245 | 211 |
+| Links | 244 of 297 | 274 |
+
+| | Before | After |
+|---|---|---|
+| Characters right in the real captures | 23,477 of 24,700 | 23,452 |
+| Strays in the real captures | 2,134 | 2,071 |
+| Icons read as characters | 51 | 41 |
+
+Most of the 25 characters lost are in lines that the edge of the window cuts. The
+development sets won 335 words and lost 180. Code won 9 and lost 12. There, no word without
+a ß or İ was read with one, but 27 without a ’ were, up from 8. The held-out websites and rendered sets won 116 words and lost 120.
+
+In a crop too low, the model reads e and a as @, as in @XCUS@ for excuse. That now counts as
+mixed case, so the line is read again.
+
+Rejected:
+
+- The first round alone. In small type it read is as iS and İs.
+- The second round alone. It had no page sets, and read the edge of a button as [ or |.
+- More of the old model. At 40% no ß or İ was left, even with the new output rows for the
+  two letters. At 10% a repository test failed.
+
+In the Mac's system font ’ still reads as ' in some words. ẞ is not in the alphabet.
+
 **Not adopted: a western model trained on lines of two type sizes (2026-12-25).** The finder
 sizes the crop of such a line by its smaller text. In that crop the o of a headword stands as
 tall as an O does in other lines. The western model's first read was right on 207 of 2,655
