@@ -1716,6 +1716,24 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**A heading cut at its ー (2026-12-27).** 最新ニュース in 28 px type read as 最新ニュ, and ダウンロード as
+ダウンロ. The finder drops a horizontal stroke of 24 px or more as a drawn rule, and in type of that
+size a ー is as long. A large line with such a stroke right after it, at half its height, is now
+found again as a whole, with the piece that follows.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 180 Japanese with ー, 20 to 60 px | 143 | 155 |
+| 30 of those, at 28 px | 17 | 27 |
+| 60 Japanese without ー | 53 | 53 |
+| 280 mixed Latin and CJK | 254 | 256 |
+| 64 Latin with a dash or minus sign | 27 | 31 |
+
+No Japanese or mixed heading was lost. A short line drawn right after a large Latin heading, at half
+its height, now reads as a dash. Of 32 such headings, 7 read right before and 2 do now. The rendered
+sets, the real captures and the development websites read the same. CPU time does not rise on
+ordinary pages.
+
 **A heading with more Latin than CJK (2026-12-27).** "下载 Chrome 浏览器" in large type read as
 "载 Chrome 浏览" and "览器". The finder has such a heading in pieces, and the CJK recognizer read the
 whole row right. But a row stayed only when most of its characters were CJK, and here 5 of 11 are.

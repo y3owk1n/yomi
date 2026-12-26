@@ -1629,6 +1629,13 @@ func TestEngine_Read_ReadsAMixedHeading(t *testing.T) {
 	expectEach(t, "testdata/fixtures/mixed-heading-english-page@2x.png", 1, []string{"下载 Chrome 浏览器"})
 }
 
+// TestEngine_Read_ReadsALongVowelMarkInAHeading reads headings with a ー as long as a
+// drawn rule. They once read as 最新ニュ and ムペ.
+func TestEngine_Read_ReadsALongVowelMarkInAHeading(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/long-vowel-heading.png", 1, 1, []string{"最新ニュース"})
+	expectEachAt(t, "testdata/fixtures/long-vowel-heading-english-page.png", 1, 1, []string{"ホームページ"})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {
