@@ -1472,6 +1472,12 @@ func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
 	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
 }
 
+// TestEngine_Read_ReadsArabicLinesInOnePiece reads a line whose left end is a ر, which
+// hangs low. It once came back as two lines, cut after the ر.
+func TestEngine_Read_ReadsArabicLinesInOnePiece(t *testing.T) {
+	expectEach(t, "testdata/fixtures/arabic-pieces@2x.png", 1, []string{"رسالتك"})
+}
+
 // TestEngine_Read_ReadsVeryLargeHeadings reads headings of 72 and 96 px, one beside
 // smaller text. They once came back as pieces, as "faste" and "apps".
 func TestEngine_Read_ReadsVeryLargeHeadings(t *testing.T) {

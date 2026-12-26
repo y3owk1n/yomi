@@ -90,6 +90,11 @@ The bowl of a last ن reaches past the letters before it and can start a line of
 own. Such a piece joins the line it hangs in when over half its width lies under that
 line, a third of its rows are shared, and it is at most two thirds as high.
 
+An Arabic line can start at its left end with a letter that hangs low, as ر does, and the
+next one then starts a line of its own. A line of up to six glyphs joins the line beside it
+when they are at most half a line height apart, share two thirds of the lower one's rows,
+and sit on plain ground. Pieces of large type are left to the search described below.
+
 **Faint text.** A second pass at an edge of 15 levels runs alongside the
 first, for grey text on white or white text on a light bar. It keeps a line
 only where the first pass found nothing and the ground around the line is
