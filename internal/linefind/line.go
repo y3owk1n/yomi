@@ -167,19 +167,20 @@ func group(big, small []blob, p Params) (lines []line, loose []blob) {
 // markN is the most glyphs a line of marks has. A longer one may be small text.
 const markN = 4
 
-// joinMarks folds each line of marks into the nearest row above or below it. The
+// joinMarks folds each line of marks into the nearest row above or below it. gap
+// returns how far a row is from a line, and whether that may be marks of the row. The
 // vowel signs and stacked marks of large Myanmar, Thai or Hindi type are tall
 // enough to seed lines. Left alone they read as text, the row's crop cuts
 // through them, and a tall glyph beside one looks like marks fused across two
 // rows. They stay out of the row's bounds, which measure takes the size of its
 // letters from.
-func joinMarks(lines []line) []line {
+func joinMarks(lines []line, gap func(row, m line) (int, bool)) []line {
 	for i := 0; i < len(lines); i++ {
 		m := lines[i]
 		row, near := -1, 0
 		for j, ln := range lines {
-			if gap, ok := ln.markGap(m); ok && (row < 0 || gap < near) {
-				row, near = j, gap
+			if g, ok := gap(ln, m); ok && (row < 0 || g < near) {
+				row, near = j, g
 			}
 		}
 		if row < 0 {
@@ -196,6 +197,12 @@ func joinMarks(lines []line) []line {
 // Marks are no taller than the core, within the line's width, have no more
 // glyphs than it, and are within a quarter of the core's height of the core.
 func (l line) markGap(m line) (int, bool) {
+	c0, _ := l.core()
+	return l.markGapFrom(m, c0)
+}
+
+// markGapFrom is markGap with the row top as another place for m to be close above.
+func (l line) markGapFrom(m line, top int) (int, bool) {
 	c0, c1 := l.core()
 	ch := c1 - c0 + 1
 	reach := max(2, ch/4)
@@ -205,11 +212,21 @@ func (l line) markGap(m line) (int, bool) {
 	if m.y0 >= c0 && m.y1 <= c1 {
 		return 0, false
 	}
-	gap := absInt(c0 - m.y1)
+	gap := min(absInt(c0-m.y1), absInt(top-m.y1))
 	if m.y0 >= c0 {
 		gap = absInt(m.y0 - c1)
 	}
 	return gap, gap <= reach
+}
+
+// signGap is markGap once the tall letters have joined their rows. A sign can then
+// also sit right on the top of a row, as on an Arabic alef. It is at most a third of
+// the row's height. In large type it may be a piece of a letter.
+func (l line) signGap(m line) (int, bool) {
+	if l.h() >= scrapMinH || m.h()*3 > l.h() {
+		return 0, false
+	}
+	return l.markGapFrom(m, l.y0)
 }
 
 // joinTall joins each tall blob to the line whose core it overlaps most, as

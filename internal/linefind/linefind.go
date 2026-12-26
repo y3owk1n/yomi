@@ -335,13 +335,14 @@ func find(l []uint8, w, h int, p Params, strokes, split bool) ([]Box, []bool) {
 
 	big, tall, small := sift(bs, p)
 	lines, loose := group(big, small, p)
-	lines = joinMarks(lines)
+	lines = joinMarks(lines, line.markGap)
 	lines = joinTall(lines, tall, p)
 	lines = absorbMarks(lines, p)
 	lines = mergeStacked(lines)
 	joinLoose(lines, loose, p)
 	lines = foldTails(lines)
 	lines = joinPieces(lines, l, w, h, p.QuietRing)
+	lines = joinMarks(lines, line.signGap)
 	for i := range lines {
 		lines[i] = dropIcon(lines[i], l, w)
 	}

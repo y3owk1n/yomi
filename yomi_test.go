@@ -1478,6 +1478,18 @@ func TestEngine_Read_ReadsArabicLinesInOnePiece(t *testing.T) {
 	expectEach(t, "testdata/fixtures/arabic-pieces@2x.png", 1, []string{"رسالتك"})
 }
 
+// TestEngine_Read_ReadsNoSignsAlone reads four Arabic lines with signs on tall letters.
+// Three of the signs once came back as lines of a ✔ each.
+func TestEngine_Read_ReadsNoSignsAlone(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-signs-on-tall@1x.png"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 4 {
+		t.Errorf("read %d lines, want 4:\n%s", len(lines), text(lines))
+	}
+}
+
 // TestEngine_Read_ReadsVeryLargeHeadings reads headings of 72 and 96 px, one beside
 // smaller text. They once came back as pieces, as "faste" and "apps".
 func TestEngine_Read_ReadsVeryLargeHeadings(t *testing.T) {

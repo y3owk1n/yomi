@@ -1716,6 +1716,24 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Vowel signs on tall letters (2026-12-26).** In Arabic text of about 20 px, a sign on an alef
+or lam is tall enough to start a line, and came back as a ✔ of its own. yomi folds such marks
+into the row they are next to, but measured from the middle of its letters, before the tall
+ones had joined it. It now does this a second time at the end. There a mark of up to a third
+of the row's height can also sit right on the top of the row, in rows under 30 px.
+
+Of 1,152 Arabic lines on the 288 pages, 550 read exactly, up from 537. The development sets
+did not change, and the real captures won 1 character. Reading time did not change.
+
+Rejected:
+
+- The new rule in the first pass too. Thai and Khmer marks of one row then joined the next,
+  and the sets lost 23 words to win 7.
+- The new rule in large type. Pieces of letters were taken for signs, and 5 of 132 headings
+  were lost.
+- Marks of any height. Bold Hindi cells read better, 491 of 576 up from 477, but मुखपृष्ठ lost
+  a letter in a cell that had read right.
+
 **Arabic lines that came in two pieces (2026-12-26).** The finder takes the glyphs of a line
 from left to right, and each must share half its rows with the line so far. An Arabic line can
 start at its left end with a ر or ج that hangs low. The next glyph then started a line of its
