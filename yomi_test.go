@@ -742,6 +742,26 @@ func TestEngine_Read_ReadsTheCapitalIOfNames(t *testing.T) {
 	expectEach(t, "testdata/fixtures/names@2x.png", 1, []string{"nodeIndex pageInfo", "userID", "imageInput maxInterval", "die wechselnde Woche"})
 }
 
+// TestEngine_Read_ReadsBothSlashesOfALink reads web addresses, which once lost a slash,
+// and file:/etc/hosts, which has one.
+func TestEngine_Read_ReadsBothSlashesOfALink(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/links@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://go.dev/doc", "http://localhost:8080", "https://example.com/a/b?id=42", "file:/etc/hosts"}
+	if got := strings.Fields(text(lines)); !slices.Equal(got, want) {
+		t.Errorf("read %q, want %q", got, want)
+	}
+	for _, l := range lines {
+		for _, w := range l.Words {
+			if len(w.Chars) != len(w.Text) {
+				t.Errorf("%q has %d character boxes", w.Text, len(w.Chars))
+			}
+		}
+	}
+}
+
 // TestEngine_Read_SettlesKanaAndHanLookalikes reads Japanese phrases in light
 // and dark. へ, 力 and the カ of 数カ月 once read as ヘ, カ and 力, which draw
 // the same.

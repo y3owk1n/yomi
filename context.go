@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Some characters draw the same and only their neighbours tell them apart, as
@@ -122,6 +123,21 @@ func isCapitalI(rs []rune, k int) bool {
 		return tail == "D" || tail == "Ds" || len(next) > 2 && unicode.IsUpper(next[1]) && unicode.IsLower(next[2])
 	}
 	return slices.ContainsFunc(rs[a+1:b], unicode.IsUpper) && slices.ContainsFunc(afterInnerI, follows)
+}
+
+// settleLink gives a web address the second slash that the recognizer dropped, as in
+// https:/go.dev. Both slashes share the box.
+func settleLink(w *Word) {
+	at := strings.Index(w.Text, ":/")
+	if at < 0 || strings.HasPrefix(w.Text[at:], "://") || at+2 == len(w.Text) {
+		return
+	}
+	if s := w.Text[:at]; !strings.HasSuffix(s, "http") && !strings.HasSuffix(s, "https") {
+		return
+	}
+	i := utf8.RuneCountInString(w.Text[:at]) + 1
+	w.Text = w.Text[:at+1] + "/" + w.Text[at+1:]
+	w.Chars = slices.Insert(w.Chars, i, w.Chars[i])
 }
 
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
