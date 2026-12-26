@@ -289,6 +289,10 @@ there. A word's confidence is its least sure character's probability, and a
 lone character under 0.5 is dropped, since that is nearly always an icon read
 as a letter.
 
+The Western recognizer can take two narrow letters for one, as in "Al" for "All". When a
+narrow letter of a short line is under 0.98, yomi stretches the line sideways by a tenth and
+reads it again. The new read stays when all it adds is narrow letters beside their twins.
+
 The Western and CJK recognizers often leave out a full stop or comma with
 nothing after it. When a line reads as ending in a letter but its ink ends in
 a small low mark, yomi reads its last ten steps again with a blank step after

@@ -39,6 +39,7 @@ func (p *page) read(i int, l prepared) []Word {
 	}
 	if r.by == p.base && !p.region {
 		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
+		l, r = twinRead(l, r)
 	}
 	if family == "cjk" && !p.region {
 		l, r = p.reread(i, p.boxes[i].Glyph, glyphCropLead, l, r)
@@ -207,6 +208,33 @@ func (p *page) reread(i int, crop image.Rectangle, lead float64, l prepared, r r
 	return l, r
 }
 
+// twinWide is the most prepared pixels wide a line can be for twinRead, twinDoubt the
+// probability its least sure narrow letter must be under, and twinStretch how much wider
+// the line is made.
+const (
+	twinWide    = 160
+	twinDoubt   = 0.98
+	twinStretch = 1.1
+)
+
+// twinRead reads l again a little wider when r, its reading, may have taken two narrow
+// letters for one, as in Al for All. The new reading stays, with its line, when all it
+// adds is narrow letters beside their twins.
+func twinRead(l prepared, r reading) (prepared, reading) {
+	narrow := func(c rune) bool { return strings.ContainsRune("fIijlrt;", c) }
+	if l.w > twinWide || r.leastSureOf(narrow) >= twinDoubt {
+		return l, r
+	}
+	q := l.widen(twinStretch)
+	t := r.by.read(q.x, q.w)
+	was, now := r.text(), t.text()
+	added := len(now) - len(was)
+	if added > 0 && t.count(narrow)-r.count(narrow) == added && slices.Equal(slices.Compact(now), slices.Compact(was)) {
+		return q, t
+	}
+	return l, r
+}
+
 // phoneticFamily is the family of models/phonetic. The router has no class for
 // it. phoneticDoubt is the probability of a line's least sure character under
 // which the phonetic recognizer rereads the line. The other recognizers read
@@ -259,8 +287,9 @@ func (p *page) cjkLabel(l prepared, r reading) reading {
 	return reading{}
 }
 
-// cjkLine reads a line again when its least sure character is under lineDoubt. The
-// new reading must be at least lineSure. A grid of coloured squares read as 国安2 at 0.72.
+// lineDoubt is the probability of its least sure character under which cjkLine reads a
+// line again, and lineSure the sureness that the new reading needs. A grid of coloured
+// squares read as 国安2 at 0.72.
 const (
 	lineDoubt = 0.95
 	lineSure  = 0.8

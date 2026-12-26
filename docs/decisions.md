@@ -1716,6 +1716,29 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Two narrow letters read as one (2026-12-27).** "All messages" read as "Al messages" and
+"Settings" as "Setings". The recognizer needs a blank step between two equal letters, and narrow
+ones can sit too close for it. A Latin line up to 160 prepared pixels wide, with a narrow letter
+under 0.98, is now read again from its ink map stretched by 1.1. The new read stays when all it adds
+is narrow letters beside their twins.
+
+| Lines read exactly | Before | After |
+|---|---|---|
+| 2,160 labels with such letters, as "All files", in 3 fonts, 11 to 20 px | 1,953 | 2,047 |
+| 4,800 labels of common English words in 6 fonts, 11 to 18 px | 4,685 | 4,696 |
+
+No line was lost, and 1,920 labels such as "Al Gore", "Item 1" and "10:11" read the same. The
+rendered sets won 2 words and lost none, and the captures and development websites read the
+same. CPU time rose by about 2% at most on ordinary pages. A small page of only such labels took 27% more,
+about 7 ms.
+
+Rejected:
+
+- Stretching everything. A screenshot stretched by 1.15 won 117 of 1,440 labels and lost 78.
+- Keeping the new read only when it is surer. It won 29 labels where any sureness won 69.
+- Any doubled character. `_spatial_track` read as `_spatial__track`.
+- Lines of any width. That is up to 20% more reading on the development websites, against 3%.
+
 **A mixed line on a page of another script (2026-12-27).** "Meeting with 王小明" in an English list
 read as "Meeting with Έ:J\R", and "iPhone 新功能" as "iPhone fJjệě". The router picked CJK for
 them, but by less than the 12 that puts a family on the page, so only the Western recognizer read

@@ -120,6 +120,23 @@ func (p *page) inkMap(i int, crop image.Rectangle) prepared {
 	return prepared{r: r, x: x, w: w}
 }
 
+// widen returns l stretched sideways by f.
+func (l prepared) widen(f float64) prepared {
+	w := int(float64(l.w)*f + 0.5)
+	x := make([]float32, len(l.x)/l.w*w)
+	for j := range w {
+		at := min(max((float64(j)+0.5)/f-0.5, 0), float64(l.w-1))
+		a := int(at)
+		b, k := min(a+1, l.w-1), float32(at-float64(a))
+		for y := 0; y*w < len(x); y++ {
+			row := l.x[y*l.w:]
+			x[y*w+j] = row[a]*(1-k) + row[b]*k
+		}
+	}
+	l.x, l.w = x, w
+	return l
+}
+
 // hanMargin is how far the router must lead for CJK on a line's Han crop
 // (linefind.Box.Han) for the line to read from it. On Chinese Mac windows,
 // labels lead by 6 to 35 there. The lines that lead by less are icons, which
