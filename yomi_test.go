@@ -1472,6 +1472,12 @@ func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
 	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
 }
 
+// TestEngine_Read_ReadsAnEllipsisOnce reads a line that ends in an ellipsis after a
+// space. It once came back with a full stop too, as .….
+func TestEngine_Read_ReadsAnEllipsisOnce(t *testing.T) {
+	expectEach(t, "testdata/fixtures/ellipsis@2x.png", 1, []string{"Rename every window …"})
+}
+
 // TestEngine_Read_ReadsShortWordsAlone reads words that stand alone in their cells. Two
 // of them, both so, once came back as SO.
 func TestEngine_Read_ReadsShortWordsAlone(t *testing.T) {

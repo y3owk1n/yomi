@@ -277,6 +277,8 @@ Some fixes happen after decoding:
 - A web address that lost one of its two slashes gets it back.
 - A word that ends in r gets back a full stop or comma hidden under the arm of the r.
 - An o or a 0 that ends a two letter word, as in so and s0, is settled by its height.
+- A full stop and an ellipsis read side by side become one. After a space that is the
+  ellipsis, else the surer of the two.
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
   word. Read settles those positions on the page's word endings, where the
   two languages' letters differ. On an Arabic page a final ی becomes ى, which
