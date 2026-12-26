@@ -293,6 +293,8 @@ Some fixes happen after decoding:
 - A web address that lost one of its two slashes gets it back.
 - A word that ends in r gets back a full stop or comma hidden under the arm of the r.
 - An o or a 0 that ends a two letter word, as in so and s0, is settled by its height.
+- A space inside an address, a file name or a call is dropped when its gap is narrow, as
+  in example. com and name (). Fixed-width fonts leave room around their marks.
 - A full stop and an ellipsis read side by side become one. After a space that is the
   ellipsis, else the surer of the two.
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
