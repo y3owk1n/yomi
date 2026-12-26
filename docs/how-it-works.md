@@ -139,6 +139,11 @@ again as above and for each line at least 20 pixels tall that the router takes f
 the router leads for CJK there by 6, the CJK recognizer reads it. That read stays when it is
 at least 0.7 sure, surer than the first, and mostly CJK.
 
+**Mixed lines.** The router can pick CJK for a line such as "Meeting with 王小明" by too little
+to put CJK on the page. When the Western read of that line is unsure, the CJK recognizer reads
+it too. Its read stays when it is at least 0.8 sure, surer than the first, and has two or more
+CJK characters.
+
 **The crop.** The baseline is the lower median of the members' bottoms.
 Fragments under half the median height that stand beside the glyphs, not
 over or under one as a dot or a vowel sign does, do not vote. The x-height
