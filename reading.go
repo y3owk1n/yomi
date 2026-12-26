@@ -129,6 +129,22 @@ func (r reading) latinBeyond(m *Model) bool {
 	return false
 }
 
+// The base recognizer can be sure of the q it reads in a word of another script. Such
+// a read has over sparseWidth prepared pixels for each letter, where Latin has about
+// 16. Another family's read of twice the letters or more takes its place, when it is
+// at least sparseSure.
+const (
+	sparseWidth = 40
+	sparseSure  = 0.6
+)
+
+// sparse reports whether r has a letter or more, but few for its line w wide, and o
+// at least twice as many.
+func (r reading) sparse(w int, o reading) bool {
+	n := r.count(unicode.IsLetter)
+	return n > 0 && w > sparseWidth*n && o.count(unicode.IsLetter) >= 2*n
+}
+
 func notSpace(r rune) bool { return r != ' ' }
 
 // isAlnum reports whether r is an ASCII letter or digit.

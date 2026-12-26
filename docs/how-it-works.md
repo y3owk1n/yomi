@@ -201,9 +201,13 @@ needs.
 
 When the runner-up comes close, the line is read by both recognizers and the
 surer read kept. A CJK read with two or more CJK characters gets a lead of 0.1,
-since the western model reads those characters as nothing. Wide lines also read
+since the western model reads those characters as nothing. A western read with
+over 40 pixels of line per letter gives way to one with twice the letters. Wide lines also read
 with the page's main family when the margin is small, which catches display type
 the router rarely saw.
+
+A short Indic line read at under 0.9 is read again from taller crops, as Arabic is,
+and the new read stays when it is surer by 0.1.
 
 A short line that its first recognizer reads as nothing is mostly an icon. The other
 recognizer's read is kept only if it has two letters and is at least 0.85 sure.
