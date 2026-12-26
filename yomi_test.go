@@ -748,6 +748,15 @@ func TestEngine_Read_ReadsNoDottedCapitalInAHeadword(t *testing.T) {
 	expectEach(t, "testdata/fixtures/headword-scissors@2x.png", 1, []string{"scissors"})
 }
 
+// TestEngine_Read_ReadsNamesInFixedWidthFonts reads addresses, file names and a call in
+// a font with room around its marks. They once came back as banshee. com and stands ().
+// The spaces of ordinary text stay.
+func TestEngine_Read_ReadsNamesInFixedWidthFonts(t *testing.T) {
+	expectEach(t, "testdata/fixtures/fixed-width-names@2x.png", 1, []string{
+		"ingate-hybodont.com", "https://banshee.com/seel/stardom", "provider-freedom.json", "stands()", "Dr. van Dyk came",
+	})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {

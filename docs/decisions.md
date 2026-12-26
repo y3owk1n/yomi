@@ -1716,6 +1716,31 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Stray spaces in addresses and file names (2026-12-26).** The marks of a fixed-width font have
+room around them, and the recognizer read a space there. example.com came back as example. com,
+https:// as https: //, and name() as name (). Of 8,640 lines of English text, addresses, file
+names and code in 10 fonts, 469 read wrong, and 115 of those were right but for a space.
+
+yomi now drops a space where text seldom has one when its gap is narrow. The places are after a
+full stop before a small letter, before a full stop or slash inside a name, before (), and in the
+:// of a known kind of link. The gap must be under 0.6 of the line's median space between words.
+In a line with no other space it must be under a quarter of the mean step between characters, or
+0.7 of it in a fixed-width font. In such a font a thin letter is as far from its neighbours as a
+wide one.
+
+| Words read wrong on new pages, 8 of their 10 fonts new | Before | After |
+|---|---|---|
+| Addresses | 71 of 723 | 40 |
+| File names | 33 of 517 | 15 |
+| Code | 81 of 1,083 | 77 |
+
+Those pages won 53 words and lost none. A page of 1,680 lines with real spaces in the same
+places, as in "Dr. van Dyk" and "lists etc. and more", did not change. Neither did the
+development sets or the real captures.
+
+Rejected: a limit from the width of the letters alone. Lines of Georgia and Times passed for
+fixed-width ones, and "Dr. van Dyk" lost its space.
+
 **Vowel signs on tall letters (2026-12-26).** In Arabic text of about 20 px, a sign on an alef
 or lam is tall enough to start a line, and came back as a ✔ of its own. yomi folds such marks
 into the row they are next to, but measured from the middle of its letters, before the tall

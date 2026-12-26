@@ -79,7 +79,7 @@ func widePitch(r reading) float64 {
 }
 
 // decode is greedy CTC: the best class per step, repeats and blanks dropped,
-// spaces splitting words. A word's box spans the ink of its first to last
+// spaces splitting words, but for stray ones. A word's box spans the ink of its first to last
 // character, and each character's box meets its neighbours' halfway between
 // steps. It drops a lone character read below loneFloor, since that is nearly
 // always an icon, such as a checkbox read as O or a search glass read as Q, and
@@ -163,9 +163,10 @@ func decode(read reading, ink []float32, r image.Rectangle, w int, scale float64
 		})
 		cur, at = nil, nil
 	}
+	stray := straySpaces(read, blank)
 	for j, ch := range read.chars {
 		if ch == ' ' {
-			space = true
+			space = !stray[j]
 			continue
 		}
 		prob := read.steps[j].Prob
@@ -272,4 +273,131 @@ func inkStart(blank []bool, x int) int {
 		return x - glyphLead
 	}
 	return start
+}
+
+// thinChars are the characters about half as wide as the others in most fonts.
+const thinChars = "iljtfrI.,:;'|![]()/1-"
+
+const (
+	// strayShare is the widest gap of a stray space, in the line's median space between
+	// two words. In a line without one it is strayGap of the mean step from one
+	// character to the next, or strayEven in a fixed-width font and in a link's ://.
+	strayShare = 0.6
+	strayGap   = 0.25
+	strayEven  = 0.7
+	// evenThin is the least step to or from a thin character of a line in a
+	// fixed-width font, in its other steps. evenMin is the least of each to tell.
+	evenThin = 0.9
+	evenMin  = 3
+)
+
+// straySpaces returns the steps of the spaces in read that split an address, a file
+// name or a call, as in example. com, https: // and name (). The marks in these have
+// room around them in a fixed-width font, though less than a space.
+func straySpaces(read reading, blank []bool) map[int]bool {
+	var chars []rune
+	var at []int
+	for j, ch := range read.chars {
+		chars, at = append(chars, ch), append(at, j)
+	}
+	stride := read.by.net.Stride
+	gap := func(i int) float64 {
+		from, to := widestBlank(blank, at[i-1]*stride, (at[i+1]+1)*stride)
+		if !blank[from] {
+			return 0
+		}
+		return float64(to - from)
+	}
+	var stray map[int]bool
+	for i := 1; i+1 < len(chars); i++ {
+		if chars[i] != ' ' {
+			continue
+		}
+		if name, link := splitsName(chars, i); !name || gap(i) >= widestStray(chars, at, stride, link, gap) {
+			continue
+		}
+		if stray == nil {
+			stray = map[int]bool{}
+		}
+		stray[at[i]] = true
+	}
+	return stray
+}
+
+// splitsName reports whether chars[i], a space, is where text seldom has one, and
+// whether it is in the :// of a link.
+func splitsName(chars []rune, i int) (name, link bool) {
+	a, b := chars[i-1], chars[i+1]
+	var c rune
+	for _, r := range chars[i+2:] {
+		if r != ' ' {
+			c = r
+			break
+		}
+	}
+	word := func(r rune) bool { return unicode.Is(unicode.Latin, r) || isDigit(r) || r == '_' }
+	switch {
+	case a == ':' && b == '/' && c == '/':
+		return endsScheme(chars[:i-1]), true
+	case b == ':' && c == '/':
+		return endsScheme(chars[:i]), true
+	case a == '/' && b == '/':
+		return i > 1 && chars[i-2] == ':' && endsScheme(chars[:i-2]), true
+	case a == '.':
+		return unicode.Is(unicode.Latin, b) && unicode.IsLower(b), false
+	case b == '.' || b == '/':
+		return word(a) && word(c), false
+	}
+	return word(a) && b == '(' && c == ')', false
+}
+
+// schemes are what comes before the :// of the links that text shows.
+var schemes = []string{"http", "https", "file", "ftp", "ssh", "git", "ws", "wss"}
+
+// endsScheme reports whether the last word of chars is the scheme of a link.
+func endsScheme(chars []rune) bool {
+	i := len(chars)
+	for i > 0 && unicode.IsLetter(chars[i-1]) {
+		i--
+	}
+	return slices.Contains(schemes, strings.ToLower(string(chars[i:])))
+}
+
+// widestStray returns the gap under which a space of the line may be stray, in columns.
+func widestStray(chars []rune, at []int, stride int, link bool, gap func(int) float64) float64 {
+	var words []float64
+	for i := 1; i+1 < len(chars); i++ {
+		if chars[i] == ' ' && unicode.IsLetter(chars[i-1]) && unicode.IsLetter(chars[i+1]) {
+			words = append(words, gap(i))
+		}
+	}
+	if len(words) > 0 {
+		slices.Sort(words)
+		return strayShare * words[len(words)/2]
+	}
+	step, even := pitch(chars, at)
+	if even || link {
+		return strayEven * step * float64(stride)
+	}
+	return strayGap * step * float64(stride)
+}
+
+// pitch returns the mean step between the characters of a line that no space parts,
+// and whether thin ones are as far from their neighbours as others are.
+func pitch(chars []rune, at []int) (step float64, even bool) {
+	var sum, n [2]float64
+	for i := 1; i < len(chars); i++ {
+		if chars[i-1] == ' ' || chars[i] == ' ' {
+			continue
+		}
+		k := 0
+		if strings.ContainsRune(thinChars, chars[i-1]) || strings.ContainsRune(thinChars, chars[i]) {
+			k = 1
+		}
+		sum[k], n[k] = sum[k]+float64(at[i]-at[i-1]), n[k]+1
+	}
+	if n[0]+n[1] == 0 {
+		return 0, false
+	}
+	return (sum[0] + sum[1]) / (n[0] + n[1]), min(n[0], n[1]) >= evenMin && sum[1]/n[1] >= evenThin*sum[0]/n[0]
 }
