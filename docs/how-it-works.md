@@ -285,11 +285,13 @@ yomi reads a raised footnote mark such as [3] from a crop of its own, as
 digits between two brackets, and blanks it in its line's crop. The mark is a
 word of its own, at its place in the line.
 
-Some fixes happen after decoding:
+Some fixes settle characters that look alike or restore marks:
 
 - Right-to-left words come back in logical order.
 - Latin, Cyrillic and Greek letters that draw alike take the script of the
   rest of their word, or of their line.
+- A doubtful character in a line of Chinese takes the script of the sure ones, as 換
+  becomes 换 in a Simplified line. `han.go` does this before decoding.
 - An l inside a name becomes the I it draws like when the letters after it are ones
   that follow an I, as in nodeIndex.
 - A web address that lost one of its two slashes gets it back.

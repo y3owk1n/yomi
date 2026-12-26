@@ -15,6 +15,7 @@ repository.
 | `bend.py` | Bends open Lao fonts so their stems curve as macOS's Lao does, into `fonts/sea-bent` | `python bend.py` |
 | `wikitext.py` | Fetches Wikipedia words for languages wordfreq lacks, and Arabic ones with vowel signs | `wikitext.py LANG [LANG ...]` |
 | `charsets.py` | Each family's characters | module |
+| `hanpairs.py` | Writes `hanpairs.go`, the Simplified and Traditional characters that stand for each other | `hanpairs.py` |
 | `textsrc.py` | Training text: words, interface tokens, held-out fifth | module |
 | `families.py` | Pairs each family's characters, languages, text and fonts | module |
 | `shaping.py` | HarfBuzz and FreeType rendering for complex scripts | module |

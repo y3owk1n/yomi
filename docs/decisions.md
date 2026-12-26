@@ -1716,6 +1716,31 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**One script in a Chinese line (2026-12-26).** The CJK model reads some Simplified characters as
+their Traditional forms, as 换 as 換, and a few the other way. The two forms look alike in small
+text, and the model's score for the right one was mostly close behind.
+
+A character now changes to its other form when it leads that form by less than 3 and the characters
+that lead theirs by 5 or more are all in the other script. Lines with kana or hangul stay as read.
+So do lines sure of both scripts, since 语言设置：繁體中文 quotes one in the other. The rule covers
+1,520 pairs from OpenCC that stand for each other alone, without the Simplified forms Japanese
+writes too.
+
+| | Before | After | Won | Lost |
+|---|---|---|---|---|
+| Interface strings in ten Chinese, Japanese and Korean fonts | 4,263 of 5,760 | 4,283 | 20 | 0 |
+| New Simplified lines in four fonts | 288 of 400 | 330 | 42 | 0 |
+| Mixed Latin and CJK lines | 3,882 of 4,704 | 3,890 | 8 | 0 |
+| CJK development sets | 9,220 of 11,746 | 9,236 | 16 | 0 |
+| Lines that mix both scripts on purpose | 468 of 540 | 467 | 1 | 2 |
+
+The first and last rows set the rule. The real captures gained 1 character, and the other sets read
+the same. Loading the model allocates 0.2 MB more.
+
+Rejected: changing every character by the count of each script in the line, which spoiled 11 of 18
+lines that quote the other script. Also rejected: a wider lead of 5 to 8, which spoiled 6 to 17 of
+the 540, and settling a line without evidence by the rest of its page, which fixed 3 more letters.
+
 **Full stops inside names in a CJK line (2026-12-26).** After the change below, report.pdf still came
 back as reportpdf and 2.5.1 as 25.1. Western read most of them right from their own crop, but CJK
 was surer of its read without the stop. Numbers were never read again at all.
