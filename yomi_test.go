@@ -761,6 +761,7 @@ func TestEngine_Read_ReadsAStopAfterR(t *testing.T) {
 			t.Errorf("read %q, want it to hold %q", got, want)
 		}
 	}
+	expectEach(t, "testdata/fixtures/comma-after-r@2x.png", 1, []string{"cursor,"})
 }
 
 // TestEngine_Read_ReadsSoAndS0 reads both, which once came back as sO.

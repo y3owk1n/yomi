@@ -162,6 +162,8 @@ const (
 	stopRows = 3
 	// stopInk is the least ink of a stop, as a share of the stem's in the same rows.
 	stopInk = 0.3
+	// commaInk is the least ink of a comma below the foot, as a share of the ink above it.
+	commaInk = 0.1
 )
 
 // settleStop adds the full stop or comma that hides under the arm of a last r, as in
@@ -212,7 +214,8 @@ func (p *page) settleStop(l prepared, w *Word, next int) {
 	if ink(mark, above-1, above) > low(mark)/(2*stopRows) {
 		return
 	}
-	if ink(mark, foot+1, foot+1+stopRows) > low(mark)/2 {
+	// A comma goes on below the stem. An underline is below both.
+	if ink(mark, foot+1, foot+2)-ink(stem, foot+1, foot+2) > commaInk*low(mark) {
 		w.Text += ","
 	} else {
 		w.Text += "."

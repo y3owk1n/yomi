@@ -703,9 +703,10 @@ commas after an r were lost, as in error., and 1 of 340 after other letters. The
 under the arm of the r with no blank column before it. `settleStop` looks at the foot of a
 last r. It adds the mark when there is ink apart from the stem with a blank row above it.
 
-The Linux pages won 13 words and lost none, and the other development sets and the real
+The Linux pages won 15 words and lost none, and the other development sets and the real
 captures did not change. On new pages in ten fonts the stops read went from 2,627 to 2,637
-of 2,640. None of the 3,000 words there that end in a plain r gained one.
+of 2,640, and the commas from 2,634 to 2,637. None of the 3,000 words there that end in a
+plain r gained one.
 
 A first version compared the ink above the mark over several rows. In small type that was
 one row, so the r passed for a mark after the u of four, and 12 words gained a stop.
