@@ -768,7 +768,7 @@ func TestEngine_Read_KeepsLinesWholeAtCommas(t *testing.T) {
 // TestEngine_Read_KeepsTheLastComma reads lines that end in a comma tall enough to pass
 // for a letter. It once went missing.
 func TestEngine_Read_KeepsTheLastComma(t *testing.T) {
-	expectEach(t, "testdata/fixtures/last-comma@1x.png", 1, []string{"into,", "go,", "line,"})
+	expectEachAt(t, "testdata/fixtures/last-comma@1x.png", 1, 1, []string{"into,", "go,", "line,"})
 }
 
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
@@ -913,7 +913,13 @@ func TestEngine_Read_ReadsTextBesideAPhoto(t *testing.T) {
 // expectEach reads the 2x frame at path and expects each phrase n times.
 func expectEach(t *testing.T, path string, n int, want []string) {
 	t.Helper()
-	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, path), 2)
+	expectEachAt(t, path, 2, n, want)
+}
+
+// expectEachAt is expectEach for a frame of any scale.
+func expectEachAt(t *testing.T, path string, scale float64, n int, want []string) {
+	t.Helper()
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, path), scale)
 	if err != nil {
 		t.Fatal(err)
 	}
