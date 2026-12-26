@@ -57,7 +57,8 @@ pixels are pictures or panels. Blobs from 5 to 48 pixels tall seed lines,
 and smaller marks (dots, commas, quotes) only join them. A blob joins the
 line whose core band it overlaps most, within a gap of 1.6 times the line's
 height. The core is the mean top and bottom of the line's big members, so a
-row of descenders cannot drag it down.
+row of descenders cannot drag it down. Small text cut beside a stop or comma
+joins again within a gap of 2.5 cores, as fixed-width fonts leave wide room there.
 
 Before grouping, a blob of rows that touch is cut apart. Faces set with no
 leading run one row's glyphs into the next, which makes a paragraph one wide

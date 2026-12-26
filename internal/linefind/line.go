@@ -440,6 +440,70 @@ func (l line) pieceBeside(o line) bool {
 		overlap(l.x0, l.x1, o.x0, o.x1)*2 <= min(l.w(), o.w())
 }
 
+const (
+	// stopGap is the most room beside a stop or comma inside a line, in core heights.
+	stopGap = 2.5
+	// stopMaxH is the tallest core of a line that joinAtStops joins. Chinese marks have
+	// room around them too, and joining taller Chinese lines lost about as much as it won.
+	stopMaxH = 9
+)
+
+// joinAtStops joins the pieces of a line cut beside a stop or comma. In a fixed-width
+// font the mark fills little of its cell, and with a space beside it the gap is wider
+// than GapEm allows.
+func joinAtStops(lines []line, small []blob, l []uint8, w, h, ring int) []line {
+	for i := 0; i < len(lines); i++ {
+		for j := 0; j < len(lines); j++ {
+			if i == j || !lines[i].goesOn(lines[j], small) || !quiet(l, w, h, lines[i].union(lines[j].blob).rect(), nil, ring) {
+				continue
+			}
+			lines[i].merge(lines[j])
+			lines = slices.Delete(lines, j, j+1)
+			if j < i {
+				i--
+			}
+			j = -1
+		}
+	}
+	return lines
+}
+
+// goesOn reports whether o goes on where l ends, with a stop or comma between them.
+func (l line) goesOn(o line, small []blob) bool {
+	gap := o.x0 - l.x1
+	if l.n < 2 || o.n < 2 || gap <= 0 || float64(gap) > stopGap*stopMaxH {
+		return false
+	}
+	c0, c1 := l.core()
+	o0, o1 := o.core()
+	ch := c1 - c0 + 1
+	if ch > stopMaxH || float64(gap) > stopGap*float64(ch) {
+		return false
+	}
+	if d := max(1, ch/3); absInt(c0-o0) > d || absInt(c1-o1) > d {
+		return false
+	}
+	ends := func(m blob) bool { return m.x1 == l.x1 && l.stop(m) || m.x0 == o.x0 && o.stop(m) }
+	return slices.ContainsFunc(small, ends) || slices.ContainsFunc(l.members, ends) || slices.ContainsFunc(o.members, ends)
+}
+
+// stop reports whether m is a stop or comma just before or after the letters of l. A
+// comma can be tall enough to count as one of them.
+func (l line) stop(m blob) bool {
+	c0, c1 := l.core()
+	ch := c1 - c0 + 1
+	x0, x1 := l.x1, l.x0
+	for _, b := range l.members {
+		if b != m {
+			x0, x1 = min(x0, b.x0), max(x1, b.x1)
+		}
+	}
+	if gap := max(m.x0-x1, x0-m.x1); gap <= 0 || gap > ch {
+		return false
+	}
+	return m.w()*2 <= ch && m.y0 > c0+ch/3 && m.y1 >= c1-ch/4 && m.y1 <= c1+ch/2
+}
+
 // oneRow reports whether every line in hits has a core overlapping best's by
 // at least half the shorter of the two.
 func oneRow(lines []line, hits []int, best int) bool {
