@@ -748,6 +748,11 @@ func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
 	expectEach(t, "testdata/fixtures/spelled@2x.png", 1, []string{"Größe der Straße", "schließen heißt", "İstanbul İzmir"})
 }
 
+// TestEngine_Read_ReadsSoAndS0 reads both, which once came back as sO.
+func TestEngine_Read_ReadsSoAndS0(t *testing.T) {
+	expectEach(t, "testdata/fixtures/so-and-s0@2x.png", 1, []string{"so it runs", "let s0 = 1"})
+}
+
 // TestEngine_Read_ReadsBothSlashesOfALink reads web addresses, which once lost a slash,
 // and file:/etc/hosts, which has one.
 func TestEngine_Read_ReadsBothSlashesOfALink(t *testing.T) {

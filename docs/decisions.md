@@ -698,6 +698,20 @@ Rejected:
   number broken.
 - An l at the end of capitals, as in APl. HCl ends so too.
 
+**so and s0 differ in height (2026-12-26).** 17 of the 19 words on the development sets with
+a false 0 were so read as s0. Its confidence was 0.42 to 0.78, and that of a real s0 goes as
+low as 0.36, so confidence cannot tell them apart. The height can. An o is as tall as the
+small letter before it, and a 0 is at least two rows taller in the 32 row crop.
+
+`settleZero` checks two letter words read with a confidence under 0.98. The development sets
+won 17 words and lost none. The real captures did not change. On new pages in seven fonts,
+519 of 525 words such as so read right, up from 509, and 469 of 525 such as s0, up from 422.
+
+The top of a letter is the first row with half the ink of its own darkest row. A fixed half
+of full ink missed the thin strokes of small type, and turned a no into n0. Georgia draws
+its 0 as tall as an o, so there s0 reads as so. After a capital or a t the rule does not
+run, since those are tall too.
+
 **A web address has two slashes (2026-12-26).** https://go.dev often read as https:/go.dev, as
 the training text has no links. The missing slash now goes in after http: and https:. On
 new pages in eight Mac fonts, 467 of 594 links read exactly, up from 241. The development

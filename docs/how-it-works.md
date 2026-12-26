@@ -265,6 +265,7 @@ Some fixes happen after decoding:
 - An l inside a name becomes the I it draws like when the letters after it are ones
   that follow an I, as in nodeIndex.
 - A web address that lost one of its two slashes gets it back.
+- An o or a 0 that ends a two letter word, as in so and s0, is settled by its height.
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
   word. Read settles those positions on the page's word endings, where the
   two languages' letters differ. On an Arabic page a final ی becomes ى, which
