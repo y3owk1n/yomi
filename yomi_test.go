@@ -1344,6 +1344,18 @@ func TestEngine_Read_ReadsSelectedText(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAMarkWithRoundCorners reads a word in white on a gold mark
+// with round corners. It once came back as seem.
+func TestEngine_Read_ReadsAMarkWithRoundCorners(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/rounded-mark@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(lines), "slowly while seven yellow birds waited"; !strings.HasPrefix(got, want) {
+		t.Errorf("read:\n%s\nwant it to start with:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_ReadsAHeadingOnAGradient reads a bold heading on a gradient. It
 // once came back as ee and ie.
 func TestEngine_Read_ReadsAHeadingOnAGradient(t *testing.T) {

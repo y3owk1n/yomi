@@ -12,6 +12,7 @@ import (
 type Fill struct {
 	Rect        image.Rectangle
 	Level, Page int
+	Round       bool // its corners are
 }
 
 const (
@@ -21,6 +22,8 @@ const (
 	fillSpread = 4
 	fillMinH   = 11
 	fillMaxH   = 64
+	// fillRound is the most rows and columns that a round corner takes.
+	fillRound = 6
 	// fillText is the least difference in luma between a fill and text on it.
 	fillText = 40
 )
@@ -88,17 +91,81 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 		if x-s < fillMinH || absInt(page-level) < fillEdge || !near(row[x+1], page) {
 			continue
 		}
-		f := Fill{image.Rect(s, y, x, y), level, page}
+		f := Fill{Rect: image.Rect(s, y, x, y), Level: level, Page: page}
 		// The row above can be a blend of the fill and the page.
 		up, up2 := l[(y-1)*w:y*w], l[(y-2)*w:(y-1)*w]
-		if !f.plain(up) && !f.plain(up2) && !f.wider(up) {
-			continue
+		round := !f.plain(up) && !f.plain(up2) && !f.wider(up)
+		if round {
+			if f.Rect.Min.Y = f.rounded(l, w); f.Rect.Min.Y == y {
+				continue
+			}
 		}
-		if f.Rect.Max.Y = f.bottom(l, w, h); f.behindText(l, w, h) {
+		f.Rect.Max.Y = f.bottom(l, w, h)
+		if round || f.blend(row[s-1]) || f.blend(row[x]) {
+			f.widen(l, w)
+		}
+		top := l[f.Rect.Min.Y*w:]
+		f.Round = !near(top[f.Rect.Min.X], level) && !near(top[f.Rect.Max.X-1], level)
+		if f.behindText(l, w, h) && (!round || f.tight(l, w)) {
 			fs = append(fs, f)
 		}
 	}
 	return fs
+}
+
+// rounded returns the first row of f, one of whose rows is known, when round
+// corners narrow the rows above that one. It returns the known row when they do not.
+func (f Fill) rounded(l []uint8, w int) int {
+	y, s, x := f.Rect.Min.Y, f.Rect.Min.X, f.Rect.Max.X
+	was := 0
+	for up := y - 1; up >= max(2, y-fillRound); up-- {
+		row := l[up*w : up*w+w]
+		// The row above the first can be a blend of the fill and the page.
+		if f.plain(row) || f.blend(row[(s+x)/2]) && f.plain(l[(up-1)*w:up*w]) {
+			return up + 1
+		}
+		left, right := 0, 0
+		for left <= fillRound && !near(row[s+left], f.Level) {
+			left++
+		}
+		for right <= fillRound && !near(row[x-1-right], f.Level) {
+			right++
+		}
+		if left < was || left > fillRound || absInt(left-right) > 1 {
+			return y
+		}
+		was = left
+	}
+	return y
+}
+
+// widen moves the sides of f out to those of its middle row, since round corners
+// can narrow the row that it was found by.
+func (f *Fill) widen(l []uint8, w int) {
+	row := l[(f.Rect.Min.Y+f.Rect.Max.Y)/2*w:][:w]
+	for range 2 {
+		if s := f.Rect.Min.X; s > 0 && near(row[s-1], f.Level) {
+			f.Rect.Min.X--
+		}
+		if x := f.Rect.Max.X; x < w && near(row[x], f.Level) {
+			f.Rect.Max.X++
+		}
+	}
+}
+
+// tight reports whether text comes close to both sides of f, as that of a marked word
+// does. A button or a selected row with round corners has room there, and reads as
+// it is.
+func (f Fill) tight(l []uint8, w int) bool {
+	left, right := false, false
+	for y := f.Rect.Min.Y + fillRound; y < f.Rect.Max.Y-fillRound; y++ {
+		row := l[y*w+f.Rect.Min.X : y*w+f.Rect.Max.X]
+		for i := range min(fillRound, len(row)) {
+			left = left || absInt(int(row[i])-f.Level) >= fillText
+			right = right || absInt(int(row[len(row)-1-i])-f.Level) >= fillText
+		}
+	}
+	return left && right
 }
 
 // plain reports whether row has no text between f's sides, only page, or page
@@ -225,11 +292,36 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	return strokes*dy >= 2*inked*dx || dx >= 3*dy && strokes*2 >= 5*inked
 }
 
+// square gives f's luma to the pixels of l that its round corners leave to the page.
+func (f Fill) square(l []uint8, w int) {
+	r := f.Rect
+	for _, c := range [4][4]int{
+		{r.Min.X, r.Min.Y, 1, 1},
+		{r.Max.X - 1, r.Min.Y, -1, 1},
+		{r.Min.X, r.Max.Y - 1, 1, -1},
+		{r.Max.X - 1, r.Max.Y - 1, -1, -1},
+	} {
+		for i := range fillRound {
+			at, n := (c[1]+i*c[3])*w+c[0], 0
+			for n < fillRound && !near(l[at+n*c[2]], f.Level) {
+				l[at+n*c[2]] = uint8(f.Level)
+				n++
+			}
+			if n == 0 {
+				break
+			}
+		}
+	}
+}
+
 // flatten takes the fills out of l. A pixel of one gets the luma as far from the
 // page's as it was from the fill's, and the blend around one gets the page's.
 func flatten(l []uint8, w, h int, fs []Fill) {
 	frame := image.Rect(0, 0, w, h)
 	for _, f := range fs {
+		if f.Round {
+			f.square(l, w)
+		}
 		for y := f.Rect.Min.Y; y < f.Rect.Max.Y; y++ {
 			row := l[y*w+f.Rect.Min.X : y*w+f.Rect.Max.X]
 			for i, v := range row {
