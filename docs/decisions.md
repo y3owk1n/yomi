@@ -1716,6 +1716,33 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Arabic lines that came in two pieces (2026-12-26).** The finder takes the glyphs of a line
+from left to right, and each must share half its rows with the line so far. An Arabic line can
+start at its left end with a ر or ج that hangs low. The next glyph then started a line of its
+own, and رسالتك came back as two lines, cut after the ر.
+
+yomi now joins a line of up to six glyphs to the line beside it. The two are at most half a
+line height apart, and share two thirds of the lower one's rows. The ground around both must
+be plain.
+
+| | Before | After |
+|---|---|---|
+| Pages of four Arabic lines with a line in pieces, 288 pages | 72 | 14 |
+| Words read right on them | 3,333 of 4,320 | 3,433 |
+| 2,880 new labels in seven languages | 1,985 | 2,022 |
+| Development sets | | 17 words won, 1 lost |
+| Real captures | 23,469 of 24,700 characters | 23,470 |
+
+Reading time and memory did not change.
+
+Rejected:
+
+- Joining on any ground. Scraps of photos joined each other, and the captures lost 34
+  characters and two links.
+- Pieces of any length. Long lines side by side joined, and the sets lost 9 words.
+- Joining pieces of large type that overlap. The search on a smaller frame joins those
+  already, and Apple's home page took 7 ms longer for the same text.
+
 **Headings up to 96 px read whole (2026-12-26).** "Move without mouse" in 80 px bold read as
 "MS YYhout mouse", and changed with the width of the window. The search on a smaller frame
 found such headings only in part. Six things were wrong.

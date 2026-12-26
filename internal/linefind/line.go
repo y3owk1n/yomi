@@ -382,6 +382,50 @@ func foldTails(lines []line) []line {
 	return lines
 }
 
+const (
+	// pieceN is the most glyphs of a piece that joinPieces joins to its line.
+	pieceN = 6
+	// pieceGap is the most room between them, pieceRows the least share of the lower
+	// one's rows in the other, and pieceMin its least height, in heights of the taller.
+	pieceGap  = 0.5
+	pieceRows = 0.66
+	pieceMin  = 0.4
+)
+
+// joinPieces joins a line of a few glyphs to the line beside it on plain ground. A line
+// can start with a glyph that hangs low, as the ر at the left end of an Arabic word,
+// and the next glyph then shares too few rows with it and seeds another.
+func joinPieces(lines []line, l []uint8, w, h, ring int) []line {
+	for merged := true; merged; {
+		merged = false
+		for i := 0; i < len(lines); i++ {
+			for j := i + 1; j < len(lines); j++ {
+				a, b := lines[i], lines[j]
+				if !a.pieceBeside(b) || !quiet(l, w, h, a.union(b.blob).rect(), nil, ring) {
+					continue
+				}
+				lines = mergeLines(lines, []int{i, j})
+				merged = true
+				j--
+			}
+		}
+	}
+	return lines
+}
+
+// pieceBeside reports whether l and o stand side by side on one row and one may be a
+// piece of the other. wholes joins large type, and pieces of wholeMinH that overlap.
+func (l line) pieceBeside(o line) bool {
+	lo, hi := min(l.h(), o.h()), max(l.h(), o.h())
+	gap := max(l.x0-o.x1, o.x0-l.x1)
+	if hi >= scrapMinH || hi >= wholeMinH && gap < 0 || min(l.n, o.n) > pieceN {
+		return false
+	}
+	return float64(lo) >= pieceMin*float64(hi) && float64(gap) <= pieceGap*float64(hi) &&
+		float64(overlap(l.y0, l.y1, o.y0, o.y1)) >= pieceRows*float64(lo) &&
+		overlap(l.x0, l.x1, o.x0, o.x1)*2 <= min(l.w(), o.w())
+}
+
 // oneRow reports whether every line in hits has a core overlapping best's by
 // at least half the shorter of the two.
 func oneRow(lines []line, hits []int, best int) bool {
