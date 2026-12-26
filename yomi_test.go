@@ -742,6 +742,12 @@ func TestEngine_Read_ReadsTheCapitalIOfNames(t *testing.T) {
 	expectEach(t, "testdata/fixtures/names@2x.png", 1, []string{"nodeIndex pageInfo", "userID", "imageInput maxInterval", "die wechselnde Woche"})
 }
 
+// TestEngine_Read_ReadsNoDottedCapitalInAHeadword reads scissors beside smaller text. It
+// once read as SCİSSOTS.
+func TestEngine_Read_ReadsNoDottedCapitalInAHeadword(t *testing.T) {
+	expectEach(t, "testdata/fixtures/headword-scissors@2x.png", 1, []string{"scissors"})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
