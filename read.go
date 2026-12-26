@@ -606,6 +606,7 @@ func (p *page) words(i int, l prepared, r reading) []Word {
 	}
 	settleDigits(words)
 	settleScripts(words, alike)
+	settleCapitalI(words)
 	settleKana(words)
 	settleQuotes(words)
 	for i := range words {

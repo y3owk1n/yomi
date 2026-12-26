@@ -259,6 +259,8 @@ Some fixes happen after decoding:
 - Right-to-left words come back in logical order.
 - Latin, Cyrillic and Greek letters that draw alike take the script of the
   rest of their word, or of their line.
+- An l inside a name becomes the I it draws like when the letters after it are ones
+  that follow an I, as in nodeIndex.
 - Arabic ي and ك draw like Persian ی and ک at the start and middle of a
   word. Read settles those positions on the page's word endings, where the
   two languages' letters differ. On an Arabic page a final ی becomes ى, which

@@ -675,6 +675,29 @@ now the digits they draw like. The o of GPT-4o and the l of 2l stay, since a
 number may end in those. The rule fixed 7 words on the development sites and
 broke none.
 
+**An l inside a name is an I (2026-12-26).** Interface fonts draw I and l almost the same, and
+nodeIndex read as nodelndex. An l now becomes I before letters such as ndex, nte and nfo,
+which no common word has after an l. Before letters that a few words have, as the nd of
+German wechselnde, the name needs another capital too. The endings come from the names in Go,
+Python and Apple's headers.
+
+| | Before | After |
+| --- | --- | --- |
+| New pages of names from Go modules, in Mac fonts at 1x and 2x | 2,698 of 3,240 | 2,897 |
+| Development sets of code and interface text, words wrong | 829 of 38,715 | 801 |
+
+The endings were narrowed until the rule changed none of 456,634 common words in 27 Latin
+languages and none of 343,133 words in the Mac's own interface text. It breaks 144 of the
+293,036 names. The held-out websites did not change.
+
+Rejected:
+
+- A table of 344 weights learned from the same names. At a limit that broke 4 names it fixed
+  104 where the first list fixed 81, and at one that broke none it fixed 52.
+- Weighing that table against how sure the recognizer was. It fixed fewer names for the same
+  number broken.
+- An l at the end of capitals, as in APl. HCl ends so too.
+
 **Kana and Han that draw alike (2026-12-23).** In the Mac's Japanese font 入力
 often read as 入カ, and the particle へ as ヘ. The rules turn ヘ with no katakana
 after it into へ, カ and エ after a Han character into 力 and 工, and ー beside a

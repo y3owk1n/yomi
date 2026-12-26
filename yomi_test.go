@@ -736,6 +736,12 @@ func TestEngine_Read_ReadsTheDigitsOfTimesAndDates(t *testing.T) {
 	expectEach(t, "testdata/fixtures/digit-lookalikes@2x.png", 6, []string{"09:30 開始", "00:30", "10월 31일", "GPT-4o"})
 }
 
+// TestEngine_Read_ReadsTheCapitalIOfNames reads names whose I draws like an l. The l of
+// the German wechselnde stays.
+func TestEngine_Read_ReadsTheCapitalIOfNames(t *testing.T) {
+	expectEach(t, "testdata/fixtures/names@2x.png", 1, []string{"nodeIndex pageInfo", "userID", "imageInput maxInterval", "die wechselnde Woche"})
+}
+
 // TestEngine_Read_SettlesKanaAndHanLookalikes reads Japanese phrases in light
 // and dark. へ, 力 and the カ of 数カ月 once read as ヘ, カ and 力, which draw
 // the same.
