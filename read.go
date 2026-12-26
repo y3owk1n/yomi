@@ -105,8 +105,9 @@ func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 	)
 	tried := p.pick(l.route, l.w, p.families)
 	for k, m := range tried {
-		if nothing && m.net.Family == "cjk" {
-			continue // cjkLabel reads such a line
+		// cjkLabel reads such a line with the CJK recognizer.
+		if nothing && (m.net.Family == "cjk" || !l.route.maybe(m.net.Family)) {
+			continue
 		}
 		c := m.read(l.x, l.w)
 		v := c.sureness()
@@ -301,6 +302,8 @@ const (
 	marksSureAlone = 0.6
 	// marksDoubt is the sureness under which it reads a line from marksCrop too.
 	marksDoubt = 0.98
+	// marksWide is the width over which it reads only the parts of that crop with signs.
+	marksWide = 200
 	// plainDoubt is the sureness of the right-to-left recognizer under which a line
 	// may have signs that marksFamily missed.
 	plainDoubt = 0.95
@@ -333,15 +336,19 @@ func (p *page) withMarks(i int, l prepared, r reading, words []Word) []Word {
 		return words
 	}
 	marks := m.read(l.x, l.w)
-	maybe := marks.count(isVowelSign) > 0 || r.sureness() < plainDoubt
-	if sure := marks.sureness(); maybe && sure < marksDoubt {
+	signed := p.decode(l, marks)
+	sure := marks.sureness()
+	switch {
+	case sure >= marksDoubt:
+	case l.w > marksWide:
+		signed = p.signedParts(i, m, signed)
+	case marks.count(isVowelSign) > 0 || r.sureness() < plainDoubt:
 		if q := p.inkMap(i, marksCrop(p.boxes[i].Ink)); q.x != nil {
 			if t := m.read(q.x, q.w); t.sureness() > sure {
-				l, marks = q, t
+				signed = p.decode(q, t)
 			}
 		}
 	}
-	signed := p.decode(l, marks)
 	least := float32(marksSure)
 	if slices.ContainsFunc(signed, hasUrdu) {
 		least = marksSureUrdu
@@ -367,6 +374,47 @@ func (p *page) withMarks(i int, l prepared, r reading, words []Word) []Word {
 		words = slices.Replace(words, from, to, w)
 	}
 	return words
+}
+
+// signedParts returns words, which m read in line i, with each run of words that have
+// vowel signs read again from marksCrop, where that read is surer. The part it reads
+// goes a crop's height past the run on each side.
+func (p *page) signedParts(i int, m *Model, words []Word) []Word {
+	signed := func(w Word) bool { return strings.ContainsFunc(w.Text, isVowelSign) }
+	crop := marksCrop(p.boxes[i].Ink)
+	var out []Word
+	for len(words) > 0 {
+		n := 0
+		for n < len(words) && signed(words[n]) == signed(words[0]) {
+			n++
+		}
+		run := words[:n]
+		words = words[n:]
+		if signed(run[0]) {
+			run = p.readPart(i, m, crop, run)
+		}
+		out = append(out, run...)
+	}
+	return out
+}
+
+// readPart returns run, words of line i, as m reads them in the part of crop around
+// them, if that is surer.
+func (p *page) readPart(i int, m *Model, crop image.Rectangle, run []Word) []Word {
+	from, to := run[0].Box.Min.X, run[len(run)-1].Box.Max.X
+	part := crop.Intersect(image.Rect(from-crop.Dy(), crop.Min.Y, to+crop.Dy(), crop.Max.Y))
+	q := p.inkMap(i, part)
+	if q.x == nil {
+		return run
+	}
+	again := slices.DeleteFunc(p.decode(q, m.read(q.x, q.w)), func(w Word) bool {
+		mid := (w.Box.Min.X + w.Box.Max.X) / 2
+		return mid < from || mid >= to
+	})
+	if confidence(again) > confidence(run) {
+		return again
+	}
+	return run
 }
 
 const (
