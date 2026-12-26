@@ -10,7 +10,7 @@ type Band struct {
 	Rect        image.Rectangle
 	Level, Page int  // the lumas of the fill and of the page around it
 	Blur        int  // how far past Rect the edge of the fill can reach
-	Round       bool // its corners are
+	Round       bool // whether its corners are round
 }
 
 const (

@@ -12,7 +12,7 @@ import (
 type Fill struct {
 	Rect        image.Rectangle
 	Level, Page int
-	Round       bool // its corners are
+	Round       bool // whether its corners are round
 }
 
 const (
