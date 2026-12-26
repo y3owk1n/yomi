@@ -43,7 +43,7 @@ func (p *page) read(i int, l prepared) []Word {
 	if family == "cjk" || family == "western" {
 		r = endMark(l, r)
 	}
-	words := p.words(l, r)
+	words := p.words(i, l, r)
 	if (r.by == p.base || family == phoneticFamily) && !p.region {
 		words = p.readSizes(p.boxes[i], words)
 	}
@@ -225,7 +225,8 @@ func (p *page) tallRead(i int, l prepared, r reading) (prepared, reading) {
 
 // readNoUrdu reads right-to-left line i, prepared as l, without urduLetters.
 func (p *page) readNoUrdu(i int, l prepared) []Word {
-	return p.words(p.tallRead(i, l, p.noUrdu.read(l.x, l.w)))
+	l, r := p.tallRead(i, l, p.noUrdu.read(l.x, l.w))
+	return p.words(i, l, r)
 }
 
 const (
@@ -234,18 +235,39 @@ const (
 	// marksSure is the least confidence of a word that its recognizer reads with a
 	// vowel sign.
 	marksSure = 0.4
+	// marksDoubt is the sureness under which it reads a line from marksCrop too.
+	marksDoubt = 0.98
+	// plainDoubt is the sureness of the right-to-left recognizer under which a line
+	// may have signs that marksFamily missed.
+	plainDoubt = 0.95
 )
 
-// withMarks returns words, which r read in l, with those that have vowel signs
-// as the recognizer of marksFamily reads them. It rereads every line of Arabic
-// letters, since the right-to-left recognizer is often sure of the wrong letter it
-// reads for one with a sign.
-func (p *page) withMarks(l prepared, r reading, words []Word) []Word {
+// marksCrop returns a second crop for the recognizer of marksFamily, sized by all of
+// the ink. The finder sizes a line by the height of its letters, which the signs hide.
+func marksCrop(ink image.Rectangle) image.Rectangle {
+	h := ink.Dy()
+	return image.Rect(ink.Min.X-h/4, ink.Min.Y-max(1, h/5), ink.Max.X+h/4, ink.Max.Y+max(1, h/10))
+}
+
+// withMarks returns words, which r read in line i, prepared as l, with those that
+// have vowel signs as the recognizer of marksFamily reads them. It rereads every line
+// of Arabic letters, since the right-to-left recognizer is often sure of the wrong
+// letter it reads for one with a sign.
+func (p *page) withMarks(i int, l prepared, r reading, words []Word) []Word {
 	m, ok := p.byFamily[marksFamily]
 	if !ok || r.by.net.Family != "rtl" || r.count(isArabicLetter) == 0 {
 		return words
 	}
-	for _, w := range p.decode(l, m.read(l.x, l.w)) {
+	marks := m.read(l.x, l.w)
+	signed := marks.count(isVowelSign) > 0 || r.sureness() < plainDoubt
+	if sure := marks.sureness(); signed && sure < marksDoubt {
+		if q := p.inkMap(i, marksCrop(p.boxes[i].Ink)); q.x != nil {
+			if t := m.read(q.x, q.w); t.sureness() > sure {
+				l, marks = q, t
+			}
+		}
+	}
+	for _, w := range p.decode(l, marks) {
 		if w.Confidence < marksSure || !strings.ContainsFunc(w.Text, isVowelSign) {
 			continue
 		}
@@ -549,8 +571,8 @@ func (p *page) decode(l prepared, r reading) []Word {
 }
 
 // words returns the words of r, a reading of l, with their lookalikes settled.
-func (p *page) words(l prepared, r reading) []Word {
-	words := p.withMarks(l, r, p.decode(l, r))
+func (p *page) words(i int, l prepared, r reading) []Word {
+	words := p.withMarks(i, l, r, p.decode(l, r))
 	if r.by != p.base {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
 	}

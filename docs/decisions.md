@@ -594,8 +594,30 @@ Rejected: also taking a word without signs where `models/rtlmarks` is surer. It 
 letters in Arabic, but lost 6 to 12 words in 700 to 1,300 of Persian and Urdu, and 26 of
 1,758 in the held-out rendered set.
 
-Most of the signed words that still misread are ones that `models/rtlmarks` itself reads
-wrong, so they need more training.
+**Arabic lines have a second crop for vowel signs (2026-12-26).** On crops cut from the true
+line boxes `models/rtlmarks` read 576 of 956 signed words, and on the finder's crops 482. The
+finder sizes a crop by the height of the letters, which the signs hide. The engine now also
+reads the ink with a margin of a fifth of its height above and a tenth below, and keeps the
+surer read. It does so when the first read is under 0.98 and has a sign, or the main read is
+under 0.95.
+
+| Words with signs, read exactly | Before | After |
+| --- | --- | --- |
+| New pages in six Mac fonts, words from the held-out split | 449 of 956 | 504 |
+| Everyday phrases in eight Mac fonts | 412 of 928 | 439 |
+| The open set | 150 of 226 | 158 |
+
+Words without signs gained 15 of 8,356. The held-out rendered set, the real captures and
+the other sets read the same. Ordinary Arabic pages take 3 to 6% more CPU time, and pages
+where half the words have signs 15%. Other scripts do not run this.
+
+Rejected:
+
+- The second crop in place of the finder's. It lost 12 of 49 words in Al Nile.
+- The second read on every line under 0.98. It read 21 more signed words, and ordinary
+  Arabic pages took 19% more CPU time.
+- A limit of 0.5 in place of 0.4 on a signed word. It lost 20 to 33 of about 500 on the new
+  pages.
 
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that

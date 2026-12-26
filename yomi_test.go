@@ -916,6 +916,25 @@ func TestEngine_Read_ReadsVowelSignsOnASureLine(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAWordWithManyVowelSigns reads two words with a sign on most
+// letters. كِتَابٌ once came back as كثات.
+func TestEngine_Read_ReadsAWordWithManyVowelSigns(t *testing.T) {
+	m, err := rtlmarks.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-signs@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Fields(text(lines))
+	for _, want := range []string{"كِتَابٌ", "شُكْرًا"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("did not read %q; read: %q", want, got)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine reads 402.84 GB in a
 // Traditional Chinese Disk Utility window. Its GB once read as SB.
 func TestEngine_Read_ReadsLatinAfterASpaceInAChineseLine(t *testing.T) {

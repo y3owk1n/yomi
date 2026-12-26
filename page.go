@@ -70,8 +70,17 @@ func (l prepared) columns(a, b int) ([]float32, int) {
 // with the text around it gone the recognizer reads it as letters.
 const blankMinH = 9
 
-// prepare makes line i ready to read from crop.
+// prepare makes line i ready to read from crop, and routes it.
 func (p *page) prepare(i int, crop image.Rectangle) prepared {
+	l := p.inkMap(i, crop)
+	if l.x != nil && p.router != nil {
+		l.route = p.routeLine(l.x, l.w)
+	}
+	return l
+}
+
+// inkMap makes line i ready to read from crop by a model that is already chosen.
+func (p *page) inkMap(i int, crop image.Rectangle) prepared {
 	r := p.px(crop)
 	r.Min.X, r.Max.X = max(r.Min.X, p.frame.Rect.Min.X), min(r.Max.X, p.frame.Rect.Max.X)
 	// The marks of the lines above and below that reach into the crop read
@@ -108,11 +117,7 @@ func (p *page) prepare(i int, crop image.Rectangle) prepared {
 	if x == nil || w < p.base.net.Stride {
 		return prepared{}
 	}
-	l := prepared{r: r, x: x, w: w}
-	if p.router != nil {
-		l.route = p.routeLine(x, w)
-	}
-	return l
+	return prepared{r: r, x: x, w: w}
 }
 
 // hanMargin is how far the router must lead for CJK on a line's Han crop

@@ -116,12 +116,12 @@ The marks recognizer rereads the Arabic, Persian and Urdu lines. The engine take
 
 | Words with signs, read exactly | Without | With |
 | :- | -: | -: |
-| App text in open fonts | 0% | 61% |
-| Wikipedia words in Mac fonts | 0% | 41% |
+| App text in open fonts | 0% | 70% |
+| Wikipedia words in Mac fonts | 0% | 53% |
 
-It reads 48% of the Wikipedia words with one sign and 20% of those with two. It also
+It reads 60% of the Wikipedia words with one sign and 30% of those with two. It also
 puts a sign on a few plain words, which loses up to 2 words a set in our tests. Pages
-in Arabic script take about 20% longer, or 7 to 10 ms on our test pages. Other pages
+in Arabic script take about a third longer, or up to 24 ms on our test pages. Other pages
 take no longer.
 
 Each `Model` function loads its weights once and returns the same
