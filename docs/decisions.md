@@ -640,6 +640,20 @@ the model and the time per read did not change.
 In Arial, Times, Al Bayan and Baghdad, أهلًا and أهلاً are the same pixels, so no model can
 read both right there.
 
+**A sign alone needs more certainty (2026-12-26).** The new model put false signs on an Arabic
+news site, as in وِإتاحة. The website check had not loaded `models/rtlmarks`, so it missed this.
+Where both models read the same letters, the sign now needs 0.6 in place of 0.4.
+
+| Read exactly | Before training | After | With this limit |
+| --- | --- | --- | --- |
+| Arabic website in the development set | 182 of 246 | 177 | 181 |
+| Plain words in eight web fonts | 3,020 of 3,196 | 3,019 | 3,024 |
+| Plain words, all of our other sets | 9,148 of 10,831 | 9,155 | 9,160 |
+| Words with signs, three sets | 1,101 of 2,110 | 1,183 | 1,152 |
+
+Rejected: 0.6 for every sign. It lost 79 of 539 signed words on the new pages, where this
+loses 16.
+
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that
 mail apps draw as text.

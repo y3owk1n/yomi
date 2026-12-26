@@ -238,12 +238,25 @@ const (
 	// marksSureUrdu is marksSure in a line that it reads Urdu letters in. Urdu seldom
 	// has signs.
 	marksSureUrdu = 0.8
+	// marksSureAlone is marksSure for a word whose letters the right-to-left recognizer
+	// reads the same, without the sign.
+	marksSureAlone = 0.6
 	// marksDoubt is the sureness under which it reads a line from marksCrop too.
 	marksDoubt = 0.98
 	// plainDoubt is the sureness of the right-to-left recognizer under which a line
 	// may have signs that marksFamily missed.
 	plainDoubt = 0.95
 )
+
+// withoutSigns returns s without its vowel signs.
+func withoutSigns(s string) string {
+	return strings.Map(func(r rune) rune {
+		if isVowelSign(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
 
 // marksCrop returns a second crop for the recognizer of marksFamily, sized by all of
 // the ink. The finder sizes a line by the height of its letters, which the signs hide.
@@ -289,6 +302,9 @@ func (p *page) withMarks(i int, l prepared, r reading, words []Word) []Word {
 			if mid < w.Box.Max.X {
 				to++
 			}
+		}
+		if to-from == 1 && w.Confidence < marksSureAlone && withoutSigns(w.Text) == words[from].Text {
+			continue
 		}
 		words = slices.Replace(words, from, to, w)
 	}
