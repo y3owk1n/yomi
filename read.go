@@ -627,6 +627,7 @@ func (p *page) words(i int, l prepared, r reading) []Word {
 		logicalOrder(&words[i])
 		splitHehHamza(&words[i], 'ۀ')
 		settleLink(&words[i])
+		p.settleZero(l, &words[i])
 	}
 	return words
 }

@@ -125,6 +125,47 @@ func isCapitalI(rs []rune, k int) bool {
 	return slices.ContainsFunc(rs[a+1:b], unicode.IsUpper) && slices.ContainsFunc(afterInnerI, follows)
 }
 
+const (
+	// zeroDoubt is the confidence from which settleZero leaves a word as read.
+	zeroDoubt = 0.98
+	// zeroRise is how many rows the top of a 0 is above that of a small letter.
+	zeroRise = 2
+)
+
+// settleZero settles the last character of a two letter word such as so and s0. An o is
+// as tall as the small letter before it, and a 0 is taller.
+func (p *page) settleZero(l prepared, w *Word) {
+	rs := []rune(w.Text)
+	if w.Confidence >= zeroDoubt || len(rs) != 2 || !strings.ContainsRune("acegmnopqrsuvwxyz", rs[0]) || !strings.ContainsRune("0oO", rs[1]) {
+		return
+	}
+	column := func(x int) int {
+		at := float64(x)*p.scale + float64(p.frame.Rect.Min.X-l.r.Min.X)
+		return min(max(int(at*float64(l.w)/float64(l.r.Dx())), 0), l.w)
+	}
+	from, mid, to := column(w.Chars[0].Min.X), column(w.Chars[1].Min.X), column(w.Chars[1].Max.X)
+	if mid-from < 2 || to-mid < 2 {
+		return
+	}
+	if inkTop(l, from, mid)-inkTop(l, mid, to) >= zeroRise {
+		rs[1] = '0'
+	} else {
+		rs[1] = 'o'
+	}
+	w.Text = string(rs)
+}
+
+// inkTop returns the first row of l with half the ink of the darkest one, between
+// columns a and b.
+func inkTop(l prepared, a, b int) int {
+	var darkest []float32
+	for row := range slices.Chunk(l.x, l.w) {
+		darkest = append(darkest, slices.Max(row[a:b]))
+	}
+	half := slices.Max(darkest) / 2
+	return slices.IndexFunc(darkest, func(v float32) bool { return v >= half })
+}
+
 // settleLink gives a web address the second slash that the recognizer dropped, as in
 // https:/go.dev. Both slashes share the box.
 func settleLink(w *Word) {
