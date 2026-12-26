@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="yomi">
+  <defs>
+    <linearGradient id="red" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#ff5f40"/><stop offset="1" stop-color="#c81d1d"/></linearGradient>
+    <radialGradient id="light" cx=".28" cy=".08" r=".9"><stop stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="drop" x="-.3" y="-.3" width="1.6" height="1.6"><feDropShadow dy="14" stdDeviation="16" flood-color="#5a0000" flood-opacity=".32"/></filter>
+    <filter id="soft" x="-.3" y="-.6" width="1.6" height="2.2"><feGaussianBlur stdDeviation="11"/></filter>
+    <mask id="stem" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path d="M548 232C549 366 552 494 553 604C554 728 492 790 406 790" fill="none" stroke="#fff" stroke-width="80"/></mask>
+    <path id="tile" d="M924 512L924 650L923 694L921 726L918 752L915 774L911 793L906 809L901 824L895 838L888 850L880 861L871 871L861 880L850 888L838 895L824 901L809 906L793 911L774 915L752 918L726 921L694 923L650 924L512 924L374 924L330 923L298 921L272 918L250 915L231 911L215 906L200 901L186 895L174 888L163 880L153 871L144 861L136 850L129 838L123 824L118 809L113 793L109 774L106 752L103 726L101 694L100 650L100 512L100 374L101 330L103 298L106 272L109 250L113 231L118 215L123 200L129 186L136 174L144 163L153 153L163 144L174 136L186 129L200 123L215 118L231 113L250 109L272 106L298 103L330 101L374 100L512 100L650 100L694 101L726 103L752 106L774 109L793 113L809 118L824 123L838 129L850 136L861 144L871 153L880 163L888 174L895 186L901 200L906 215L911 231L915 250L918 272L921 298L923 330L924 374Z"/>
+  </defs>
+  <use href="#tile" fill="url(#red)"/>
+  <use href="#tile" fill="url(#light)"/>
+  <use href="#tile" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  <g transform="translate(46 41) scale(.92)" fill="none" stroke="#fff6ec" stroke-width="80" stroke-linecap="round" stroke-linejoin="round" filter="url(#drop)">
+    <path d="M552 404L714 392"/>
+    <path d="M548 232C549 366 552 494 553 604C554 728 492 790 406 790C332 790 284 744 284 684C284 620 340 578 424 578"/>
+    <g mask="url(#stem)"><path d="M424 578C540 578 644 634 728 722" transform="translate(-6 26)" stroke="#a3281c" stroke-opacity=".6" stroke-width="66" filter="url(#soft)"/></g>
+    <path d="M424 578C540 578 644 634 728 722"/>
+  </g>
+</svg>

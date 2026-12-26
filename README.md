@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.png" alt="The yomi icon, the kana よ in white on a red seal" width="128">
+
 # yomi
 
 OCR for screens. Pure Go, models built in, every major script, the same words on macOS, Linux and Windows.
