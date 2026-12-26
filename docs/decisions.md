@@ -619,6 +619,38 @@ Rejected:
 - A limit of 0.5 in place of 0.4 on a signed word. It lost 20 to 33 of about 500 on the new
   pages.
 
+**Less is read twice on Arabic pages (2026-12-26).** From 0.1.3 to 0.1.4 three pages in Arabic
+script came to take 14% more CPU, a few percent from each of several changes. Most of it was
+two kinds of second read.
+
+- A line with one unsure sign was read whole again for vowel signs. A line over 200 prepared
+  pixels wide now reads again only the words with signs, with a crop's height of the line on
+  each side, and keeps each part that is surer.
+- A line that the router's family read as nothing was read again in the page's main family. On
+  the real captures none of 480 such reads was kept. The router must now rank the family above
+  its class for no text. It does for all 33 such words that read right on the Arabic sets, and
+  not for a third of the scraps.
+
+| | Before | After |
+| --- | --- | --- |
+| CPU over 0.1.3, three Arabic and Persian pages | 14% | 8% |
+| Pixels read on the Arabic Wikipedia page | 58,332 | 51,370 |
+| Words with signs, new pages | 524 of 956 | 522 |
+| Arabic script development sets | 8,656 of 9,948 | 8,658 |
+| Real captures | 23,462 | 23,470 |
+
+One Punjabi word was lost and no other set changed. The 8% that stays is the first read for
+signs of more lines, and the reads of lines that 0.1.3 did not find.
+
+Rejected:
+
+- A family that must lead the class for no text by 2. فتح in a menu, which leads by 1.8, was
+  lost.
+- No second read when the first found no sign. 518 of the 956 words with signs read right.
+- A second read only for a sign under 0.95. The open Arabic set lost 5 words and won 1.
+- Half a crop's height on each side read 520 of the 956, and parts of every line, however
+  short, 509.
+
 **The vowel sign model trained on the double fatha (2026-12-26).** شكرًا has the sign before
 its last alef. The generator only ever put it on the alef, as in شكراً, which a third of Arabic
 Wikipedia does. It now does both in that share. Half of the new lines also have the second

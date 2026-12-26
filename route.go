@@ -46,6 +46,13 @@ type route struct {
 // margin is how far the first class leads the second.
 func (r route) margin() float64 { return r.scores[0] - r.scores[1] }
 
+// maybe reports whether the router ranks family above its class for no text. A family
+// it does not know may be any line's.
+func (r route) maybe(family string) bool {
+	f := slices.Index(r.labels, family)
+	return f < 0 || f < slices.Index(r.labels, "none")
+}
+
 // routeLine runs the router over a prepared line.
 func (e *Engine) routeLine(x []float32, w int) route {
 	r := e.router.net
