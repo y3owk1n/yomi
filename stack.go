@@ -94,7 +94,7 @@ func newJoiner(p *page, lines []Line) *joiner {
 	return j
 }
 
-// join puts each of stacks that reads as CJK, and surer than its pieces, in their
+// join puts each of stacks that has CJK, and is surer than its pieces, in their
 // place. The first of two that share a piece stays.
 func (j *joiner) join(stacks []stack) {
 	used := make([]bool, len(j.lines))
@@ -242,7 +242,7 @@ func stackOf(boxes []linefind.Box, i int, ok func(int) bool) ([]int, image.Recta
 }
 
 // lineSureness returns the mean confidence of the characters of words, their
-// number, and whether most of them are Han, kana or Hangul.
+// number, and whether two or more are Han, kana or Hangul.
 func lineSureness(words []Word) (sure float64, n int, cjk bool) {
 	c := 0
 	for _, w := range words {
@@ -257,5 +257,5 @@ func lineSureness(words []Word) (sure float64, n int, cjk bool) {
 	if n == 0 {
 		return 0, 0, false
 	}
-	return sure / float64(n), n, c*2 > n
+	return sure / float64(n), n, c >= 2
 }

@@ -1716,6 +1716,24 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**A heading with more Latin than CJK (2026-12-27).** "下载 Chrome 浏览器" in large type read as
+"载 Chrome 浏览" and "览器". The finder has such a heading in pieces, and the CJK recognizer read the
+whole row right. But a row stayed only when most of its characters were CJK, and here 5 of 11 are.
+Two are enough now.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 140 mixed headings of 20 to 60 px on English pages | 102 | 121 |
+| 140 on pages in their own language | 100 | 133 |
+| 56 of 24 to 72 px, half on English pages | 38 | 50 |
+
+Of the 280, 2 headings were lost, as iPad read as iFad. The rendered sets, the real captures and the 320
+CJK headings read the same. The development websites fixed the logo 豆瓣do.ba, and a QR code
+that read as 鱷 now reads as 回回. The rows were read before too, so CPU time does not rise.
+
+Rejected: keeping a whole row that is less sure than its pieces but has more characters. It read
+1 more heading of the 280.
+
 **Two narrow letters read as one (2026-12-27).** "All messages" read as "Al messages" and
 "Settings" as "Setings". The recognizer needs a blank step between two equal letters, and narrow
 ones can sit too close for it. A Latin line up to 160 prepared pixels wide, with a narrow letter

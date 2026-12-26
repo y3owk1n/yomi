@@ -1622,6 +1622,13 @@ func TestEngine_Read_ReadsTwinLetters(t *testing.T) {
 	expectEach(t, "testdata/fixtures/twin-letters@2x.png", 1, []string{"All messages", "All accounts", "Illustrations", "All files"})
 }
 
+// TestEngine_Read_ReadsAMixedHeading reads large headings with more Latin letters than
+// CJK characters. The finder has them in pieces, and they read as noise.
+func TestEngine_Read_ReadsAMixedHeading(t *testing.T) {
+	expectEach(t, "testdata/fixtures/mixed-heading@2x.png", 1, []string{"新版 Safari 发布"})
+	expectEach(t, "testdata/fixtures/mixed-heading-english-page@2x.png", 1, []string{"下载 Chrome 浏览器"})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

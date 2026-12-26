@@ -137,7 +137,7 @@ characters. The ground must be plain for a quarter of the height around the piec
 on its page. yomi makes a second crop, sized for glyphs of full height, for each line found
 again as above and for each line at least 20 pixels tall that the router takes for CJK. When
 the router leads for CJK there by 6, the CJK recognizer reads it. That read stays when it is
-at least 0.7 sure, surer than the first, and mostly CJK.
+at least 0.7 sure, surer than the first, and has two or more CJK characters.
 
 **Mixed lines.** The router can pick CJK for a line such as "Meeting with 王小明" by too little
 to put CJK on the page. When the Western read of that line is unsure, the CJK recognizer reads
