@@ -1139,12 +1139,13 @@ same size.
 
 Of the 25 characters lost, 9 are in a line that the edge of the window cuts and 11 are in
 Hindi, most of them over a picture. The development sets won 405 words and lost 227. Code won 9
-and lost 12. On the Western sets no word without a ß or İ was read with one, but 27 without
-a ’ were, up from 8.
+and lost 12. On the Western sets and in the captures no word without a ß or İ was read with
+one. On the Western sets 27 words without a ’ were read with one, up from 8.
 
 The dictionary headword pages won 481 words and lost 523. The large headwords won 118 and
-lost 118. The rest of the loss is spacing, as in ·noun read as one word. Words with every
-letter right went from 9,288 to 9,302 of 11,886.
+lost 118. Words joined to a neighbour, as in ·noun, won 81 and lost 135. Lone signs such as
+/ won 79 and lost 106. Misread words won 321 and lost 282. These pages also read İ in 89
+words that have none, as in COnCİSe for concise. The old model misread 77 of them too.
 
 The new model is surer that a short Arabic word is nothing, as it reads an icon, and a short
 line that the router's first family read as nothing was not read again. Now the runner-up's
@@ -1158,7 +1159,8 @@ within 3% on an English and a Chinese page. Memory did not rise.
 
 The held-out websites and rendered sets were scored twice, with the model alone and with
 this rule. The model alone won 116 words and lost 120, and the final version won 117 and
-lost 120. The rule was chosen on the development sets.
+lost 120. The websites won 93 and lost 83. The rendered sets of other scripts won 24 and
+lost 37, so the rule's gain did not show there. It was chosen on the development sets.
 
 In a crop too low, the model reads e and a as @, as in @XCUS@ for excuse. That now counts as
 mixed case, so the line is read again.
@@ -1170,7 +1172,11 @@ Rejected:
 - More of the old model. At 40% no ß or İ was left, even with the new output rows for the
   two letters. At 10% a repository test failed.
 
-In the Mac's system font ’ still reads as ' in some words. ẞ is not in the alphabet.
+Known gaps:
+
+- In the Mac's system font ’ still reads as ' in some words. ẞ is not in the alphabet.
+- A short Arabic word can read as one Latin letter with a sureness of 0.99, as جزر does as J.
+- In code at 11 px, a lone a read as @ twice.
 
 **Not adopted: a western model trained on lines of two type sizes (2026-12-25).** The finder
 sizes the crop of such a line by its smaller text. In that crop the o of a headword stands as
