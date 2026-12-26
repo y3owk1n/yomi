@@ -1472,6 +1472,12 @@ func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
 	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
 }
 
+// TestEngine_Read_ReadsShortWordsAlone reads words that stand alone in their cells. Two
+// of them, both so, once came back as SO.
+func TestEngine_Read_ReadsShortWordsAlone(t *testing.T) {
+	expectEach(t, "testdata/fixtures/short-words@2x.png", 2, []string{"so"})
+}
+
 // TestEngine_Read_KeepsArabicTailsWithTheirWord reads twelve words that
 // end in ن. The tails of two once came back as ان, each on a line of its own.
 func TestEngine_Read_KeepsArabicTailsWithTheirWord(t *testing.T) {
