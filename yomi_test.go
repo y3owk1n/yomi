@@ -1616,6 +1616,12 @@ func TestEngine_Read_ReadsAMixedLineOnAnEnglishPage(t *testing.T) {
 	expectEach(t, "testdata/fixtures/mixed-line-english-page@2x.png", 1, []string{"Meeting with 王小明", "Meeting notes from Monday"})
 }
 
+// TestEngine_Read_ReadsTwinLetters reads labels with two narrow letters side by side.
+// They once read as Al messages, Al accounts, Ilustrations and Al files.
+func TestEngine_Read_ReadsTwinLetters(t *testing.T) {
+	expectEach(t, "testdata/fixtures/twin-letters@2x.png", 1, []string{"All messages", "All accounts", "Illustrations", "All files"})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

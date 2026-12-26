@@ -38,6 +38,15 @@ func (r reading) count(ok func(rune) bool) int {
 	return n
 }
 
+// text returns the characters read.
+func (r reading) text() []rune {
+	var s []rune
+	for _, c := range r.chars {
+		s = append(s, c)
+	}
+	return s
+}
+
 // sureness is the mean probability of the characters read, each at its first
 // step. Of two recognizers' readings of a line, the surer one stays.
 func (r reading) sureness() float64 {
@@ -55,14 +64,17 @@ func (r reading) sureness() float64 {
 
 // leastSure returns the probability of the least sure character read, spaces
 // aside, each at its surest step, or 1 when there is none.
-func (r reading) leastSure() float64 {
+func (r reading) leastSure() float64 { return r.leastSureOf(notSpace) }
+
+// leastSureOf is leastSure of the characters that ok reports true for.
+func (r reading) leastSureOf(ok func(rune) bool) float64 {
 	low := 1.0
 	for t := 0; t < len(r.steps); {
 		c, prob := r.steps[t].Class, 0.0
 		for ; t < len(r.steps) && r.steps[t].Class == c; t++ {
 			prob = max(prob, float64(r.steps[t].Prob))
 		}
-		if c != 0 && r.by.alpha[c-1] != ' ' {
+		if c != 0 && ok(r.by.alpha[c-1]) {
 			low = min(low, prob)
 		}
 	}
