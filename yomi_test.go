@@ -787,6 +787,14 @@ func TestEngine_Read_KeepsFullStopsInChineseLines(t *testing.T) {
 	})
 }
 
+// TestEngine_Read_KeepsChineseLinesInOneScript reads Simplified lines that once had a
+// Traditional character in them, as 换 read as 換, and one that quotes Traditional.
+func TestEngine_Read_KeepsChineseLinesInOneScript(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/simplified-line@1x.png", 1, 1, []string{
+		"更换头像后请重试", "系统检测到新设备", "唤醒后继续编辑", "语言设置：繁體中文",
+	})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {

@@ -35,6 +35,8 @@ type Model struct {
 	net   *nn.Model
 	alpha []rune   // the character of each class from 1
 	alnum [128]int // the class of each ASCII letter and digit, 0 for none
+	// simplified tells the classes of the Simplified characters in hanPairs.
+	simplified []bool
 }
 
 // LoadModel reads a model (model.json and weights.bin) from fsys. Model
@@ -51,6 +53,9 @@ func LoadModel(fsys fs.FS) (*Model, error) {
 		if isAlnum(r) {
 			m.alnum[r] = i + 1
 		}
+	}
+	if net.Family == "cjk" {
+		m.pairHan()
 	}
 	return m, nil
 }

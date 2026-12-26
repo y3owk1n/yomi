@@ -47,6 +47,9 @@ type Model struct {
 	// precision, or float32 when empty.
 	DType  string `json:"dtype"`
 	Layers []layer
+	// Twin gives the class each class of a gated head is easily taken for, 0 for none.
+	// It is nil if no class has one.
+	Twin []uint16 `json:"-"`
 	// skip holds the classes Steps never picks.
 	skip []int
 }
@@ -196,6 +199,8 @@ func (m *Model) Forward(in []float32, w int) ([]float32, int, int) {
 type Step struct {
 	Class int
 	Prob  float32
+	// Lead is how far the logit of Class is above its twin's, if it has one.
+	Lead float32
 }
 
 // Steps runs the network and returns each time step's most likely class. A
@@ -240,7 +245,7 @@ func (m *Model) Steps(in []float32, w int) []Step {
 		}
 		return steps
 	}
-	return gated(last, m.run(in, w, s, len(m.Layers)-1), s)
+	return gated(last, m.run(in, w, s, len(m.Layers)-1), m.Twin, s)
 }
 
 // charSteps is how many steps have their character logits in memory at a time, a
@@ -250,7 +255,7 @@ const charSteps = 16
 
 // gated applies a gated head to features x (C channels, one row, T steps).
 // The steps it opens share one pass over the character weights.
-func gated(l *layer, x tensor, buf *scratch) []Step {
+func gated(l *layer, x tensor, twin []uint16, buf *scratch) []Step {
 	t, c := x.w, x.c
 	steps := make([]Step, t)
 	var open []int
@@ -264,10 +269,10 @@ func gated(l *layer, x tensor, buf *scratch) []Step {
 			b += l.w[k] * v
 		}
 		if b >= 0 {
-			steps[j] = Step{0, sigmoid(b)}
+			steps[j] = Step{Prob: sigmoid(b)}
 			continue
 		}
-		steps[j] = Step{0, 1 - sigmoid(b)} // the probability of not blank, for now
+		steps[j] = Step{Prob: 1 - sigmoid(b)} // the probability of not blank, for now
 		open = append(open, j)
 	}
 	if len(open) == 0 {
@@ -299,9 +304,12 @@ func gated(l *layer, x tensor, buf *scratch) []Step {
 		p := float32(1/total) * steps[j].Prob // softmax of the best class times P(not blank)
 		pBlank := 1 - steps[j].Prob
 		if pBlank >= p {
-			steps[j] = Step{0, pBlank}
+			steps[j] = Step{Prob: pBlank}
 		} else {
-			steps[j] = Step{best + 1, p}
+			steps[j] = Step{Class: best + 1, Prob: p}
+			if twin != nil && twin[best+1] != 0 {
+				steps[j].Lead = top - row[twin[best+1]-1]
+			}
 		}
 	}
 	return steps
