@@ -356,6 +356,32 @@ func mergeStacked(lines []line) []line {
 	return lines
 }
 
+// foldTails folds a line of one blob into the line it hangs in. The bowl of a last ن
+// starts left of the other letters, so it can seed a line. It lies mostly under the
+// word, shares a third of its own rows with it, and is at most two thirds as high.
+func foldTails(lines []line) []line {
+	for i := 0; i < len(lines); i++ {
+		if len(lines[i].members) != 1 {
+			continue
+		}
+		b := lines[i]
+		b0, b1 := b.span()
+		for j := range lines {
+			a := &lines[j]
+			a0, a1 := a.span()
+			if j == i || a.w() <= b.w() || b0 < a0 || b.h()*3 > a.h()*2 ||
+				overlap(a0, a1, b0, b1)*3 < b.h() || overlap(a.x0, a.x1, b.x0, b.x1)*2 <= b.w() {
+				continue
+			}
+			a.merge(b)
+			lines = append(lines[:i], lines[i+1:]...)
+			i--
+			break
+		}
+	}
+	return lines
+}
+
 // oneRow reports whether every line in hits has a core overlapping best's by
 // at least half the shorter of the two.
 func oneRow(lines []line, hits []int, best int) bool {

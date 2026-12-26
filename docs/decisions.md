@@ -1811,6 +1811,21 @@ No word changed on the 14 development sets. The selected text pages read 2,992 w
 Rejected: 10 pixels of room. It read 515 marked words, but took toolbar buttons for marks,
 which lost 3 characters on the Finder capture and added 6 strays.
 
+**The tail of an Arabic word joins its word (2026-12-26).** On an Arabic page طيران read right
+and then again as ان. The bowl of the ن reaches past the letters before it, so it started a
+line of its own. The word's line grows over it only when loose marks join, after
+`mergeStacked` has run. Before #67 the reader read such a piece as nothing. On 120 pages of
+words that end in ن, 1,440 words came back on 1,530 lines. Folding the piece into the line it
+hangs in leaves 1,471, and one fewer word reads right. The Arabic and Hebrew interface set won
+2 words, and no other set changed. The real captures lost 1 of 23,463 characters, in a Persian
+headline, and gained 3 stray ones, inside pictures.
+
+Rejected:
+
+- Pieces of more than one blob, or as high as the word. They left 1,460 to 1,467 lines, and
+  the loosest rule pulled a round icon into the heading beside it.
+- Running `mergeStacked` after the loose marks join. It pulled in the same icon.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for
