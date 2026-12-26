@@ -779,6 +779,14 @@ func TestEngine_Read_ReadsLatinInChineseLines(t *testing.T) {
 	})
 }
 
+// TestEngine_Read_KeepsFullStopsInChineseLines reads file names and a version in Chinese.
+// They once came back as reportpdf and 25.1.
+func TestEngine_Read_KeepsFullStopsInChineseLines(t *testing.T) {
+	expectEach(t, "testdata/fixtures/full-stops-in-chinese@2x.png", 1, []string{
+		"文件 report.pdf 已保存", "版本 2.5.1 现已发布", "打开 config.toml 修改",
+	})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {

@@ -1716,6 +1716,27 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Full stops inside names in a CJK line (2026-12-26).** After the change below, report.pdf still came
+back as reportpdf and 2.5.1 as 25.1. Western read most of them right from their own crop, but CJK
+was surer of its read without the stop. Numbers were never read again at all.
+
+A second read that has all of the first one and more now stands at a sureness of 0.93. A second
+read may not lose a full stop. Every run of two letters or more is read again, however sure, and
+so is every number. The gap beside a run is also looked for a step to either side, since a
+character's step can come just before its ink.
+
+| Mixed lines read exactly, spaces too | Before | After | Won | Lost |
+|---|---|---|---|---|
+| Pages used to set the rules | 3,058 of 3,840 | 3,098 | 42 | 2 |
+| New pages of names and numbers with full stops | 767 of 864 | 784 | 17 | 0 |
+
+One CJK development set won 7 words and lost 2, and the others read the same. The real captures
+gained 1 character. Chinese and Japanese websites take 1 to 4% more CPU, and pages with Latin in
+every line 8 to 9%.
+
+Rejected: reading only the numbers whose digits are unevenly spaced. It saved 8 of 61 reads on four
+real pages.
+
 **Latin in a CJK line is read from its own crop (2026-12-26).** On pages of Chinese, Japanese and
 Korean with Latin in every line, 17% of the lines had a wrong character, mostly in the Latin. Safari
 read as Sofori, macOS as mQcOS and Docker as DOcker. The same Latin alone in the same fonts read
@@ -1737,8 +1758,8 @@ windows of Mac apps in Chinese read the same. Chinese, Japanese and Korean websi
 such runs a page. They take as long as before, with 1% more CPU at most. A page with Latin in
 every line takes 9 to 11% longer, or under 1 ms.
 
-Rejected: reading every run again, whatever its sureness, which changed no line. Also rejected: a
-wider search for the gap beside a run, and another first or last letter in a very sure read.
+Rejected: reading every run again, whatever its sureness, which changed no line until the rules
+above. Also rejected: a wider search for the gap beside a run, and another first or last letter in a very sure read.
 Together they won 21 lines and lost 8.
 
 **Commas lost at the end of a line (2026-12-26).** A comma 5 px tall or more counts as a glyph. It
