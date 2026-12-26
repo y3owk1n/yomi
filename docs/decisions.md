@@ -619,6 +619,27 @@ Rejected:
 - A limit of 0.5 in place of 0.4 on a signed word. It lost 20 to 33 of about 500 on the new
   pages.
 
+**The vowel sign model trained on the double fatha (2026-12-26).** شكرًا has the sign before
+its last alef. The generator only ever put it on the alef, as in شكراً, which a third of Arabic
+Wikipedia does. It now does both in that share. Half of the new lines also have the second
+crop. Two more rounds, of 4,000 and 10,000 steps, gave:
+
+| Read exactly | Before | After |
+| --- | --- | --- |
+| Words with signs, new pages | 504 of 956 | 539 |
+| Words with signs, everyday phrases | 439 of 928 | 469 |
+| Words with signs, open set | 158 of 226 | 175 |
+| Words without signs, all of our sets | 9,148 of 10,831 | 9,155 |
+
+The model put signs on some plain Urdu words, so a line that it reads Urdu letters in now
+needs 0.8 for a sign. Plain Urdu then read 774 of 1,171 words, against 778 before. The
+letters of the shipped model are no guide here, as it read شُكْرًا as شٹزا. The held-out rendered set
+went from 1,346 to 1,348 of 1,758. The real captures lost 1 character of 24,700. The size of
+the model and the time per read did not change.
+
+In Arial, Times, Al Bayan and Baghdad, أهلًا and أهلاً are the same pixels, so no model can
+read both right there.
+
 **A lone 〇 from the CJK recognizer is dropped (2026-11-22).** It reads round
 icons as 〇. Dropping every lone symbol went further but lost the ☆ that
 mail apps draw as text.

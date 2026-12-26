@@ -235,6 +235,9 @@ const (
 	// marksSure is the least confidence of a word that its recognizer reads with a
 	// vowel sign.
 	marksSure = 0.4
+	// marksSureUrdu is marksSure in a line that it reads Urdu letters in. Urdu seldom
+	// has signs.
+	marksSureUrdu = 0.8
 	// marksDoubt is the sureness under which it reads a line from marksCrop too.
 	marksDoubt = 0.98
 	// plainDoubt is the sureness of the right-to-left recognizer under which a line
@@ -259,16 +262,21 @@ func (p *page) withMarks(i int, l prepared, r reading, words []Word) []Word {
 		return words
 	}
 	marks := m.read(l.x, l.w)
-	signed := marks.count(isVowelSign) > 0 || r.sureness() < plainDoubt
-	if sure := marks.sureness(); signed && sure < marksDoubt {
+	maybe := marks.count(isVowelSign) > 0 || r.sureness() < plainDoubt
+	if sure := marks.sureness(); maybe && sure < marksDoubt {
 		if q := p.inkMap(i, marksCrop(p.boxes[i].Ink)); q.x != nil {
 			if t := m.read(q.x, q.w); t.sureness() > sure {
 				l, marks = q, t
 			}
 		}
 	}
-	for _, w := range p.decode(l, marks) {
-		if w.Confidence < marksSure || !strings.ContainsFunc(w.Text, isVowelSign) {
+	signed := p.decode(l, marks)
+	least := float32(marksSure)
+	if slices.ContainsFunc(signed, hasUrdu) {
+		least = marksSureUrdu
+	}
+	for _, w := range signed {
+		if w.Confidence < least || !strings.ContainsFunc(w.Text, isVowelSign) {
 			continue
 		}
 		// The words whose middle is in w.

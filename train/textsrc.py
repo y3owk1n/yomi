@@ -358,7 +358,13 @@ def _mark(rng, w):
     if not letters:
         return w
     signs = {}
-    if rng.random() < 0.5:
+    # Most often the only sign is the double fatha of an adverb such as شكرًا, on the
+    # letter before the alef or, in a third of Arabic Wikipedia, on the alef.
+    alef = len(w) > 2 and w[-1] == "ا"
+    end = len(w) - 1 - (alef and rng.random() < 0.65)
+    if alef and rng.random() < 0.5:
+        signs[end] = _TANWIN[0]
+    elif rng.random() < 0.5:
         i = rng.choice(letters)
         signs[i] = _SHADDA if i and rng.random() < 0.6 else rng.choice(_VOWEL_SIGNS + _TANWIN)
     else:
@@ -367,7 +373,7 @@ def _mark(rng, w):
                 continue
             signs[i] = rng.choice(_VOWEL_SIGNS) + (_SHADDA if i and rng.random() < 0.12 else "")
         if rng.random() < 0.3:
-            signs[len(w) - 1] = rng.choice(_TANWIN)
+            signs[end] = _TANWIN[0] if alef else rng.choice(_TANWIN)
     return unicodedata.normalize("NFC", "".join(c + signs.get(i, "") for i, c in enumerate(w)))
 
 
