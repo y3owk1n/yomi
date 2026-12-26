@@ -81,6 +81,10 @@ each row on either side of it merge when they are level. Lines that lie
 inside the blob's own bounds, such as the dots and detached tail of a large
 Arabic word, count as its pieces, not as rows.
 
+Marks are folded in once more at the end, when the tall letters are in their rows. There
+a small one can also sit right on the top of the row, as a vowel sign on an Arabic alef
+does.
+
 Then lines that lie mostly over one another merge, as the parts of a Hangul
 syllable or the upper strokes of a heading do. Two lines of three or more
 glyphs whose cores are of similar height and share no row stay apart, since
