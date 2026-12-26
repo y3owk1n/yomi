@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.5](https://github.com/y3owk1n/yomi/compare/v0.1.4...v0.1.5) (2026-12-26)
+
+
+### Bug Fixes
+
+* keep a Chinese line in one script ([#89](https://github.com/y3owk1n/yomi/issues/89)) ([6fc465d](https://github.com/y3owk1n/yomi/commit/6fc465d5c0e7e2bd6ea23a141285e383d7f7e530))
+* keep addresses and file names in one word ([#83](https://github.com/y3owk1n/yomi/issues/83)) ([b140c14](https://github.com/y3owk1n/yomi/commit/b140c143c8b60df4d58b11b63802bfdbf4634c57))
+* keep Arabic lines that start low in one piece ([#80](https://github.com/y3owk1n/yomi/issues/80)) ([07980f7](https://github.com/y3owk1n/yomi/commit/07980f73ac5e69783c92cb3f796de188ab5d6551))
+* keep Arabic vowel signs with their line ([#81](https://github.com/y3owk1n/yomi/issues/81)) ([ed5f141](https://github.com/y3owk1n/yomi/commit/ed5f141420835cf9d0644c1fe02e72e76dc19354))
+* keep full stops inside names in CJK lines ([#88](https://github.com/y3owk1n/yomi/issues/88)) ([6f0e84e](https://github.com/y3owk1n/yomi/commit/6f0e84e4b9295805b9ff4624f7d10faf2cb8e9cf))
+* keep Hindi and Arabic words from reading as a Latin letter ([#74](https://github.com/y3owk1n/yomi/issues/74)) ([cee64b4](https://github.com/y3owk1n/yomi/commit/cee64b4dd913c521cfa8f5d373017f9f0324f34d))
+* keep lines whole at commas in fixed-width fonts ([#84](https://github.com/y3owk1n/yomi/issues/84)) ([5bc2648](https://github.com/y3owk1n/yomi/commit/5bc2648e83f36faee1f32186b3bdd7c28a961099))
+* keep the comma at the end of a line ([#85](https://github.com/y3owk1n/yomi/issues/85)) ([7eb9a68](https://github.com/y3owk1n/yomi/commit/7eb9a684464ea3ddba632d633a966e5712f27ab9))
+* keep the tail of an Arabic word with its word ([#75](https://github.com/y3owk1n/yomi/issues/75)) ([73be099](https://github.com/y3owk1n/yomi/commit/73be09905d4c43a10502bbc426f043d08641acc7))
+* read headings of up to 96 px whole ([#79](https://github.com/y3owk1n/yomi/issues/79)) ([a9a4ad9](https://github.com/y3owk1n/yomi/commit/a9a4ad97a82e8987e36175d6b69830f90be59ad6))
+* read Latin in CJK lines from its own crop ([#87](https://github.com/y3owk1n/yomi/issues/87)) ([5033835](https://github.com/y3owk1n/yomi/commit/5033835bf8e7521a5a7e79c559301a864345a667))
+* read short words that stand alone in small type ([#76](https://github.com/y3owk1n/yomi/issues/76)) ([0044484](https://github.com/y3owk1n/yomi/commit/0044484d2596d4db29f32deea597cea144789d01))
+* read the dots at the end of a line once ([#77](https://github.com/y3owk1n/yomi/issues/77)) ([b589c65](https://github.com/y3owk1n/yomi/commit/b589c659febe2b7fada9d4703b7b2aad67868aa5))
+* read words on marks with room and rounder corners ([#72](https://github.com/y3owk1n/yomi/issues/72)) ([3fc5742](https://github.com/y3owk1n/yomi/commit/3fc5742634a493114fd46fffe43b1d6fefe98eaa))
+
+
+### Performance Improvements
+
+* read less twice on Arabic pages ([#78](https://github.com/y3owk1n/yomi/issues/78)) ([6997b3f](https://github.com/y3owk1n/yomi/commit/6997b3ff6cbfaa80cafc5174ddd9564861a2957e))
+
 ## [0.1.4](https://github.com/y3owk1n/yomi/compare/v0.1.3...v0.1.4) (2026-12-26)
 
 
