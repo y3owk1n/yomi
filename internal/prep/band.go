@@ -8,8 +8,9 @@ import (
 // Band is a fill behind some of a line, as of selected text, in frame pixels.
 type Band struct {
 	Rect        image.Rectangle
-	Level, Page int // the lumas of the fill and of the page around it
-	Blur        int // how far past Rect the edge of the fill can reach
+	Level, Page int  // the lumas of the fill and of the page around it
+	Blur        int  // how far past Rect the edge of the fill can reach
+	Round       bool // its corners are
 }
 
 const (
@@ -65,6 +66,9 @@ func flatten(g []uint8, w int, r, in image.Rectangle, bs []Band) {
 	}
 	for _, b := range bs {
 		o := b.Rect.Intersect(in)
+		if b.Round && b.Rect.In(in) {
+			roundCorners(g, w, b.Rect.Sub(r.Min), int32(b.Level))
+		}
 		most := 1
 		for y := o.Min.Y; y < o.Max.Y; y++ {
 			for _, v := range row(y, o.Min.X, o.Max.X) {

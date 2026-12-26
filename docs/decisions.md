@@ -1551,6 +1551,21 @@ Rejected:
 - A higher limit on how flat a page may be. It read 15 fewer characters where the captures
   have no text, but lost 4 more words on the development websites.
 
+**Marks with round corners (2026-12-26).** White "violet" on a gold mark read as "Wiolet".
+A fill had to start at a full-width row, and round corners narrow the first few. yomi now
+follows the rows above up to 6 pixels of narrowing, measures the width at the middle row,
+and gives the corners the fill's luma. On two dark pages of white words on eight golds,
+half of them rounded, 47 of 64 marked words read right before and all 64 do now. On a white
+page it stays at 27 of 32, since text of the page's own colour is hard to tell from a hole.
+
+The selected text, the rendered sets and the icon drawings read as before. The development
+websites won 2 words and lost 2, and the held-out websites won 10 and lost 5. The real
+captures lost 1 character and gained 3 where there is no text. Time per read rose by 1%.
+
+A round fill counts only when its text is within 6 pixels of both ends. Without that, yomi
+also took out buttons and selected rows, which read fine. That changed the crops of other
+lines on the page, and the rendered sets won 227 words and lost 181.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for

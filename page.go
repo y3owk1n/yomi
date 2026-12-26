@@ -98,7 +98,7 @@ func (p *page) prepare(i int, crop image.Rectangle) prepared {
 	var bands []prep.Band
 	for _, f := range p.fills {
 		if q := p.px(f.Rect); q.Overlaps(r) {
-			bands = append(bands, prep.Band{Rect: q, Level: f.Level, Page: f.Page, Blur: int(math.Ceil(p.scale))})
+			bands = append(bands, prep.Band{Rect: q, Level: f.Level, Page: f.Page, Round: f.Round, Blur: int(math.Ceil(p.scale))})
 		}
 	}
 	// Every model reads the same input: an ink map 32 rows tall.
