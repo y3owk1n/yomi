@@ -23,13 +23,20 @@ const (
 	// wholeWidth and wholeHeight are how much of its pieces a line must cover.
 	wholeWidth  = 0.8
 	wholeHeight = 0.7
+	// wholeReach is how far beside its pieces to look for a line, in their heights.
+	wholeReach = 16
+	// wholeCrop is the least height of its crop, in ink heights. The finder can miss
+	// the tail of a g.
+	wholeCrop = 1.5
+	// scrapMinH is the least height of a line that has strokes of its letters beside it.
+	scrapMinH = 30
 )
 
 // wholes returns the lines of large type that lines has in pieces. The finder can
 // take the wide strokes of large type for background, and then it returns a word
 // as several lines that overlap. Rows of text do not overlap. On a smaller frame
-// the strokes are as thin as those of small type, so wholes shrinks the region
-// around such pieces and finds its line again.
+// the strokes are as thin as those of small type, so wholes shrinks the row that such
+// pieces are on and finds its line again. A letter can be in no piece at all.
 func wholes(l []uint8, w, h int, p Params, lines []Box) []Whole {
 	var inks []image.Rectangle
 	for _, b := range lines {
@@ -46,7 +53,7 @@ func wholes(l []uint8, w, h int, p Params, lines []Box) []Whole {
 		for grew := true; grew; {
 			grew = false
 			for j, r := range inks {
-				if !seen[j] && r.Overlaps(ink) {
+				if !seen[j] && (r.Overlaps(ink) || scrapOf(r, ink) || scrapOf(ink, r)) {
 					ink, pieces, grew, seen[j] = ink.Union(r), append(pieces, j), true, true
 				}
 			}
@@ -62,21 +69,58 @@ func wholes(l []uint8, w, h int, p Params, lines []Box) []Whole {
 			if !quiet(l, w, h, ink, inks, p.QuietRing) {
 				return
 			}
+			// A smaller frame can find letters that a larger one misses.
 			for k := 2; k <= shrinkMost && ink.Dy()/k >= shrunkH; k++ {
-				if b, ok := findShrunk(l, w, h, p, ink, k); ok {
+				b, ok := findShrunk(l, w, h, p, ink, k)
+				if best := out[i].Box; ok && (best.Crop.Empty() || b.Ink.Dx()*10 > best.Ink.Dx()*11) {
 					out[i].Box = b
-					return
 				}
 			}
 		})
 	}
 	wg.Wait()
-	return slices.DeleteFunc(out, func(w Whole) bool { return w.Crop.Empty() })
+	return withPieces(out, inks, h)
 }
 
-// findShrunk finds the line that covers ink on a frame k times smaller.
+// scrapOf reports whether r may be a stroke of a letter in the large line ink, whose
+// row it is on. It is close to a side of the line and at most two thirds as high.
+func scrapOf(r, ink image.Rectangle) bool {
+	return ink.Dy() >= scrapMinH && ink.Dx() > 2*ink.Dy() && r.Dy()*3 <= ink.Dy()*2 &&
+		r.Min.Y >= ink.Min.Y-2 && r.Max.Y <= ink.Max.Y+2 &&
+		max(r.Min.X-ink.Max.X, ink.Min.X-r.Max.X)*2 <= ink.Dy()
+}
+
+// withPieces returns the lines of found that are large type, each once, with the lines
+// of inks that lie mostly in it as its pieces. h is the height of the frame.
+func withPieces(found []Whole, inks []image.Rectangle, h int) []Whole {
+	var out []Whole
+	for _, f := range found {
+		if f.Crop.Empty() || f.Ink.Dy() < wholeMinH || slices.ContainsFunc(out, func(o Whole) bool { return o.Ink.Overlaps(f.Ink) }) {
+			continue
+		}
+		f.Pieces = nil
+		for j, r := range inks {
+			if in := r.Intersect(f.Ink); in.Dx()*2 > r.Dx() && in.Dy()*2 > r.Dy() {
+				f.Pieces = append(f.Pieces, j)
+			}
+		}
+		if len(f.Pieces) < 2 {
+			continue
+		}
+		if m := (int(wholeCrop*float64(f.Ink.Dy())) - f.Crop.Dy() + 1) / 2; m > 0 {
+			f.Crop.Min.Y, f.Crop.Max.Y = max(0, f.Crop.Min.Y-m), min(h, f.Crop.Max.Y+m)
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// findShrunk finds the line that covers ink on a frame k times smaller. It can be longer
+// than ink.
 func findShrunk(l []uint8, w, h int, p Params, ink image.Rectangle, k int) (Box, bool) {
-	r := ink.Inset(-ink.Dy() / 2).Intersect(image.Rect(0, 0, w, h))
+	r := ink.Inset(-ink.Dy() / 2)
+	r.Min.X, r.Max.X = r.Min.X-wholeReach*ink.Dy(), r.Max.X+wholeReach*ink.Dy()
+	r = r.Intersect(image.Rect(0, 0, w, h))
 	sw, sh := r.Dx()/k, r.Dy()/k
 	small := make([]uint8, sw*sh)
 	for y := range sh {

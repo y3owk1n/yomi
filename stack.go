@@ -96,9 +96,13 @@ func (p *page) joinStacked(ctx context.Context, lines []Line) []Line {
 	return kept
 }
 
-// wholeChars is the least characters a line read whole may have, as a share of
-// those its pieces read as.
-const wholeChars = 0.8
+const (
+	// wholeChars is the least characters a line read whole may have, as a share of
+	// those its pieces read as.
+	wholeChars = 0.75
+	// wholeLead is added to its confidence, since its pieces are cut through letters.
+	wholeLead = 0.1
+)
 
 // readWhole reads a line of large type that the finder has in pieces.
 func (p *page) readWhole(w linefind.Whole) []Word {
@@ -109,9 +113,9 @@ func (p *page) readWhole(w linefind.Whole) []Word {
 	return words
 }
 
-// joinWhole replaces the pieces of each line in whole with its reading in reads,
-// when that reading is surer. The finder can take rows of tight text for pieces of
-// one line. Those read as fewer characters when they are read as one.
+// joinWhole replaces the pieces of each line in whole with its reading in reads, unless
+// they are surer by wholeLead. The finder can take rows of tight text for pieces of one
+// line. Those read as fewer characters when they are read as one.
 func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word) {
 	for k, w := range whole {
 		var pieces []Word
@@ -120,7 +124,7 @@ func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word) {
 			pieces = append(pieces, lines[i].Words...)
 			box = box.Union(lines[i].Box)
 		}
-		if confidence(reads[k]) <= confidence(pieces) || float64(letters(reads[k])) < wholeChars*float64(letters(pieces)) {
+		if confidence(reads[k])+wholeLead <= confidence(pieces) || float64(letters(reads[k])) < wholeChars*float64(letters(pieces)) {
 			continue
 		}
 		for _, i := range w.Pieces {

@@ -113,6 +113,13 @@ not. Rows stacked on such a line, of the same size, are found again with it.
 The pass runs only where the ground is plain, since a photograph's flat
 patches do not persist either.
 
+**Large type.** The finder can take the wide strokes of large type for background, and
+return a heading as lines that overlap, or with strokes of a letter beside a line. Where
+lines at least 20 pixels tall do that, the row they are on is shrunk 2, 3 and 4 times and
+its line found again. The longest one stays, since a letter can be in no piece at all. It
+is read whole, from a crop at least 1.5 times as high as its ink. That read stays unless
+the pieces read surer by 0.1 or it has under three quarters of their characters.
+
 **The crop.** The baseline is the lower median of the members' bottoms.
 Fragments under half the median height that stand beside the glyphs, not
 over or under one as a dot or a vowel sign does, do not vote. The x-height

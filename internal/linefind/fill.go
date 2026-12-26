@@ -355,12 +355,20 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		return false
 	}
 	// Above and below it is the page, or the fill of another line.
-	page, fill := 0, 0
+	up, down := r.Min.Y-2, r.Max.Y+1
+	page, above, below := 0, 0, 0
 	for x := r.Min.X; x < r.Max.X; x++ {
-		page += is(x, r.Min.Y-2, f.Page) + is(x, r.Max.Y+1, f.Page)
-		fill += is(x, r.Min.Y-2, f.Level) + is(x, r.Max.Y+1, f.Level)
+		page += is(x, up, f.Page) + is(x, down, f.Page)
+		above, below = above+is(x, up, f.Level), below+is(x, down, f.Level)
 	}
-	if (page+fill)*100 < 2*fillAround*dx {
+	if (page+above+below)*100 < 2*fillAround*dx {
+		return false
+	}
+	// Between two lines of a fill the page goes on beside it. The stems of large
+	// letters end where the space between them does.
+	over, under := r.Min.Y-fillMinH, r.Max.Y-1+fillMinH
+	if left, right := r.Min.X-fillBeside, r.Max.X-1+fillBeside; 2*above > dx && 2*below > dx &&
+		(is(left, over, f.Level)+is(right, over, f.Level) == 2 || is(left, under, f.Level)+is(right, under, f.Level) == 2) {
 		return false
 	}
 	// Text of neither the page's luma nor one between is surely text. Any other can
