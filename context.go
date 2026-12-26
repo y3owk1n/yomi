@@ -139,11 +139,7 @@ func (p *page) settleZero(l prepared, w *Word) {
 	if w.Confidence >= zeroDoubt || len(rs) != 2 || !strings.ContainsRune("acegmnopqrsuvwxyz", rs[0]) || !strings.ContainsRune("0oO", rs[1]) {
 		return
 	}
-	column := func(x int) int {
-		at := float64(x)*p.scale + float64(p.frame.Rect.Min.X-l.r.Min.X)
-		return min(max(int(at*float64(l.w)/float64(l.r.Dx())), 0), l.w)
-	}
-	from, mid, to := column(w.Chars[0].Min.X), column(w.Chars[1].Min.X), column(w.Chars[1].Max.X)
+	from, mid, to := p.column(l, w.Chars[0].Min.X), p.column(l, w.Chars[1].Min.X), p.column(l, w.Chars[1].Max.X)
 	if mid-from < 2 || to-mid < 2 {
 		return
 	}
@@ -153,6 +149,83 @@ func (p *page) settleZero(l prepared, w *Word) {
 		rs[1] = 'o'
 	}
 	w.Text = string(rs)
+}
+
+// column returns the column of l at x, in logical pixels.
+func (p *page) column(l prepared, x int) int {
+	at := float64(x)*p.scale + float64(p.frame.Rect.Min.X-l.r.Min.X)
+	return min(max(int(at*float64(l.w)/float64(l.r.Dx())), 0), l.w)
+}
+
+const (
+	// stopRows is how many rows a full stop is tall in small type.
+	stopRows = 3
+	// stopInk is the least ink of a stop, as a share of the stem's in the same rows.
+	stopInk = 0.3
+	// commaInk is the least ink of a comma below the foot, as a share of the ink above it.
+	commaInk = 0.1
+)
+
+// settleStop adds the full stop or comma that hides under the arm of a last r, as in
+// error. at 1x. The mark is ink at the foot of the r, with a gap before it and above it.
+// The next word starts at next.
+func (p *page) settleStop(l prepared, w *Word, next int) {
+	if !strings.HasSuffix(w.Text, "r") {
+		return
+	}
+	last, rows := w.Chars[len(w.Chars)-1], len(l.x)/l.w
+	from, to := p.column(l, last.Min.X), min(p.column(l, last.Max.X)+stopRows, p.column(l, next))
+	// ink is the ink of column x in the rows a to b.
+	ink := func(x, a, b int) (sum float32) {
+		for y := max(a, 0); y < min(b, rows); y++ {
+			sum += l.x[y*l.w+x]
+		}
+		return sum
+	}
+	stem := from
+	for x := from; x < to; x++ {
+		if ink(x, 0, rows) > ink(stem, 0, rows) {
+			stem = x
+		}
+	}
+	if stem+1 >= to {
+		return
+	}
+	// The foot is the first row under the stem. The crop can hold the line below too.
+	top := inkTop(l, stem, stem+1)
+	foot := top + 1
+	for foot < rows && ink(stem, foot, foot+1) > ink(stem, top, foot)/float32(2*(foot-top)) {
+		foot++
+	}
+	low := func(x int) float32 { return ink(x, foot-stopRows, foot) }
+	gap := stem + 1
+	for gap+1 < to && low(gap+1) <= low(gap) {
+		gap++
+	}
+	mark := gap
+	for x := gap; x < to; x++ {
+		if low(x) > low(mark) {
+			mark = x
+		}
+	}
+	if low(mark) < stopInk*low(stem) || low(gap) > low(mark)/2 {
+		return
+	}
+	// The row above the mark is blank, or the mark is a letter's stem.
+	above := foot - stopRows - 1
+	if ink(mark, above-1, above) > low(mark)/(2*stopRows) {
+		return
+	}
+	// A comma goes on below the stem. An underline is below both.
+	if ink(mark, foot+1, foot+2)-ink(stem, foot+1, foot+2) > commaInk*low(mark) {
+		w.Text += ","
+	} else {
+		w.Text += "."
+	}
+	mid := (last.Min.X + last.Max.X) / 2
+	w.Chars[len(w.Chars)-1].Max.X = mid
+	last.Min.X = mid
+	w.Chars = append(w.Chars, last)
 }
 
 // inkTop returns the first row of l with half the ink of the darkest one, between

@@ -628,6 +628,11 @@ func (p *page) words(i int, l prepared, r reading) []Word {
 		splitHehHamza(&words[i], 'ۀ')
 		settleLink(&words[i])
 		p.settleZero(l, &words[i])
+		next := p.frame.Rect.Max.X
+		if i+1 < len(words) {
+			next = words[i+1].Box.Min.X
+		}
+		p.settleStop(l, &words[i], next)
 	}
 	return words
 }

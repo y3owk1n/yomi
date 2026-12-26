@@ -748,6 +748,31 @@ func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
 	expectEach(t, "testdata/fixtures/spelled@2x.png", 1, []string{"Größe der Straße", "schließen heißt", "İstanbul İzmir"})
 }
 
+// TestEngine_Read_ReadsAStopAfterR reads the full stops of words that end in r, and a
+// comma. They once were lost under the arm of the r. A plain four gains none.
+func TestEngine_Read_ReadsAStopAfterR(t *testing.T) {
+	for _, tt := range []struct {
+		frame string
+		scale float64
+		want  []string
+	}{
+		{"stop-after-r@1x.png", 1, []string{"after. number. user. never."}},
+		{"stop-after-r@2x.png", 2, []string{"under or her four \n", "under. or. her. four."}},
+		{"comma-after-r@2x.png", 2, []string{"cursor,"}},
+	} {
+		lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/"+tt.frame), tt.scale)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := text(lines)
+		for _, want := range tt.want {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: read %q, want it to hold %q", tt.frame, got, want)
+			}
+		}
+	}
+}
+
 // TestEngine_Read_ReadsSoAndS0 reads both, which once came back as sO.
 func TestEngine_Read_ReadsSoAndS0(t *testing.T) {
 	expectEach(t, "testdata/fixtures/so-and-s0@2x.png", 1, []string{"so it runs", "let s0 = 1"})
