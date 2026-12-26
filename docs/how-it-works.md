@@ -211,7 +211,8 @@ with the page's main family when the margin is small, which catches display type
 the router rarely saw.
 
 A short Indic line read at under 0.9 is read again from taller crops, as Arabic is,
-and the new read stays when it is surer by 0.1.
+and the new read stays when it is surer by 0.1. So is a Latin word up to 64 pixels
+wide read at 0.45 to 0.9, when its new read is at least 0.85 and drops no character.
 
 A short line that its first recognizer reads as nothing is mostly an icon. The other
 recognizer's read is kept only if it has two letters and is at least 0.85 sure.

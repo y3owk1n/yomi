@@ -662,6 +662,23 @@ Rejected:
 - The same for Southeast Asian scripts, which won 7 and lost 7, and for Armenian and
   Georgian, which won 6 and lost 3.
 
+**Short Latin words are read again (2026-12-26).** A word alone in small type often read
+unsurely, so as SO, us as uS and a as @. The taller crops that Arabic and Hindi use read
+most of them right. A Latin word up to 64 prepared pixels wide, read at 0.45 to 0.9, is now
+read from them too. The new read stays when it is surer by 0.1, at 0.85 or more, and has as
+many characters. The Latin, code and Linux development sets won 17 words and lost 1, a V in
+11 px type, and no other set changed. The real captures read the same characters. On 48 pages
+of short words rendered after the limits were set, 34 more of 576 read right. An English page
+takes 1 to 3% more CPU.
+
+Rejected:
+
+- Words up to 192 pixels wide at any sureness. They won 1 more and took 34% more CPU on pages
+  with photos, whose scraps read as unsure Latin.
+- No floor at 0.85. OK in 11 px type then read as Cyrillic.
+- The same limits for Indic scripts. They lost 21 words there and won 10, since a wrong first
+  read often has a sign too many.
+
 **Not adopted: mending the bar of bold Hindi (2026-12-26).** The bar over a bold Hindi word is
 two or three rows of one luma, which the finder takes for background, so the signs above come
 apart from their word. Marking a flat run of 24 to 120 pixels between strokes as ink read 14 to

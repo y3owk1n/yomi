@@ -31,10 +31,8 @@ func (p *page) read(i int, l prepared) []Word {
 	if family == "rtl" && !p.region {
 		l, r = p.tallRead(i, l, r)
 	}
-	if family == "indic" && !p.region && l.w <= tallWide && r.sureness() < indicDoubt {
-		if q, t := p.tallRead(i, l, r); t.sureness() > r.sureness()+indicLead {
-			l, r = q, t
-		}
+	if !p.region && (family == "indic" || r.by == p.base) {
+		l, r = p.shortRead(i, l, r)
 	}
 	if r.by == p.base && !p.region {
 		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
@@ -59,12 +57,38 @@ func (p *page) read(i int, l prepared) []Word {
 // family read nothing.
 const besideNothing = 0.85
 
-// A short Indic line read at under indicDoubt is read again from taller crops, since
-// the signs above bold letters can be cut off. The new read must be surer by indicLead.
+// A short line is read again from taller crops when its reading is under
+// shortDoubt. The new reading stays when it is surer by over shortLead.
 const (
-	indicDoubt = 0.9
-	indicLead  = 0.1
+	shortDoubt = 0.9
+	shortLead  = 0.1
 )
+
+// A Latin line is read again up to wordWide prepared pixels wide and from wordDoubt,
+// since photos hold many unsure scraps. Its new reading must be at least wordSure.
+const (
+	wordWide  = 64
+	wordDoubt = 0.45
+	wordSure  = 0.85
+)
+
+// shortRead returns the reading of Latin or Indic line i that stays, with the line it
+// came from. The first crop can cut off the signs above bold Hindi letters, and
+// makes a small Latin a read as @. A Latin word must not lose a character.
+func (p *page) shortRead(i int, l prepared, r reading) (prepared, reading) {
+	latin, sure := r.by == p.base, r.sureness()
+	if sure >= shortDoubt || l.w > tallWide || latin && (l.w > wordWide || sure < wordDoubt) {
+		return l, r
+	}
+	q, t := p.tallRead(i, l, r)
+	if t.sureness() <= sure+shortLead {
+		return l, r
+	}
+	if latin && (t.sureness() < wordSure || t.count(notSpace) < r.count(notSpace)) {
+		return l, r
+	}
+	return q, t
+}
 
 // recognize returns the surest reading of l, and for a line it reads as Latin
 // the probability of its least sure character, else 1. The reading is of no
