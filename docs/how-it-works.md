@@ -33,7 +33,8 @@ else the finder looks for such fills, and for tags and small buttons. A fill is 
 of one luma, 11 to 64 pixels tall, with the page past both sides and text across it. A
 selection of several lines is a band for each line. Every pixel of a fill gets the luma
 that is as far from the page's as it was from the fill's, so the line looks as it
-would unselected.
+would unselected. A fill with round corners counts when it is wider than tall and its
+text is within 9 pixels of both ends, as on a marked word. A button has more room.
 
 **Gradients.** A gradient has no one background luma for a row to compare with. The
 finder measures the backgrounds in blocks of 8 pixels, follows each gradient behind

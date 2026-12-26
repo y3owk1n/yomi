@@ -1759,6 +1759,28 @@ A round fill counts only when its text is within 6 pixels of both ends. Without 
 also took out buttons and selected rows, which read fine. That changed the crops of other
 lines on the page, and the rendered sets won 227 words and lost 181.
 
+**Marks with room and rounder corners (2026-12-26).** Neru's test page has "Violet" in the
+page's dark on a gold mark, with 7 pixels of room beside the word, and yomi missed the word.
+Five checks each failed some marks, on a page of 300 of them in eight colours:
+
+- The page was looked for 2 pixels past the fill. A round corner blends up to 3.
+- A fill's sides were those of its first clean row, which is still in the corner. It ended
+  where the mark got wider. The sides now follow the corners out.
+- The corners counted as text, and the outermost column had to be mostly fill.
+- The feet of letters in the page's luma could end a fill halfway down.
+- The page between two marks on a line could pass as a fill. The marks now come first.
+
+The reader also left the corners in when a line's crop is shorter than its mark. Text can now
+have 9 pixels of room, not 6. At both scales 500 of 600 marked words read right, from 356. Of the
+120 roundest, 96 do, from 35. On lines with two marks, 1,043 of 1,080 words read
+right, from 926. Most of the misses left are white words on pale yellow.
+
+No word changed on the 14 development sets. The selected text pages read 2,992 words, from
+2,953, and the real captures lost one stray character. The time per read did not change.
+
+Rejected: 10 pixels of room. It read 515 marked words, but took toolbar buttons for marks,
+which lost 3 characters on the Finder capture and added 6 strays.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for
