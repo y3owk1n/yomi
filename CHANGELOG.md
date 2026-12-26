@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.4](https://github.com/y3owk1n/yomi/compare/v0.1.3...v0.1.4) (2026-12-26)
+
+
+### Features
+
+* **models:** read more words with Arabic vowel signs ([#63](https://github.com/y3owk1n/yomi/issues/63)) ([8a5334c](https://github.com/y3owk1n/yomi/commit/8a5334c403067565ba405a744d2b5cfb5035eb87))
+* **models:** read the German ß and the Turkish İ ([#67](https://github.com/y3owk1n/yomi/issues/67)) ([8c7e2ff](https://github.com/y3owk1n/yomi/commit/8c7e2ffa456a61dcf7b609d0308dc7a056e00b0c))
+
+
+### Bug Fixes
+
+* keep the full stop after a last r ([#69](https://github.com/y3owk1n/yomi/issues/69)) ([0f25a62](https://github.com/y3owk1n/yomi/commit/0f25a627562aef206cac3f045aaeaa51bd69efa7))
+* read a headword with a false İ again ([#71](https://github.com/y3owk1n/yomi/issues/71)) ([49a8730](https://github.com/y3owk1n/yomi/commit/49a87303f063572deb12ed5c8cbd96166b3913b8))
+* read bold headings on a gradient ([#57](https://github.com/y3owk1n/yomi/issues/57)) ([00fd117](https://github.com/y3owk1n/yomi/commit/00fd117f5061b3099df43941c33484321eafb9fa))
+* read both slashes of a web address ([#66](https://github.com/y3owk1n/yomi/issues/66)) ([35947dc](https://github.com/y3owk1n/yomi/commit/35947dc90e6b22cdd20998d397a6ca4cab41b512))
+* read more Arabic vowel signs ([#59](https://github.com/y3owk1n/yomi/issues/59)) ([2fb1500](https://github.com/y3owk1n/yomi/commit/2fb1500866c09a36883d9770302a4aad5027209d))
+* read more words with several Arabic vowel signs ([#62](https://github.com/y3owk1n/yomi/issues/62)) ([2a3ce3d](https://github.com/y3owk1n/yomi/commit/2a3ce3dd0c208efd97bb6eb9f9d9e43218ba9d8b))
+* read the capital I inside names ([#65](https://github.com/y3owk1n/yomi/issues/65)) ([704a7e8](https://github.com/y3owk1n/yomi/commit/704a7e8ec7add206afb5c2ccab12cedd3ef89cb3))
+* read words on marks with round corners ([#60](https://github.com/y3owk1n/yomi/issues/60)) ([5240c81](https://github.com/y3owk1n/yomi/commit/5240c81b374c0a16d692b9b2e900924d1f76f5f2))
+* stop adding vowel signs to plain Arabic words ([#64](https://github.com/y3owk1n/yomi/issues/64)) ([bc741fc](https://github.com/y3owk1n/yomi/commit/bc741fcf44e02e391705f9f1dfe0d6c257e3e0d5))
+* tell the word so from the name s0 ([#68](https://github.com/y3owk1n/yomi/issues/68)) ([db2d5fa](https://github.com/y3owk1n/yomi/commit/db2d5faa0307779a306eab54b18672db277b77fb))
+
 ## [0.1.3](https://github.com/y3owk1n/yomi/compare/v0.1.2...v0.1.3) (2026-12-25)
 
 
