@@ -748,6 +748,21 @@ func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
 	expectEach(t, "testdata/fixtures/spelled@2x.png", 1, []string{"Größe der Straße", "schließen heißt", "İstanbul İzmir"})
 }
 
+// TestEngine_Read_ReadsAStopAfterR reads four. with its full stop, which once was lost
+// under the arm of the r, and adds none to the plain four above it.
+func TestEngine_Read_ReadsAStopAfterR(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/stop-after-r@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := text(lines)
+	for _, want := range []string{"under or her four \n", "under. or. her. four."} {
+		if !strings.Contains(got, want) {
+			t.Errorf("read %q, want it to hold %q", got, want)
+		}
+	}
+}
+
 // TestEngine_Read_ReadsSoAndS0 reads both, which once came back as sO.
 func TestEngine_Read_ReadsSoAndS0(t *testing.T) {
 	expectEach(t, "testdata/fixtures/so-and-s0@2x.png", 1, []string{"so it runs", "let s0 = 1"})
