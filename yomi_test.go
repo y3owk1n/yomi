@@ -916,6 +916,22 @@ func TestEngine_Read_ReadsVowelSignsOnASureLine(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_AddsNoVowelSignToAPlainWord reads وبالإضافة, which has no vowel
+// sign, with the recognizer for them. It once came back as وبالإِضافة.
+func TestEngine_Read_AddsNoVowelSignToAPlainWord(t *testing.T) {
+	m, err := rtlmarks.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := routedEngine(t, yomi.WithModel(m)).Read(context.Background(), loadFrame(t, "testdata/fixtures/arabic-plain@2x.png"), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Fields(text(lines)), "وبالإضافة"; !slices.Contains(got, want) {
+		t.Errorf("did not read %q; read: %q", want, got)
+	}
+}
+
 // TestEngine_Read_ReadsAWordWithManyVowelSigns reads two words with a sign on most
 // letters. كِتَابٌ once came back as كثات.
 func TestEngine_Read_ReadsAWordWithManyVowelSigns(t *testing.T) {
