@@ -765,6 +765,12 @@ func TestEngine_Read_KeepsLinesWholeAtCommas(t *testing.T) {
 	})
 }
 
+// TestEngine_Read_KeepsTheLastComma reads lines that end in a comma tall enough to pass
+// for a letter. It once went missing.
+func TestEngine_Read_KeepsTheLastComma(t *testing.T) {
+	expectEach(t, "testdata/fixtures/last-comma@1x.png", 1, []string{"into,", "go,", "line,"})
+}
+
 // TestEngine_Read_ReadsGermanAndTurkishLetters reads ß and İ. Größe once read as Grö8e
 // and İstanbul as istanbul.
 func TestEngine_Read_ReadsGermanAndTurkishLetters(t *testing.T) {
