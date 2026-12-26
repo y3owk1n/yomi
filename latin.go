@@ -4,15 +4,15 @@ import (
 	"image"
 	"math"
 	"slices"
+	"strings"
 	"unicode"
 
 	"github.com/y3owk1n/yomi/internal/linefind"
 )
 
 const (
-	// stripDoubt is the probability of a letter under which latinStrips reads its
-	// run again. It always reads a run with a digit or a mark again.
-	stripDoubt = 0.98
+	// stripSure is how sure a read must be that only adds to the first one.
+	stripSure = 0.93
 	// stripPad is the background on each side of a strip, in logical pixels.
 	stripPad = 8
 	// stripInk is the least share of a strip that its text covers.
@@ -43,19 +43,29 @@ func (p *page) latinStrips(l prepared, r reading, words []Word) []Word {
 		for first < last && !isAlnum(text[last-1]) {
 			last--
 		}
-		if first == 0 && last == len(text) || !doubtful(r, text[first:last], at[first:last]) {
+		if first == 0 && last == len(text) || !readable(text[first:last]) {
 			continue
 		}
 		if blank == nil {
 			blank = blankColumns(l.x, l.w)
 		}
 		// cut returns the middle of the gap between character k and the next, or -1
-		// when they touch. endMark can put a mark past the last column.
+		// when they touch. A step can come just before the ink of its character, and
+		// endMark can put a mark past the last column.
 		stride := r.by.net.Stride
 		cut := func(k int) int {
 			from, to := widestBlank(blank, (at[k]+1)*stride, max(at[k+1], at[k]+2)*stride)
 			if from >= len(blank) || !blank[from] {
+				from, to = widestBlank(blank, at[k]*stride, (at[k+1]+1)*stride)
+			}
+			if from >= len(blank) || !blank[from] {
 				return -1
+			}
+			for from > 0 && blank[from-1] {
+				from--
+			}
+			for to < len(blank) && blank[to] {
+				to++
 			}
 			return (from + to) / 2
 		}
@@ -70,24 +80,25 @@ func (p *page) latinStrips(l prepared, r reading, words []Word) []Word {
 			continue
 		}
 		s := p.readStrip(l, from, to)
-		if s.sure >= (reading{r.by, r.steps[at[first] : at[last-1]+1]}).sureness() && s.fits(text[first:last]) {
+		run := text[first:last]
+		surer := s.sure >= (reading{r.by, r.steps[at[first] : at[last-1]+1]}).sureness()
+		if s.fits(run) && (surer || s.sure >= stripSure && s.adds(run)) {
 			words = s.splice(words)
 		}
 	}
 	return words
 }
 
-// doubtful reports whether a run of Latin that r read as text, at steps at, is worth
-// another read. A single letter gives the base model too little to go by.
-func doubtful(r reading, text []rune, at []int) bool {
-	letters, doubt := 0, false
-	for k, c := range text {
+// readable reports whether text, a run of ASCII, is enough for the base model to go by.
+// A single letter is not, with digits or without.
+func readable(text []rune) bool {
+	letters := 0
+	for _, c := range text {
 		if unicode.IsLetter(c) {
 			letters++
 		}
-		doubt = doubt || !unicode.IsLetter(c) || r.steps[at[k]].Prob < stripDoubt
 	}
-	return letters >= 2 && doubt
+	return letters >= 2 || letters == 0 && len(text) >= 2
 }
 
 // strip is a part of a line read as a line of its own, from x0 to x1 in logical pixels.
@@ -157,16 +168,37 @@ func padded(img *image.RGBA, r image.Rectangle, pad int) *image.RGBA {
 }
 
 // fits reports whether s may replace text, the first read of it. It must differ, be about
-// as long, and have the same first and last characters. Then no edge of a neighbour is in
-// it and no letter was cut off.
+// as long, lose no full stop and have the same first and last characters. Then no edge of
+// a neighbour is in it and no letter was cut off.
 func (s strip) fits(text []rune) bool {
-	var got []rune
-	for _, w := range s.words {
-		got = append(got, []rune(w.Text)...)
-	}
+	got := s.text()
 	slack := max(2, len(text)/4)
-	return len(got) > 0 && !slices.Equal(got, text) && got[0] == text[0] && got[len(got)-1] == text[len(text)-1] &&
+	return len(got) > 0 && !slices.Equal(got, text) && innerStops(got) >= innerStops(text) && got[0] == text[0] && got[len(got)-1] == text[len(text)-1] &&
 		len(got) >= len(text)-slack && len(got) <= len(text)+slack
+}
+
+// adds reports whether s has all of text and more. The first read more often misses a
+// thin character, as the full stop in report.pdf, than the second one makes one up.
+func (s strip) adds(text []rune) bool {
+	n := 0
+	for _, c := range s.text() {
+		switch {
+		case n < len(text) && c == text[n]:
+			n++
+		case !isAlnum(c) && !strings.ContainsRune("./-_@", c):
+			return false
+		}
+	}
+	return n == len(text)
+}
+
+// text returns the characters of s, without its spaces.
+func (s strip) text() []rune {
+	var out []rune
+	for _, w := range s.words {
+		out = append(out, []rune(w.Text)...)
+	}
+	return out
 }
 
 // splice returns words with those of s in place of the characters it covers. A word that
@@ -212,4 +244,15 @@ func (w Word) slice(a, b int) Word {
 // glue returns a and b, side by side, as one word.
 func glue(a, b Word) Word {
 	return Word{a.Text + b.Text, a.Box.Union(b.Box), slices.Concat(a.Chars, b.Chars), min(a.Confidence, b.Confidence)}
+}
+
+// innerStops returns how many full stops text has between two letters or digits.
+func innerStops(text []rune) int {
+	n := 0
+	for i := 1; i+1 < len(text); i++ {
+		if text[i] == '.' && isAlnum(text[i-1]) && isAlnum(text[i+1]) {
+			n++
+		}
+	}
+	return n
 }
