@@ -78,6 +78,42 @@ func (r reading) last() int {
 	return last
 }
 
+// oneStop returns r with one mark where a full stop and an ellipsis were read side by
+// side. After a space that is the ellipsis, else the surer of the two. Its probability
+// is the surer one's, since both say that there are dots.
+func (r reading) oneStop() reading {
+	var steps []nn.Step
+	at, prior, before := 0, ' ', ' ' // before is the last character, prior the one before it
+	for j, c := range r.chars {
+		if c != '.' && c != '…' || before != '.' && before != '…' || c == before {
+			at, prior, before = j, before, c
+			continue
+		}
+		if steps == nil {
+			steps = slices.Clone(r.steps)
+		}
+		prob := max(steps[at].Prob, steps[j].Prob)
+		if prior == ' ' && before == '…' || prior != ' ' && steps[at].Prob >= steps[j].Prob {
+			clearRun(steps, j)
+		} else {
+			clearRun(steps, at)
+			at, before = j, c
+		}
+		steps[at].Prob = prob
+	}
+	if steps == nil {
+		return r
+	}
+	return reading{r.by, steps}
+}
+
+// clearRun makes the steps of the character that starts at step j blank.
+func clearRun(steps []nn.Step, j int) {
+	for class := steps[j].Class; j < len(steps) && steps[j].Class == class; j++ {
+		steps[j].Class = 0
+	}
+}
+
 // plainLatin reports whether only ASCII letters, digits and spaces were read,
 // at a sureness of 0.8 or more.
 func (r reading) plainLatin() bool {

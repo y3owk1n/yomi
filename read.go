@@ -44,7 +44,7 @@ func (p *page) read(i int, l prepared) []Word {
 		r = p.latinRuns(l, r)
 	}
 	if family == "cjk" || family == "western" {
-		r = endMark(l, r)
+		r = endMark(l, r).oneStop()
 	}
 	words := p.words(i, l, r)
 	if (r.by == p.base || family == phoneticFamily) && !p.region {

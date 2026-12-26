@@ -785,6 +785,14 @@ of full ink missed the thin strokes of small type, and turned a no into n0. Geor
 its 0 as tall as an o, so there s0 reads as so. After a capital or a t the rule does not
 run, since those are tall too.
 
+**A full stop or an ellipsis, not both (2026-12-26).** The dots at the end of a line could
+read as both, as in "uniquely .…". No page of the development sets has the two side by side,
+and yomi read them so on 4 lines there. Now one stays. After a space that is the ellipsis,
+since a full stop follows a letter, else it is the surer of the two. The development sets won
+3 words and lost none, and the real captures did not change. On 60 pages of lines that end in
+one of the marks, 7 of 540 lines had both, and all 7 now read right. Keeping the surer mark
+after a space too got 3 of the 7 wrong.
+
 **A web address has two slashes (2026-12-26).** https://go.dev often read as https:/go.dev, as
 the training text has no links. The missing slash now goes in after http: and https:. On
 new pages in eight Mac fonts, 467 of 594 links read exactly, up from 241. The development
