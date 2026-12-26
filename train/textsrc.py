@@ -5,7 +5,9 @@ words with the tokens UI text is full of (numbers, dates, versions, paths,
 identifiers, acronyms, signs) and with random strings, so the model learns
 letters rather than a word list.
 """
+import functools
 import random
+import re
 import unicodedata
 import zlib
 
@@ -73,6 +75,11 @@ class Words:
         return self.words[min(len(self.words) - 1, int(len(self.words) * rng.random() ** 2.5))]
 
 
+def _upper(w, lang):
+    # Turkish i keeps its dot as a capital.
+    return (w.replace("i", "İ") if lang == "tr" else w).upper()
+
+
 def _case(rng, w, lang):
     r = rng.random()
     if r < 0.55:
@@ -80,8 +87,8 @@ def _case(rng, w, lang):
     if r < 0.88:
         # Georgian capitals (Mtavruli) set whole words in headings, never the
         # first letter of a sentence or a name.
-        return w if "\u10d0" <= w[:1] <= "\u10ff" else w[:1].upper() + w[1:]
-    up = w.upper()
+        return w if "\u10d0" <= w[:1] <= "\u10ff" else _upper(w[:1], lang) + w[1:]
+    up = _upper(w, lang)
     if lang == "el":  # Greek capitals drop the accent in all-caps text
         up = "".join(c for c in unicodedata.normalize("NFD", up) if unicodedata.category(c) != "Mn")
         up = unicodedata.normalize("NFC", up)
@@ -217,6 +224,74 @@ def line(rng, langs, charset, split="train", n=None):
         out[0] = {"?": "¿", "!": "¡"}[mark] + out[0]
         out[-1] = out[-1].rstrip(".,:;!?") + mark
     return " ".join(out)
+
+
+# What wordfreq's word lists lose. It writes ß as ss, i for İ and ' for ’.
+SPELLED_LANGS = {"de": 5, "tr": 4, "en": 6, "fr": 2, "it": 2, "ro": 1, "uk": 1, "ca": 0.5, "nl": 0.5}
+_SPELLED = {
+    "de": lambda w: "ß" in w,
+    "tr": lambda w: w[0] == "i" or "'" in w,
+    "ro": lambda w: "ș" in w,
+}
+_HOSTS = "com org net io dev de fr it com.tr co.uk edu gov app".split()
+_DOUBLED = ":: // == && || -- ;; ... ++ << >> ?? ** __".split()
+
+
+@functools.lru_cache(maxsize=None)
+def _spelled_words(lang, split, charset):
+    """A language's words, and those of them that wordfreq would misspell."""
+    words = Words(lang, split, charset)
+    if lang != "de":
+        return words, [w for w in words.words if _SPELLED.get(lang, lambda w: "'" in w)(w)]
+    # The Wikipedia list keeps the case of a word, and its ß.
+    return words, [w for w in _wiki("de", None) if "ß" in w and all(c in charset for c in w)
+                   and _held_out(w.lower()) == (split == "heldout")]
+
+
+def _link(rng, words):
+    parts = [words.pick(rng).lower().replace("'", "") for _ in range(rng.randint(1, 4))]
+    host = rng.choice(["", "", "www.", "docs."]) + parts[0] + "." + rng.choice(_HOSTS)
+    if rng.random() < 0.1:
+        host = f"localhost:{rng.randint(1000, 9999)}"
+    path = "/".join([""] + parts[1:]) + rng.choice(["", "", "/", ".html", f"?id={rng.randint(1, 999)}"])
+    return rng.choice(["https", "https", "https", "http"]) + "://" + host + path
+
+
+def _curl(rng, text):
+    return re.sub(r"(?<=\w)'(?=\w)", "’", text) if rng.random() < 0.6 else text
+
+
+def spelled_line(rng, langs, charset, split="train", n=None):
+    """One line heavy in the spellings wordfreq loses, in links and in the
+    doubled marks of code."""
+    names, weights = zip(*langs.items())
+    lang = rng.choices(names, weights)[0]
+    words, lost = _spelled_words(lang, split, frozenset(charset))
+    if n is None and rng.random() < 0.35:
+        # A sentence, in lower case as most text is. word_token sets half its words in capitals.
+        # The power makes half of them among the 500 most common words.
+        out = [words.words[int(len(words.words) * rng.random() ** 6)] for _ in range(rng.randint(2, 9))]
+        if rng.random() < 0.4:
+            out[0] = _upper(out[0][:1], lang) + out[0][1:]
+        out[-1] += rng.choice(["", "", ".", ",", ":"])
+        return _curl(rng, " ".join(out))
+    out = []
+    for _ in range(n or rng.choice([1, 1, 1, 2, 2, 3, 3, 4, 5, 6])):
+        r = rng.random()
+        if r < 0.06:
+            out.append(_link(rng, Words("en", split, charset)))
+        elif r < 0.14:
+            a, b = words.pick(rng), words.pick(rng)
+            out.append(rng.choice([a + rng.choice(_DOUBLED) + b, rng.choice(_DOUBLED), a + b.capitalize()]))
+        elif r < 0.24:
+            out.append(ui_token(rng, words))
+        elif r < 0.60 and lost:
+            w = lost[int(len(lost) * rng.random() ** 1.5)]
+            # The Wikipedia list has a word's own capitals.
+            out.append(w if lang == "de" and rng.random() < 0.8 else _case(rng, w, lang))
+        else:
+            out.append(word_token(rng, words))
+    return "".join(c for c in _curl(rng, " ".join(out)) if c in charset or c == " ")
 
 
 # CJK lines. wordfreq's zh list is Simplified, and OpenCC converts it to

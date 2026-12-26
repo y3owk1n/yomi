@@ -138,8 +138,14 @@ out, and lines beside a real character at the same distance, which it keeps. `ic
 lists the icons, from Lucide and Bootstrap. Leave GitHub's Octicons out of training. They
 are the test of icons the model never saw.
 
-The western model that ships averages two models' weights. A fine-tune on both families'
-lines and western's own counts for 75%, and the model before it for 25%.
+The `western-spelled` family renders what wordfreq's word lists lose. They write ß as ss, İ
+as i and ’ as '. It also has links, doubled marks and lowercase sentences. Run
+`ARTICLES=5000 wikitext.py de` first to fetch words with ß.
+
+The western model that ships averages four models' weights. Three are rounds of a fine-tune
+on these families, western's own lines and the western page sets, at 20, 25 and 50%. The
+model before them counts for 5%. Leave out the page sets and the model reads the edges of
+buttons as brackets. A larger share of the older model loses ß and İ.
 
 The Southeast Asian model that ships is averaged the same way. A fine-tune on `sea-tight`
 lines, the page sets and the family's own lines counts for 75%.

@@ -50,6 +50,10 @@ func (p *page) read(i int, l prepared) []Word {
 	return words
 }
 
+// besideNothing is the sureness a family needs for a word where the router's
+// family read nothing.
+const besideNothing = 0.85
+
 // recognize returns the surest reading of l, and for a line it reads as Latin
 // the probability of its least sure character, else 1. The reading is of no
 // recognizer when none was tried.
@@ -57,19 +61,28 @@ func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 	var (
 		sure float64
 		base reading // the base model's, if it was tried
+		// nothing is whether the router's family read a short line as nothing.
+		nothing bool
 	)
 	tried := p.pick(l.route, l.w, p.families)
 	for k, m := range tried {
+		if nothing && m.net.Family == "cjk" {
+			continue // cjkLabel reads such a line
+		}
 		c := m.read(l.x, l.w)
 		v := c.sureness()
 		if m == p.base {
 			base = c
 		}
-		// A short line the router's family reads as nothing is an icon or a
-		// mark, and the page's main family would read it as characters. Only
-		// cjkLabel reads it further.
+		// A short line the router's family reads as nothing is mostly an icon or a
+		// mark, and the page's main family would read it as characters. That family
+		// must be sure of a word there.
 		if k == 0 && v == 0 && l.w < pageWidth {
-			break
+			nothing = true
+			continue
+		}
+		if nothing && (v < besideNothing || c.count(unicode.IsLetter) < 2) {
+			continue
 		}
 		if m.net.Family == "cjk" && c.count(isCJK) >= 2 {
 			v += cjkLead
@@ -416,7 +429,8 @@ func (s *sides) with(large []Word) []Word {
 }
 
 // mixedCase reports whether w has a capital after a small letter, or two
-// capitals and a small letter.
+// capitals and a small letter. An @ counts as a small letter, since a and e read
+// as it in a crop too low, as in @XCUS@.
 func mixedCase(w Word) bool {
 	upper, lower := 0, false
 	for _, r := range w.Text {
@@ -426,7 +440,7 @@ func mixedCase(w Word) bool {
 			}
 			upper++
 		}
-		lower = lower || unicode.IsLower(r)
+		lower = lower || unicode.IsLower(r) || r == '@'
 	}
 	return upper > 1 && lower
 }

@@ -5,8 +5,8 @@ from functools import partial
 
 from charsets import ASCII, CAUCASIAN_ETHIOPIC, CJK, INDIC, PHONETIC, RTL, SEA, WESTERN
 from synth import Generator, fonts
-from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, WESTERN_LANGS, cjk_line,
-                     line, phonetic_line, rtl_label, rtl_line, rtl_marked_line)
+from textsrc import (CAUCASIAN_ETHIOPIC_LANGS, CJK_LANGS, INDIC_LANGS, RTL_LANGS, SEA_LANGS, SPELLED_LANGS,
+                     WESTERN_LANGS, cjk_line, line, phonetic_line, rtl_label, rtl_line, rtl_marked_line, spelled_line)
 
 # name: (charset, languages, line generator, {split: font folders})
 # Families in SHAPED render through HarfBuzz, and their labels run in visual
@@ -18,6 +18,9 @@ FAMILIES = {
     # model. The western set draws few, none in display fonts or with the
     # joined fi and fl that browsers set.
     "western-headline": (WESTERN, WESTERN_LANGS, line, {"train": ["train", "display", "web"], "heldout": ["heldout"]}),
+    # The letters and marks wordfreq's lists lose, such as ß, İ and ’, and links, for
+    # fine-tuning the western model. The western set has none of them.
+    "western-spelled": (WESTERN, SPELLED_LANGS, spelled_line, {"train": ["train", "web"], "heldout": ["heldout"]}),
     # Labels beside picture icons, and icons alone, for fine-tuning the western
     # model to read nothing where an icon is.
     "western-icons": (WESTERN, WESTERN_LANGS, line, {"train": ["train"], "heldout": ["heldout"]}),

@@ -204,6 +204,9 @@ since the western model reads those characters as nothing. Wide lines also read
 with the page's main family when the margin is small, which catches display type
 the router rarely saw.
 
+A short line that its first recognizer reads as nothing is mostly an icon. The other
+recognizer's read is kept only if it has two letters and is at least 0.85 sure.
+
 ## Recognize
 
 Each recognizer is a small convolutional network with CTC decoding, from 0.2

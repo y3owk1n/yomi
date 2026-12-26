@@ -1114,6 +1114,70 @@ Not adopted:
 - Dropping a reread that changes a word read at 0.99 or over. It lost headword words, and the
   names read the same.
 
+**A western model that reads ß and İ (2026-12-26).** The model had an output for both and
+never read either. wordfreq writes ß as ss and İ as i, so neither was in 250,000 training
+lines. Its words also have ' for ’, and no line had a link. A new family, `western-spelled`,
+draws all of these, with German words from Wikipedia.
+
+The model trained 19,000 steps in four rounds. The shipped weights are 20, 25 and 50% of
+rounds three, two and four, and 5% of the model before. The network and its file are the
+same size.
+
+| Read exactly at 2x, words not in training | Before | After |
+|---|---|---|
+| German words with ß | 0 of 378 | 369 |
+| Turkish words with İ | 0 of 738 | 567 |
+| Words with ’ inside | 88 of 646 | 541 |
+| Words with ' or in quotes | 201 of 245 | 211 |
+| Links | 244 of 297 | 274 |
+
+| | Before | After |
+|---|---|---|
+| Characters right in the real captures | 23,477 of 24,700 | 23,452 |
+| Strays in the real captures | 2,134 | 2,071 |
+| Icons read as characters | 51 | 41 |
+
+Of the 25 characters lost, 9 are in a line that the edge of the window cuts and 11 are in
+Hindi, most of them over a picture. The development sets won 405 words and lost 227. Code won 9
+and lost 12. On the Western sets and in the captures no word without a ß or İ was read with
+one. On the Western sets 27 words without a ’ were read with one, up from 8.
+
+The dictionary headword pages won 481 words and lost 523. The large headwords won 118 and
+lost 118. Words joined to a neighbour, as in ·noun, won 81 and lost 135. Lone signs such as
+/ won 79 and lost 106. Misread words won 321 and lost 282. These pages also read İ in 89
+words that have none, as in COnCİSe for concise. The old model misread 77 of them too.
+
+The new model is surer that a short Arabic word is nothing, as it reads an icon, and a short
+line that the router's first family read as nothing was not read again. Now the runner-up's
+read stays if it has two letters and is at least 0.85 sure. CJK is left out, since cjkLabel
+reads those lines. On the Arabic, Persian, Hebrew and Urdu sets the model alone won 5 words
+and lost 18. With the rule they won 18 and lost 8, and strays in the captures did not
+change. A floor of 0.95 won 4 fewer.
+
+Time per read rose 5% on an Arabic news page, which now reads those lines twice. It stayed
+within 3% on an English and a Chinese page. Memory did not rise.
+
+The held-out websites and rendered sets were scored twice, with the model alone and with
+this rule. The model alone won 116 words and lost 120, and the final version won 117 and
+lost 120. The websites won 93 and lost 83. The rendered sets of other scripts won 24 and
+lost 37, so the rule's gain did not show there. It was chosen on the development sets.
+
+In a crop too low, the model reads e and a as @, as in @XCUS@ for excuse. That now counts as
+mixed case, so the line is read again.
+
+Rejected:
+
+- The first round alone. In small type it read is as iS and İs.
+- The second round alone. It had no page sets, and read the edge of a button as [ or |.
+- More of the old model. At 40% no ß or İ was left, even with the new output rows for the
+  two letters. At 10% a repository test failed.
+
+Known gaps:
+
+- In the Mac's system font ’ still reads as ' in some words. ẞ is not in the alphabet.
+- A short Arabic word can read as one Latin letter with a sureness of 0.99, as جزر does as J.
+- In code at 11 px, a lone a read as @ twice.
+
 **Not adopted: a western model trained on lines of two type sizes (2026-12-25).** The finder
 sizes the crop of such a line by its smaller text. In that crop the o of a headword stands as
 tall as an O does in other lines. The western model's first read was right on 207 of 2,655
