@@ -1594,6 +1594,15 @@ func TestEngine_Read_ReadsAHeadingOnAGradient(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAHeadingInABanner reads a bold heading in a gradient banner on
+// a dark page, sharp and enlarged from 1x. It once read as "Me eo ne oae voe" and as
+// "Velcome" beside "back, Violet".
+func TestEngine_Read_ReadsAHeadingInABanner(t *testing.T) {
+	for _, path := range []string{"testdata/fixtures/gradient-banner@2x.png", "testdata/fixtures/gradient-banner-soft@2x.png"} {
+		expectEach(t, path, 1, []string{"Welcome back, Violet"})
+	}
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

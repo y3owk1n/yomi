@@ -1716,6 +1716,35 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**Headings in a banner read whole (2026-12-27).** "Welcome back, Violet" in 44 px bold white on a
+gradient read as "Me eo ne oae voe" in a window 723 points wide. The gradient was found and taken
+out correctly. The finder then took the wide strokes for background, as it can on any plain colour.
+The search on a smaller frame finds such headings, but four things kept it from this one.
+
+- It started only from pieces that overlap. Here one line had the whole heading with a crop as tight
+  as its ink, and on a softer copy two lines stood side by side. It now also starts from each single
+  line of 30 px or more.
+- It read a line again only when it had two pieces. It now reads a single line again when some of
+  its ink was missing or its blobs are pieces of glyphs.
+- The ground had to be plain for half a letter around the heading, which is past the edge of most
+  banners. A quarter is now enough too.
+- The first line it found won over a wider one. The widest now does.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 216 on gradients, 28 to 56 px, windows 700 to 1000 points wide | 161 | 181 |
+| 72 on one flat colour | 59 | 62 |
+| 72 on the page | 61 | 65 |
+| 160 in 8 fonts, 36 to 96 px | 132 | 137 |
+
+The first three rows lost no heading, and the last lost one, a j read as įj. The rendered sets read
+the same, and yomi reads 23,478 characters of the real captures,
+up from 23,477. Pages with a large heading to read again
+took 4 to 8% more CPU time. Others did not change beyond the noise of the timing.
+
+Rejected: asking only for the quarter ring. Next to 80 px type it holds strokes that the finder
+missed, and 22 of 100 pages with a heading that read right before lost it.
+
 **Not adopted: Kai and Fangsong faces for the CJK model (2026-12-27).** Lines in Kaiti SC, Kaiti
 TC and STFangsong read far worse than in other Chinese fonts. Three rounds of 3,000 steps from the
 shipped model each added 150,000 lines in brush faces. All three read those fonts better and
