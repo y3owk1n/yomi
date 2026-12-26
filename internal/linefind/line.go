@@ -167,13 +167,10 @@ func group(big, small []blob, p Params) (lines []line, loose []blob) {
 // markN is the most glyphs a line of marks has. A longer one may be small text.
 const markN = 4
 
-// joinMarks folds each line of marks into the nearest row above or below it. gap
-// returns how far a row is from a line, and whether that may be marks of the row. The
-// vowel signs and stacked marks of large Myanmar, Thai or Hindi type are tall
-// enough to seed lines. Left alone they read as text, the row's crop cuts
-// through them, and a tall glyph beside one looks like marks fused across two
-// rows. They stay out of the row's bounds, which measure takes the size of its
-// letters from.
+// joinMarks folds each line of marks into the nearest row, by gap, above or below it.
+// The vowel signs of large Myanmar, Thai or Hindi type are tall enough to seed lines.
+// Left alone they read as text, and the row's crop cuts through them. They stay out of
+// the row's bounds, which measure takes the size of its letters from.
 func joinMarks(lines []line, gap func(row, m line) (int, bool)) []line {
 	for i := 0; i < len(lines); i++ {
 		m := lines[i]

@@ -1788,8 +1788,9 @@ found such headings only in part. Six things were wrong.
 
 No new heading was lost, and the text under each still read right. The development sets won 2
 words and lost none. The real captures lost 1 of 23,470 characters. Reading took the same time
-on eight of nine pages. The Arabic Wikipedia page took 2% more CPU time for the same text, as
-yomi reads two rows of it whole and drops that read.
+on eight of nine pages. The Arabic Wikipedia page took 2% more CPU time and allocated 40 MB,
+up from 32 MB, for the same text. yomi reads two rows of it whole there and drops that read.
+The peak memory of the process did not change.
 
 Rejected:
 
