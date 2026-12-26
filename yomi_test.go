@@ -1465,6 +1465,13 @@ func TestEngine_Read_ReadsAMarkWithRoundCorners(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsWordsInCells reads an Arabic word that once came back as J, and
+// a bold Hindi one that once lost the signs above it.
+func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
+	expectEach(t, "testdata/fixtures/arabic-cells@2x.png", 1, []string{"جزر"})
+	expectEach(t, "testdata/fixtures/hindi-bold-cells@2x.png", 1, []string{"मुखपृष्ठ"})
+}
+
 // TestEngine_Read_ReadsMarksWithRoom reads words in the page's own colour on marks with
 // room beside the word, two of them with fully round ends. They once were missed.
 func TestEngine_Read_ReadsMarksWithRoom(t *testing.T) {

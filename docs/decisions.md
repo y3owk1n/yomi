@@ -640,6 +640,36 @@ the model and the time per read did not change.
 In Arial, Times, Al Bayan and Baghdad, أهلًا and أهلاً are the same pixels, so no model can
 read both right there.
 
+**A read with too few letters for its line (2026-12-26).** The western model of #67 read q
+in the Hindi परिमार्जित at 0.87 and gh in half a line at 0.68, and won over the Indic model's
+longer read at 0.76 and 0.68. The mean sureness of a read says nothing about what it left
+out. Now a western read with over 40 prepared pixels per letter gives way to another
+family's read of twice the letters, at 0.6 or more. Latin has about 16 pixels per letter.
+It changed 5 of 1,772 lines read by two families on the development pages and captures, all
+for the better. One is the Arabic جزر, which read as J.
+
+**Short Indic lines are read again (2026-12-26).** On a page of table cells, bold Hindi read
+79% of words right and regular Hindi 97%. The finder loses some of the signs above bold
+letters, and the crop cuts them off. A line up to 192 prepared pixels wide, read at under 0.9,
+is now read again from the taller crops that Arabic uses, and the new read stays when it is
+surer by 0.1. The Indic development sets won 61 words and lost 11, and no other set changed.
+The cells won 22 of 1,152 and lost 4. A Hindi page takes 7% more CPU, 3 to 4 ms.
+
+Rejected:
+
+- Any gain in sureness. At 0.9 it won 122 words and lost 99.
+- Lines of any width. It won one more word for up to 14% more CPU.
+- The same for Southeast Asian scripts, which won 7 and lost 7, and for Armenian and
+  Georgian, which won 6 and lost 3.
+
+**Not adopted: mending the bar of bold Hindi (2026-12-26).** The bar over a bold Hindi word is
+two or three rows of one luma, which the finder takes for background, so the signs above come
+apart from their word. Marking a flat run of 24 to 120 pixels between strokes as ink read 14 to
+17 more of the 1,152 cells. It removed scraps on a Hindi news page, but the real captures lost
+8 to 10 characters, and परिमार्जित read as q again. Without the limits on length and luma it
+joined Chinese and Korean lines, which lost 61 words. Folding the signs into the row by the
+row's full height, not its core, lost 303 Thai words.
+
 **A sign alone needs more certainty (2026-12-26).** The new model put false signs on an Arabic
 news site, as in وِإتاحة. The website check had not loaded `models/rtlmarks`, so it missed this.
 Where both models read the same letters, the sign now needs 0.6 in place of 0.4.

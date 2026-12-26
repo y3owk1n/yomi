@@ -31,6 +31,11 @@ func (p *page) read(i int, l prepared) []Word {
 	if family == "rtl" && !p.region {
 		l, r = p.tallRead(i, l, r)
 	}
+	if family == "indic" && !p.region && l.w <= tallWide && r.sureness() < indicDoubt {
+		if q, t := p.tallRead(i, l, r); t.sureness() > r.sureness()+indicLead {
+			l, r = q, t
+		}
+	}
 	if r.by == p.base && !p.region {
 		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
 	}
@@ -54,6 +59,13 @@ func (p *page) read(i int, l prepared) []Word {
 // family read nothing.
 const besideNothing = 0.85
 
+// A short Indic line read at under indicDoubt is read again from taller crops, since
+// the signs above bold letters can be cut off. The new read must be surer by indicLead.
+const (
+	indicDoubt = 0.9
+	indicLead  = 0.1
+)
+
 // recognize returns the surest reading of l, and for a line it reads as Latin
 // the probability of its least sure character, else 1. The reading is of no
 // recognizer when none was tried.
@@ -61,6 +73,9 @@ func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 	var (
 		sure float64
 		base reading // the base model's, if it was tried
+		// other is the surest reading of the other models.
+		other     reading
+		otherSure float64
 		// nothing is whether the router's family read a short line as nothing.
 		nothing bool
 	)
@@ -87,9 +102,15 @@ func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 		if m.net.Family == "cjk" && c.count(isCJK) >= 2 {
 			v += cjkLead
 		}
+		if m != p.base && v > otherSure {
+			other, otherSure = c, v
+		}
 		if r.by == nil || v > sure {
 			r, sure = c, v
 		}
+	}
+	if r.by == p.base && otherSure >= sparseSure && r.sparse(l.w, other) {
+		return other, 1
 	}
 	if r.by == p.base {
 		return r, r.leastSure()
@@ -210,11 +231,11 @@ func (p *page) cjkLabel(l prepared, r reading) reading {
 	return reading{}
 }
 
-// tallRead reads right-to-left line i again from taller crops while r, its
-// reading, is unsure, and returns the surest with the line it came from. The
-// finder sizes a crop by the height of the glyphs. The joined letters of a
-// short Arabic word are low for their font's line, so the crop is tighter than
-// the ones r.by trained on. r.by makes every read, so their sureness compares.
+// tallRead reads line i again from taller crops while r, its reading, is unsure,
+// and returns the surest with the line it came from. The finder sizes a crop by the
+// height of the glyphs. The joined letters of a short Arabic word are low for their
+// font's line, so the crop is tighter than the ones r.by trained on. r.by makes
+// every read, so their sureness compares.
 func (p *page) tallRead(i int, l prepared, r reading) (prepared, reading) {
 	doubt := tallDoubt
 	if l.w > tallWide {

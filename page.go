@@ -143,7 +143,7 @@ func (p *page) hanCrop(i int, l prepared) prepared {
 }
 
 const (
-	// tallDoubt is the sureness under which a right-to-left line is read again.
+	// tallDoubt is the sureness under which tallRead reads a line again.
 	tallDoubt = 0.97
 	// A line over tallWide prepared pixels costs more to read again, and is
 	// only under tallWideDoubt.
