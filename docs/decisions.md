@@ -1716,6 +1716,30 @@ rows became one line. Reading every size that covers the pieces, with 2 more hea
 of the 1,440, 5 more of the 252, and 8% more CPU time on the Hindi page. Joining the
 pieces after all lines are read, where that page took 14 ms longer.
 
+**A CJK heading on a page of another script (2026-12-27).** 今日のおすすめ in large type on an
+English page read as nothing, and 關於我們的產品 as "mkяЯbZä". The CJK recognizer read most such
+headings right from a crop sized for full height glyphs. But yomi made that crop, and joined the
+pieces of a row, only on pages with other lines that are surely CJK. It now tries the crop for large
+lines on any page, when the router first took the line for CJK or the finder had it in pieces.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 160 Chinese, Japanese and Korean on English pages, 24 to 72 px | 56 | 129 |
+| 160 on pages in their own language | 96 | 142 |
+| 56 with Latin and CJK in one heading | 19 | 23 |
+| 160 in 8 fonts, 36 to 96 px, 20 of them not Latin | 137 | 146 |
+
+Of the first two rows 6 headings were lost, as 묻는 read as 물는. The rendered sets read the same, and
+so did headings in eight other scripts. The real captures read 23,479 characters, up from 23,478,
+with the same strays. The development websites fixed the logo 豆瓣网 and lost 四千頭身, which
+reads as 不頭身. CPU time rose by about 4%, and by 10% on a page of large Japanese headlines.
+
+Rejected:
+
+- Trying every large line. It read 2 more headings of the 320, and took 9% more CPU time on
+  average, since photographs leave many large scraps.
+- Leaving lines that were 0.9 sure as they are. It read 6 fewer headings and saved 1% of CPU time.
+
 **Headings in a banner read whole (2026-12-27).** "Welcome back, Violet" in 44 px bold white on a
 gradient read as "Me eo ne oae voe" in a window 723 points wide. The gradient was found and taken
 out correctly. The finder then took the wide strokes for background, as it can on any plain colour.

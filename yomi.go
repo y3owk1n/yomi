@@ -163,16 +163,21 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	bounds := p.bounds()
 	lines := make([]Line, len(boxes))
 	stacked := mainFamily(p.families) == "cjk"
+	rows := p.largeRows(whole, ready)
 	if stacked {
 		whole = nil // joinStacked joins the pieces
 	}
 	reads := make([][]Word, len(whole))
-	e.each(ctx, indices(len(whole)+len(boxes)), func(i int) {
+	e.each(ctx, indices(len(whole)+len(rows)+len(boxes)), func(i int) {
 		if i < len(whole) {
 			reads[i] = p.readWhole(whole[i])
 			return
 		}
-		i = order[i-len(whole)]
+		if i -= len(whole); i < len(rows) {
+			p.readRow(&rows[i], nil)
+			return
+		}
+		i = order[i-len(rows)]
 		words := insertWords(p.read(i, ready[i]), marks[i])
 		ink := boxes[i].Ink
 		if (ink.Min.Y <= 0 || ink.Max.Y >= bounds.Max.Y) && confidence(words) < cutFloor {
@@ -189,11 +194,12 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 			}
 		})
 	}
+	j := newJoiner(p, lines)
+	j.join(rows)
 	if stacked {
-		lines = p.joinStacked(ctx, lines)
-	} else {
-		joinWhole(lines, whole, reads)
+		j.joinStacked(ctx)
 	}
+	joinWhole(lines, whole, reads, j.joined)
 	lines = append(lines, p.readTinted(ctx, tinted, lines)...)
 	if err := ctx.Err(); err != nil {
 		return nil, err
