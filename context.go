@@ -66,6 +66,64 @@ func settleNumber(rs []rune, a, b int) {
 	}
 }
 
+// What follows the I in names such as nodeIndex. No common word has afterI after an l.
+// A few have afterInnerI, as German wechselnde does.
+var (
+	afterI = []string{
+		"dentif", "dentit", "dx", "mages", "mpor", "ndex", "ndi", "npu", "nstal", "nstan",
+		"nte", "nts", "nval", "tems",
+	}
+	afterInnerI = []string{"nt", "nf", "np", "nd", "nv", "ns", "nc", "nit", "tem", "dent", "mag", "mp", "mm"}
+)
+
+// settleCapitalI rewrites an l inside a name as the I it draws like, as nodelndex to
+// nodeIndex.
+func settleCapitalI(words []Word) {
+	for i := range words {
+		if !strings.Contains(words[i].Text, "l") {
+			continue
+		}
+		rs := []rune(words[i].Text)
+		changed := false
+		for k := 1; k < len(rs); k++ {
+			if rs[k] == 'l' && isCapitalI(rs, k) {
+				rs[k], changed = 'I', true
+			}
+		}
+		if changed {
+			words[i].Text = string(rs)
+		}
+	}
+}
+
+// isCapitalI reports whether the l at rs[k] stands where a name has an I.
+func isCapitalI(rs []rune, k int) bool {
+	a, b := k, k+1
+	for a > 0 && unicode.IsLetter(rs[a-1]) {
+		a--
+	}
+	for b < len(rs) && unicode.IsLetter(rs[b]) {
+		b++
+	}
+	if a == k {
+		return false
+	}
+	next := rs[k+1 : b]
+	if unicode.IsUpper(rs[k-1]) {
+		return len(next) > 1 && unicode.IsUpper(next[0]) && unicode.IsUpper(next[1])
+	}
+	tail := string(next)
+	follows := func(s string) bool { return strings.HasPrefix(tail, s) }
+	if tail == "nfo" || tail == "nt" || slices.ContainsFunc(afterI, follows) {
+		return true
+	}
+	if follows("D") {
+		// An ID ends a name or a part of it, as in nodeID, nodeIDs and nodeIDFrom.
+		return tail == "D" || tail == "Ds" || len(next) > 2 && unicode.IsUpper(next[1]) && unicode.IsLower(next[2])
+	}
+	return slices.ContainsFunc(rs[a+1:b], unicode.IsUpper) && slices.ContainsFunc(afterInnerI, follows)
+}
+
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
 
 // settleKana settles the kana and Han characters that draw alike:
