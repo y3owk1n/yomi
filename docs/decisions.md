@@ -698,6 +698,15 @@ Rejected:
   number broken.
 - An l at the end of capitals, as in APl. HCl ends so too.
 
+**A headword with a false İ is read again (2026-12-26).** The model that learned İ reads an i
+in a crop too low as İ, as in KİOSK for kiosk. The word then looks like plain capitals, so
+`readSizes` did not read it from a taller crop. Now an İ counts as a small letter there, and
+the new read is kept only if it is not in capitals.
+
+The dictionary headword pages won 15 words and lost none, and no other set changed. Of 1,476
+reads of Turkish words with İ, 1,126 are right, down from 1,130. Without the check for
+capitals it was 1,114. İ still appears in words that no crop reads well, such as concise.
+
 **A full stop after an r (2026-12-26).** On the Linux pages at 1x, 15 of 35 full stops and
 commas after an r were lost, as in error., and 1 of 340 after other letters. The mark sits
 under the arm of the r with no blank column before it. `settleStop` looks at the foot of a

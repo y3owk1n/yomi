@@ -368,6 +368,11 @@ func (p *page) readSizes(box linefind.Box, words []Word) []Word {
 			continue
 		}
 		alone := s.read(s.large)
+		// A Turkish word in capitals, as İZMİR, has İ too. It stays in capitals.
+		dotted := slices.ContainsFunc(within, func(w Word) bool { return strings.ContainsRune(w.Text, 'İ') })
+		if dotted && slices.ContainsFunc(alone, func(w Word) bool { return w.Text == strings.ToUpper(w.Text) }) {
+			continue
+		}
 		if slices.ContainsFunc(alone, mixedCase) || confidence(alone) <= confidence(within)-cutSlack {
 			continue
 		}
@@ -429,8 +434,8 @@ func (s *sides) with(large []Word) []Word {
 }
 
 // mixedCase reports whether w has a capital after a small letter, or two
-// capitals and a small letter. An @ counts as a small letter, since a and e read
-// as it in a crop too low, as in @XCUS@.
+// capitals and a small letter. An @ or İ counts as a small letter, since a, e and i
+// read as them in a crop too low, as in @XCUS@ and KİOSK.
 func mixedCase(w Word) bool {
 	upper, lower := 0, false
 	for _, r := range w.Text {
@@ -440,7 +445,7 @@ func mixedCase(w Word) bool {
 			}
 			upper++
 		}
-		lower = lower || unicode.IsLower(r) || r == '@'
+		lower = lower || unicode.IsLower(r) || r == '@' || r == 'İ'
 	}
 	return upper > 1 && lower
 }
