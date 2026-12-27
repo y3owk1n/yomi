@@ -13,6 +13,8 @@ type Fill struct {
 	Rect        image.Rectangle
 	Level, Page int
 	Round       bool // whether its corners are round
+	// Blur is how many pixels its edge is blended over, 1 or, in an enlarged frame, 2.
+	Blur int
 }
 
 const (
@@ -26,6 +28,8 @@ const (
 	fillRound = 10
 	// fillBlend is how far from the fill the page is plain, beside a round corner.
 	fillBlend = 4
+	// fillBlendSoft is that in an enlarged frame, at most.
+	fillBlendSoft = 8
 	// fillPad is the most room beside the text of a round fill.
 	fillPad = 9
 	// fillText is the least difference in luma between a fill and text on it.
@@ -54,14 +58,15 @@ const (
 // near reports whether v is the luma u of a fill or a page.
 func near(v uint8, u int) bool { return absInt(int(v)-u) <= fillSpread }
 
-// findFills returns the fills of l, a frame's luma. They do not overlap.
-func findFills(l []uint8, w, h int) []Fill {
+// findFills returns the fills of l, a frame's luma, whose edges are blended over blur
+// pixels. They do not overlap.
+func findFills(l []uint8, w, h, blur int) []Fill {
 	var mu sync.Mutex
 	var found []Fill
 	bands(h, func(y0, y1 int) {
 		var fs []Fill
 		for y := max(y0, 2); y < min(y1, h-fillMinH); y++ {
-			fs = fillsFrom(fs, l, w, h, y)
+			fs = fillsFrom(fs, l, w, h, y, blur)
 		}
 		mu.Lock()
 		found = append(found, fs...)
@@ -94,7 +99,7 @@ func (f Fill) open(l []uint8, w, h int) int {
 }
 
 // fillsFrom appends to fs the fills whose first row is y.
-func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
+func fillsFrom(fs []Fill, l []uint8, w, h, y, blur int) []Fill {
 	row := l[y*w : y*w+w]
 	for x := 2; x < w-2; {
 		s, level := x, int(row[x])
@@ -107,11 +112,16 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 		if x-s < fillMinH {
 			continue
 		}
-		f := Fill{Rect: image.Rect(s, y, x, y), Level: level, Page: int(row[s-2])}
+		left, right := row[max(0, s-fillBlend)], row[min(w, x+fillBlend)-1]
+		if blur > 1 {
+			level = int(row[(s+x)/2]) // the first pixels are a blend
+			left, right = settled(row, s-2, -1), settled(row, x+1, 1)
+		}
+		f := Fill{Rect: image.Rect(s, y, x, y), Level: level, Page: int(row[s-2]), Blur: blur}
 		past := row[x+1]
 		// A round corner blends more pixels than a side does.
-		if far := (Fill{Level: level, Page: int(row[max(0, s-fillBlend)])}); far.blend(row[s-2]) && far.blend(past) {
-			f.Page, past = far.Page, row[min(w, x+fillBlend)-1]
+		if far := (Fill{Level: level, Page: int(left)}); far.blend(row[s-2]) && far.blend(past) {
+			f.Page, past = far.Page, right
 		}
 		if absInt(f.Page-level) < fillEdge || !near(past, f.Page) {
 			continue
@@ -120,7 +130,7 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 		up, up2 := l[(y-1)*w:y*w], l[(y-2)*w:(y-1)*w]
 		round := !f.plain(up) && !f.plain(up2) && !f.wider(up)
 		if round {
-			if f.Rect.Min.Y = f.rounded(l, w); f.Rect.Min.Y == y {
+			if f.Rect.Min.Y = f.rounded(l, w); f.Rect.Min.Y == y && !f.starts(l, w, y) {
 				continue
 			}
 			f.Round = true
@@ -148,18 +158,42 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 	return fs
 }
 
+// settled returns the first luma of row, from x on in steps of step, that the next one
+// is like, or the one fillBlendSoft steps on.
+func settled(row []uint8, x, step int) uint8 {
+	for range fillBlendSoft {
+		if next := x + step; next < 0 || next >= len(row) || absInt(int(row[next])-int(row[x])) <= 1 {
+			break
+		}
+		x += step
+	}
+	return row[x]
+}
+
+// starts reports whether row y is the first of f. The rows above it are the page, past
+// up to f.Blur rows that are a blend of the two.
+func (f Fill) starts(l []uint8, w, y int) bool {
+	mid := (f.Rect.Min.X + f.Rect.Max.X) / 2
+	for up := y - 1; up >= max(0, y-1-f.Blur); up-- {
+		if f.plain(l[up*w : up*w+w]) {
+			return true
+		}
+		if !f.blend(l[up*w+mid]) {
+			return false
+		}
+	}
+	return false
+}
+
 // rounded returns the first row of f, one of whose rows is known, when round
 // corners narrow the rows above that one. It returns the known row when they do not.
 func (f Fill) rounded(l []uint8, w int) int {
-	y, s, x := f.Rect.Min.Y, f.Rect.Min.X, f.Rect.Max.X
-	was := 0
+	y, was := f.Rect.Min.Y, 0
 	for up := y - 1; up >= max(2, y-fillRound); up-- {
-		row := l[up*w : up*w+w]
-		// The row above the first can be a blend of the fill and the page.
-		if f.plain(row) || f.blend(row[(s+x)/2]) && f.plain(l[(up-1)*w:up*w]) {
+		if f.starts(l, w, up+1) {
 			return up + 1
 		}
-		left, ok := f.corners(row)
+		left, ok := f.corners(l[up*w : up*w+w])
 		if left < was || !ok {
 			return y
 		}
@@ -305,9 +339,11 @@ func (f Fill) bottom(l []uint8, w, h int) int {
 			break
 		}
 	}
-	// The last row can be a blend of the fill and the page.
-	if last := l[(y-1)*w : y*w]; f.blend(last[s+1]) && f.blend(last[x-2]) {
-		y--
+	// The last rows can be a blend of the fill and the page.
+	for range f.Blur {
+		if last := l[(y-1)*w : y*w]; f.blend(last[s+1]) && f.blend(last[x-2]) {
+			y--
+		}
 	}
 	return y
 }
@@ -335,37 +371,52 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	level, text, apart, strokes, inked := 0, 0, 0, 0, 0
 	ends, sides, again := 0, 0, 0
 	wide := 2*dx >= 3*dy // an icon is not
-	stem := [2]int{}     // the rows with f's luma again past the page on its left and right
+	// The blur of an enlarged frame covers more of the fill, and runs strokes together.
+	like, strip, stroke := fillSpread, fillSpread, fillText
+	if f.Blur > 1 {
+		contrast := absInt(f.Page - f.Level)
+		like, strip, stroke = max(like, contrast/4), contrast/2, max(stroke, contrast/2)
+	}
+	stem := [2]int{} // the rows with f's luma again past the page on its left and right
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		was, n := false, 0
 		row := l[y*w : y*w+w]
 		side := f.side(row)
 		for _, v := range row[r.Min.X+side : r.Max.X-side] {
-			if near(v, f.Level) {
+			d := absInt(int(v) - f.Level)
+			if d <= like {
 				level++
 			}
-			on := absInt(int(v)-f.Level) >= fillText
-			if on {
+			if d >= fillText {
 				text++
 				if absInt(int(v)-f.Page) >= 2*fillEdge && !f.blend(v) {
 					apart++
 				}
-				if !was {
-					n++
-				}
+			}
+			on := d >= stroke
+			if on && !was {
+				n++
 			}
 			was = on
 		}
 		if n > 0 {
 			strokes, inked = strokes+n, inked+1
 		}
-		ends += is(r.Min.X+side, y, f.Level) + is(r.Max.X-1-side, y, f.Level)
+		for _, x := range [2]int{r.Min.X + side, r.Max.X - 1 - side} {
+			if absInt(int(row[x])-f.Level) <= like {
+				ends++
+			}
+		}
 		for _, d := range [2][2]int{{r.Min.X, -1}, {r.Max.X - 1, 1}} {
 			x := d[0] + fillBeside*d[1]
 			n := is(x, y, f.Page)
 			if n == 0 && wide && is(x, y, f.Level) == 0 {
 				// The next glyph of a Han or kana line starts there, after a strip of page.
-				n = max(is(d[0]+d[1], y, f.Page), is(d[0]+2*d[1], y, f.Page))
+				for k := 1; k <= f.Blur+1; k++ {
+					if x := d[0] + k*d[1]; x >= 0 && x < w && absInt(int(row[x])-f.Page) <= strip {
+						n = 1
+					}
+				}
 			}
 			sides += n
 		}
@@ -383,10 +434,11 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		return false
 	}
 	// Above and below it is the page, or the fill of another line.
-	up, down := r.Min.Y-2, r.Max.Y+1
+	up, down := r.Min.Y-1-f.Blur, r.Max.Y+f.Blur
 	page, above, below := 0, 0, 0
 	for x := r.Min.X; x < r.Max.X; x++ {
-		page += is(x, up, f.Page) + is(x, down, f.Page)
+		// Nearer than up and down there can be a thin border.
+		page += max(is(x, up, f.Page), is(x, r.Min.Y-2, f.Page)) + max(is(x, down, f.Page), is(x, r.Max.Y+1, f.Page))
 		above, below = above+is(x, up, f.Level), below+is(x, down, f.Level)
 	}
 	if (page+above+below)*100 < 2*fillAround*dx {
@@ -497,7 +549,7 @@ func flatten(l []uint8, w, h int, fs []Fill) {
 		}
 	}
 	for _, f := range fs {
-		o := f.Rect.Inset(-1).Intersect(frame)
+		o := f.Rect.Inset(-f.Blur).Intersect(frame)
 		for y := o.Min.Y; y < o.Max.Y; y++ {
 			for x := o.Min.X; x < o.Max.X; x++ {
 				if pt := image.Pt(x, y); pt.In(f.Rect) {

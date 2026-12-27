@@ -2413,6 +2413,32 @@ a fill's first and last rows must be one run of its luma. The 口 in 品 did too
 a light word, and 12 of 320 large headings were lost. A 口 has one gap to a row and the highlighted
 words had 2.2 or more, so the fill needs 2.
 
+**Highlights on enlarged screens (2026-12-27).** macOS hands over a 1x screen doubled to 2x, with
+every edge blended over a few pixels. The finder allows one blended pixel at the side of a fill, so
+it found few there and the highlighted words were lost. It now allows two in an enlarged frame.
+
+Along a row macOS gives each pixel 3/4 of the nearest one drawn and 1/4 of the next. Both pixels of
+one drawn then give its value, each with the pixel past it, and the finder counts the places where
+the two values differ. No more than one place in 1000 may. All of 387 enlarged frames passed, and none of
+228 sharp pages or 474 real captures. The check takes 0.7 ms on an enlarged frame of 2560 by 1600.
+
+The scores are from captures that macOS enlarged.
+
+| Lines with a highlighted word, scored once | Before | After |
+|---|---|---|
+| Latin, of 144 | 25 | 116 |
+| Chinese, of 96 | 12 | 39 |
+| Japanese, of 48 | 3 | 17 |
+| Chinese with Latin words, of 96 | 12 | 65 |
+
+Two of those lines were lost. Of 768 words on tags and buttons 646 read right before and 696 after,
+with 17 lost. On the rendered sets and the development websites 5 words were won and 5 lost of
+40,636. Sharp frames read the same.
+
+Undoing the enlargement was tried and not adopted. It works on frames doubled by the rule above.
+macOS moves the rows a little too, by a part of a pixel that changes down the page, and on its
+captures the reader lost 101 words of 6,326 in one Latin set.
+
 **Fills with small round corners (2026-12-27).** "Every Quality was on time" with Quality highlighted
 lost the word. The corner narrowed only the first rows of the fill, too few to count as round, so
 the finder kept the width of the first row. The rows below were wider and passed for another fill.

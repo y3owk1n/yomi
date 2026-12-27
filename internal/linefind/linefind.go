@@ -64,7 +64,11 @@ type Box struct {
 // too, since the reader takes them out of its crops.
 func Find(img *image.RGBA, scale float64, p Params) (lines, tinted []Box, whole []Whole, fills []Fill) {
 	l, w, h := luma1x(img, scale)
-	fills = findFills(l, w, h)
+	blur := 1
+	if enlarged(img, scale) {
+		blur = 2
+	}
+	fills = findFills(l, w, h, blur)
 	flatten(l, w, h, fills)
 	if s := findSlopes(l, w, h); s != nil {
 		s.level(l, w)
