@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -1503,6 +1504,24 @@ func TestEngine_Read_ReadsSelectedText(t *testing.T) {
 		}
 		if got, want := text(lines), strings.Join(want, " \n")+" \n"; got != want {
 			t.Errorf("%s read:\n%s\nwant:\n%s", name, got, want)
+		}
+	}
+}
+
+// TestEngine_Read_ReadsAFrameTheSameEachTime reads marks with round corners again and
+// again. Two fills found for one mark once tied, and the first to be found won.
+func TestEngine_Read_ReadsAFrameTheSameEachTime(t *testing.T) {
+	e, frame := routedEngine(t), loadFrame(t, "testdata/fixtures/rounded-marks@2x.png")
+	var first []yomi.Line
+	for i := range 20 {
+		lines, err := e.Read(context.Background(), frame, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			first = lines
+		} else if !reflect.DeepEqual(lines, first) {
+			t.Fatalf("read %d:\n%s\nthe first was:\n%s", i+1, text(lines), text(first))
 		}
 	}
 }

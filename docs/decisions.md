@@ -2290,6 +2290,13 @@ A round fill counts only when its text is within 6 pixels of both ends. Without 
 also took out buttons and selected rows, which read fine. That changed the crops of other
 lines on the page, and the rendered sets won 227 words and lost 181.
 
+**A frame reads the same each time (2026-12-27).** A page of eight marked words came back in two
+ways, one of them on a third of the reads. The finder looks for fills in bands of rows, all at
+once. It found a mark with round corners twice, with lumas 1 or 2 apart, and kept the one whose
+band ended first. It now keeps the one further from the page's luma, since the other took its luma
+from the blend at a corner, and no other two can tie. Of 184 pages read 6 times each, 1 varied
+before and none do now. Headings, marked words and selected text score the same.
+
 **Marks with room and rounder corners (2026-12-26).** Neru's test page has "Violet" in the
 page's dark on a gold mark, with 7 pixels of room beside the word, and yomi missed the word.
 Five checks each failed some marks, on a page of 300 of them in eight colours:

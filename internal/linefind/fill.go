@@ -68,8 +68,11 @@ func findFills(l []uint8, w, h int) []Fill {
 		mu.Unlock()
 	})
 	// The page between two marks on one line can look like a fill. The marks come first.
+	// Of one fill found twice, the one further from the page comes first, since the
+	// other took its luma from a blend. The bands end in any order, so no two may tie.
 	slices.SortFunc(found, func(a, b Fill) int {
-		return cmp.Or(a.open(l, w, h)-b.open(l, w, h), a.Rect.Min.Y-b.Rect.Min.Y, a.Rect.Min.X-b.Rect.Min.X)
+		return cmp.Or(a.open(l, w, h)-b.open(l, w, h), a.Rect.Min.Y-b.Rect.Min.Y, a.Rect.Min.X-b.Rect.Min.X,
+			absInt(b.Level-b.Page)-absInt(a.Level-a.Page), a.Rect.Max.Y-b.Rect.Max.Y, a.Rect.Max.X-b.Rect.Max.X, a.Level-b.Level)
 	})
 	// The rows of a round corner each start a fill of their own.
 	out := found[:0]
