@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.6](https://github.com/y3owk1n/yomi/compare/v0.1.5...v0.1.6) (2026-12-27)
+
+
+### Features
+
+* **models:** read italics with a model of their own ([#99](https://github.com/y3owk1n/yomi/issues/99)) ([0b2e15b](https://github.com/y3owk1n/yomi/commit/0b2e15b3679bc5e92c5f80971961cf654e090d0b))
+
+
+### Bug Fixes
+
+* read a frame the same way each time ([#100](https://github.com/y3owk1n/yomi/issues/100)) ([b3ad6ea](https://github.com/y3owk1n/yomi/commit/b3ad6eae634a2ff41d70716b6378f32ffda1bf1d))
+* read a long vowel mark in a large heading ([#97](https://github.com/y3owk1n/yomi/issues/97)) ([8ea8379](https://github.com/y3owk1n/yomi/commit/8ea83792c2ce882767444d859d1e678adf314176))
+* read bold headings in a banner whole ([#91](https://github.com/y3owk1n/yomi/issues/91)) ([07174f2](https://github.com/y3owk1n/yomi/commit/07174f251a206ac38fb6724c4a583b0cd478f783))
+* read headings on gradients that cross the page's luma ([#102](https://github.com/y3owk1n/yomi/issues/102)) ([765a946](https://github.com/y3owk1n/yomi/commit/765a9461c93c0a53c9c8774cd8cbb9bb9dc5ef24))
+* read headings whole when their pieces share a letter ([#103](https://github.com/y3owk1n/yomi/issues/103)) ([aefbc09](https://github.com/y3owk1n/yomi/commit/aefbc096f7c3737ad026a8de514f61d0c19e0951))
+* read headings with more Latin than CJK whole ([#96](https://github.com/y3owk1n/yomi/issues/96)) ([2469445](https://github.com/y3owk1n/yomi/commit/2469445c8a19d06f33fc592b98f615cca80027cf))
+* read highlighted words in Chinese and Japanese lines ([#104](https://github.com/y3owk1n/yomi/issues/104)) ([4dfddb5](https://github.com/y3owk1n/yomi/commit/4dfddb51bcfe8a15140ecbf7cd9e944954e4af26))
+* read highlighted words on enlarged screens ([#107](https://github.com/y3owk1n/yomi/issues/107)) ([205d276](https://github.com/y3owk1n/yomi/commit/205d27677284f77b815f6933e7e60070334c385c))
+* read highlighted words with small round corners ([#106](https://github.com/y3owk1n/yomi/issues/106)) ([18305a9](https://github.com/y3owk1n/yomi/commit/18305a9b4827b1e4b6bc5bbc36e7b27d477ded87))
+* read large CJK headings on pages of another script ([#93](https://github.com/y3owk1n/yomi/issues/93)) ([9ba75cc](https://github.com/y3owk1n/yomi/commit/9ba75cc5c4a95af727e2daeeeee05d84c21ea02b))
+* read mixed Latin and CJK lines on English pages ([#94](https://github.com/y3owk1n/yomi/issues/94)) ([51cbe82](https://github.com/y3owk1n/yomi/commit/51cbe82cf873076869d8008725dccc494a1d5db5))
+* read no spaces around a highlight in Chinese and Japanese ([#105](https://github.com/y3owk1n/yomi/issues/105)) ([a1a4c98](https://github.com/y3owk1n/yomi/commit/a1a4c987672cd4ef4d1a033edcb1915681be2f35))
+* read the italics of serif fonts ([#98](https://github.com/y3owk1n/yomi/issues/98)) ([98b85f0](https://github.com/y3owk1n/yomi/commit/98b85f0f619008c20cfcca5974d05912790d5dbc))
+* read tight highlights on enlarged screens ([#108](https://github.com/y3owk1n/yomi/issues/108)) ([d13d63b](https://github.com/y3owk1n/yomi/commit/d13d63b345d0edafb1e7f54eda73d8162adc53a3))
+* read two narrow letters side by side ([#95](https://github.com/y3owk1n/yomi/issues/95)) ([5be1d6e](https://github.com/y3owk1n/yomi/commit/5be1d6ea78414bad0e361b3601f47d2f76c2feda))
+* read white headings on banners whole ([#101](https://github.com/y3owk1n/yomi/issues/101)) ([4fbdb3c](https://github.com/y3owk1n/yomi/commit/4fbdb3c09169e1a9940a49981dfa1df9e6df7886))
+
 ## [0.1.5](https://github.com/y3owk1n/yomi/compare/v0.1.4...v0.1.5) (2026-12-26)
 
 
