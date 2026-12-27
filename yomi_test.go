@@ -1753,6 +1753,12 @@ func TestEngine_Read_ReadsHighlightsWithSmallCorners(t *testing.T) {
 	expectEach(t, "testdata/fixtures/small-corners@2x.png", 1, []string{"Every Quality was on time", "我们用 文件 写 API 文档", "点击设置查看更多内容", "この資料を開いてください"})
 }
 
+// TestEngine_Read_ReadsHighlightsOnAnEnlargedScreen reads a capture that macOS doubled
+// to 2x, where the sides of a fill are soft. The highlighted words were once missing.
+func TestEngine_Read_ReadsHighlightsOnAnEnlargedScreen(t *testing.T) {
+	expectEach(t, "testdata/fixtures/highlights-soft@2x.png", 1, []string{"Every folder was on time", "Check your kernel again tonight", "Every kernel was on time", "使用 设置 打开项目 README", "我们今天讨论文件的问题", "明日の天気について話します"})
+}
+
 // TestEngine_Read_ReadsNoSpacesAroundAHighlight reads highlights with room beside their
 // text, which once read as a space, as in 请先打开 天气 再继续. The spaces beside 设置 are
 // in the text.
