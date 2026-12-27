@@ -1747,6 +1747,14 @@ func TestEngine_Read_ReadsHighlightsInChineseLines(t *testing.T) {
 	expectEach(t, "testdata/fixtures/chinese-highlights@2x.png", 1, []string{"请先打开", "天气", "再继续", "图书", "会議", "音乐"})
 }
 
+// TestEngine_Read_ReadsNoSpacesAroundAHighlight reads highlights with room beside their
+// text, which once read as a space, as in 请先打开 天气 再继续. The spaces beside 设置 are
+// in the text.
+func TestEngine_Read_ReadsNoSpacesAroundAHighlight(t *testing.T) {
+	expectEach(t, "testdata/fixtures/chinese-highlights@2x.png", 1, []string{"请先打开天气再继续", "我们今天讨论图书的问题", "明日の会議について話します", "点击音乐查看更多内容"})
+	expectEach(t, "testdata/fixtures/highlight-spaces@2x.png", 1, []string{"昨天下雨，天气很冷", "这是天气。明天再说", "使用 设置 打开项目"})
+}
+
 // TestEngine_Read_FitsWordBoxesToTheInk expects a word's box to span its
 // line's ink, not the padded crop the recognizer read, so a short word in
 // large type keeps a word's shape: "21,780" in 34 px bold is wider than twice

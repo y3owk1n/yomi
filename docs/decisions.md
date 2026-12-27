@@ -2413,6 +2413,22 @@ a fill's first and last rows must be one run of its luma. The 口 in 品 did too
 a light word, and 12 of 320 large headings were lost. A 口 has one gap to a row and the highlighted
 words had 2.2 or more, so the fill needs 2.
 
+**No spaces around a highlight in Chinese and Japanese (2026-12-27).** "请先打开天气再继续" with 天气
+highlighted read as "请先打开 天气 再继续". The recognizer read the room inside the highlight as a
+space. Two words of Han or kana are now joined when only the side of a fill is between them. The
+room outside the fill must be under an eighth of its height, since a space in the text is there. A
+full-width comma or full stop is blank for half its width, so beside one the limit is half.
+
+| Lines with a highlighted word, exact with their spaces | Before | After |
+|---|---|---|
+| Chinese, of 192 | 37 | 152 |
+| Japanese, of 96 | 11 | 66 |
+| Chinese with Latin words, of 192 | 155 | 155 |
+| Latin, of 288 | 276 | 276 |
+
+A first rule took the whole gap, not the room outside the fill. It also joined "使用 设置 打开项目",
+which has spaces in the text, and lost 28 of 192 mixed lines on the tuning set.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for

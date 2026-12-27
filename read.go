@@ -778,6 +778,7 @@ func (p *page) words(i int, l prepared, r reading) []Word {
 	if r.by != p.base {
 		words = slices.DeleteFunc(words, func(w Word) bool { return w.Text == roundIcon })
 	}
+	words = p.joinHighlights(words)
 	alike := lookalikeOf
 	if r.by.net.Family == phoneticFamily {
 		alike = phoneticLookalikeOf

@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/y3owk1n/yomi/internal/linefind"
 )
 
 // loneFloor is the confidence a one-character word needs. On the layout
@@ -400,4 +403,50 @@ func pitch(chars []rune, at []int) (step float64, even bool) {
 		return 0, false
 	}
 	return (sum[0] + sum[1]) / (n[0] + n[1]), min(n[0], n[1]) >= evenMin && sum[1]/n[1] >= evenThin*sum[0]/n[0]
+}
+
+// joinHighlights joins the Han and kana words that only the side of a highlight keeps
+// apart. The room inside it reads as a space, which Chinese and Japanese do not have.
+func (p *page) joinHighlights(words []Word) []Word {
+	if len(p.fills) == 0 {
+		return words
+	}
+	out := words[:0]
+	for _, w := range words {
+		if len(out) == 0 || !p.highlightParts(out[len(out)-1], w) {
+			out = append(out, w)
+			continue
+		}
+		a := &out[len(out)-1]
+		a.Text += w.Text
+		a.Box = a.Box.Union(w.Box)
+		a.Chars = append(a.Chars, w.Chars...)
+		a.Confidence = min(a.Confidence, w.Confidence)
+	}
+	return out
+}
+
+// fullMarks are the punctuation of Chinese and Japanese. Half of each glyph is blank.
+const fullMarks = "，。、；：？！（）《》「」『』【】"
+
+// highlightParts reports whether a fill starts or ends between a and b, which are Han,
+// kana or fullMarks there, with less room outside the fill than a space takes.
+func (p *page) highlightParts(a, b Word) bool {
+	last, _ := utf8.DecodeLastRuneInString(a.Text)
+	first, _ := utf8.DecodeRuneInString(b.Text)
+	mark := func(r rune) bool { return strings.ContainsRune(fullMarks, r) }
+	glyph := func(r rune) bool { return isWide(r) && !unicode.Is(unicode.Hangul, r) || mark(r) }
+	if !glyph(last) || !glyph(first) {
+		return false
+	}
+	from, to := a.Box.Max.X, b.Box.Min.X
+	return slices.ContainsFunc(p.fills, func(f linefind.Fill) bool {
+		r, room := f.Rect, f.Rect.Dy()/8
+		if mark(last) || mark(first) {
+			room = r.Dy() / 2
+		}
+		starts := from >= r.Min.X-room && from <= r.Min.X+room && to >= r.Min.X-1
+		ends := to >= r.Max.X-room && to <= r.Max.X+room && from <= r.Max.X+1
+		return (starts || ends) && r.Min.Y < a.Box.Max.Y && a.Box.Min.Y < r.Max.Y
+	})
 }

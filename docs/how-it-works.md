@@ -297,6 +297,8 @@ of ink across the whole crop, as a table's line is, does not count as ink
 there. A word's confidence is its least sure character's probability, and a
 lone character under 0.5 is dropped, since that is nearly always an icon read
 as a letter.
+In a Chinese or Japanese line the room inside a highlight can read as a space. The words
+on both sides of a fill's edge are joined when there is no room for a space outside it.
 
 The Western recognizer trained on few italic letters with serifs. When a Latin line is
 unsure, yomi moves its rows sideways to set the letters upright. In italics that makes the
