@@ -1895,6 +1895,27 @@ Rejected:
   average, since photographs leave many large scraps.
 - Leaving lines that were 0.9 sure as they are. It read 6 fewer headings and saved 1% of CPU time.
 
+**Fewer lines are tried as a large CJK heading (2026-12-27).** The change above was two thirds of
+what v0.1.6 cost over v0.1.5. The second crop is prepared and routed before the router can reject
+it. On the 28 real windows it rejected 282 of 316, with those for stacked pieces. In System
+Settings they were labels in the sidebar, which with their icon are 20 pixels tall. yomi now
+decides from the first read and its route, as How it works says, and joins stacked pieces only
+when one of them looks like CJK.
+
+| 28 real windows | v0.1.5 | v0.1.6 | Now |
+|---|---|---|---|
+| CPU instructions for a read of each, billion | 108.1 | 113.3 | 109.0 |
+| Highest peak memory, MB | 142 | 155 | 144 |
+
+This includes the plain backgrounds under Preparing lines. 880 headings in Chinese, Japanese and
+Korean, 480 of them not used to choose the rules, read the same. So did the rendered sets, the
+real captures and the development websites.
+
+Rejected:
+
+- A router lead of at least 1 for every line. 天气预报 in 64 px Songti led by 0.4 and was lost.
+- The same rule for a line found again on a page of CJK. Windows 用アプリ lost its Japanese.
+
 **Headings in a banner read whole (2026-12-27).** "Welcome back, Violet" in 44 px bold white on a
 gradient read as "Me eo ne oae voe" in a window 723 points wide. The gradient was found and taken
 out correctly. The finder then took the wide strokes for background, as it can on any plain colour.

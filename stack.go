@@ -4,6 +4,7 @@ import (
 	"context"
 	"image"
 	"slices"
+	"strings"
 
 	"github.com/y3owk1n/yomi/internal/linefind"
 )
@@ -36,24 +37,34 @@ func rowBox(ink image.Rectangle) linefind.Box {
 	return linefind.Box{Crop: crop, Ink: ink}
 }
 
-// largeRows returns the lines of large type that may be Han, kana or Hangul on a page
-// of any script, as a heading on an English page. They are those in whole, which the
-// finder has in pieces, and those the router first took for CJK.
-func (p *page) largeRows(whole []linefind.Whole, ready []prepared) []stack {
-	if p.router == nil {
-		return nil
+const (
+	// rowLead is the least the router leads by for CJK on a line that reads as nothing
+	// and is read again as a row of large glyphs. It leads by less on many icons.
+	rowLead = 1
+	// rowSure is the confidence from which a line read with no CJK is not read again.
+	rowSure = 0.95
+)
+
+// largeRow reads line i, which reads as words, again as a row of large glyphs when it
+// may be Han, kana or Hangul on a page of any script, as a heading on an English page.
+func (p *page) largeRow(i int, r route, words []Word) stack {
+	ink := p.boxes[i].Ink
+	if ink.Dy() < stackLarge || !twoGlyphs(ink) || !r.cjk() || len(words) == 0 && r.margin() < rowLead {
+		return stack{}
 	}
-	var rows []stack
-	for _, w := range whole {
-		rows = append(rows, stack{in: w.Pieces, row: rowBox(w.Ink)})
+	if sure, _, _ := lineSureness(words); sure >= rowSure && !hasCJK(words) {
+		return stack{}
 	}
-	for i, b := range p.boxes {
-		r := ready[i].route
-		if b.Ink.Dy() >= stackLarge && b.Ink.Dx() >= b.Ink.Dy() && len(r.labels) > 0 && r.labels[0] == "cjk" {
-			rows = append(rows, stack{in: []int{i}, row: rowBox(b.Ink)})
-		}
-	}
-	return rows
+	st := stack{in: []int{i}, row: rowBox(ink)}
+	p.readRow(&st, nil)
+	return st
+}
+
+// twoGlyphs reports whether ink is wide enough for two Han, kana or Hangul glyphs.
+func twoGlyphs(ink image.Rectangle) bool { return ink.Dx()*2 >= ink.Dy()*3 }
+
+func hasCJK(words []Word) bool {
+	return slices.ContainsFunc(words, func(w Word) bool { return strings.ContainsFunc(w.Text, isCJK) })
 }
 
 // readRow reads the row of st when the router is sure that it is CJK. gone, if not
@@ -61,7 +72,7 @@ func (p *page) largeRows(whole []linefind.Whole, ready []prepared) []stack {
 func (p *page) readRow(st *stack, gone []bool) {
 	q := *p
 	q.hinted, q.families = true, nil
-	q.boxes = []linefind.Box{st.row}
+	q.boxes = append(make([]linefind.Box, 0, len(p.boxes)+1), st.row)
 	for j, b := range p.boxes {
 		if (gone == nil || !gone[j]) && !slices.Contains(st.in, j) {
 			q.boxes = append(q.boxes, b)
@@ -80,6 +91,7 @@ func (p *page) readRow(st *stack, gone []bool) {
 // joiner puts rows of large glyphs in place of the lines that are their pieces.
 type joiner struct {
 	*page
+	ready []prepared
 	lines []Line
 	sure  []float64 // of each line
 	// joined marks the lines that are or were in a row, and gone those whose
@@ -87,8 +99,8 @@ type joiner struct {
 	joined, gone []bool
 }
 
-func newJoiner(p *page, lines []Line) *joiner {
-	j := &joiner{p, lines, make([]float64, len(lines)), make([]bool, len(lines)), make([]bool, len(lines))}
+func newJoiner(p *page, ready []prepared, lines []Line) *joiner {
+	j := &joiner{p, ready, lines, make([]float64, len(lines)), make([]bool, len(lines)), make([]bool, len(lines))}
 	for i, l := range lines {
 		j.sure[i], _, _ = lineSureness(l.Words)
 	}
@@ -136,6 +148,12 @@ func (j *joiner) joinStacked(ctx context.Context) {
 	for _, limit := range []float64{stackDoubt, 2} {
 		stacks := findStacks(j.boxes, tried, func(i int) bool { return !j.gone[i] && j.sure[i] < stackDoubt },
 			func(i int) bool { return !j.gone[i] && j.sure[i] < limit })
+		// No piece of a row of Latin or of pictures looks like CJK.
+		stacks = slices.DeleteFunc(stacks, func(st stack) bool {
+			return !twoGlyphs(st.row.Ink) || !slices.ContainsFunc(st.in, func(i int) bool {
+				return j.ready[i].route.cjk() || hasCJK(j.lines[i].Words)
+			})
+		})
 		j.each(ctx, indices(len(stacks)), func(k int) { j.readRow(&stacks[k], j.gone) })
 		j.join(stacks)
 	}
@@ -149,13 +167,25 @@ const (
 	wholeLead = 0.1
 )
 
-// readWhole reads a line of large type that the finder has in pieces.
-func (p *page) readWhole(w linefind.Whole) []Word {
-	q := *p
-	q.boxes = []linefind.Box{w.Box}
-	words := q.read(0, q.prepare(0, w.Crop))
-	fitInk(words, w.Ink)
-	return words
+// readLarge reads w, a line of large type that the finder has in pieces, and the row of
+// large glyphs it may be. joinStacked joins the pieces on a page of CJK, where stacked
+// is set, so there it reads only the row.
+func (p *page) readLarge(w linefind.Whole, ready []prepared, stacked bool) ([]Word, stack) {
+	var words []Word
+	cjk := stacked || slices.ContainsFunc(w.Pieces, func(i int) bool { return ready[i].route.cjk() })
+	if !stacked {
+		q := *p
+		q.boxes = []linefind.Box{w.Box}
+		l := q.prepare(0, w.Crop)
+		words = q.read(0, l)
+		fitInk(words, w.Ink)
+		cjk = cjk || l.route.cjk()
+	}
+	st := stack{in: w.Pieces, row: rowBox(w.Ink)}
+	if cjk && twoGlyphs(w.Ink) {
+		p.readRow(&st, nil)
+	}
+	return words, st
 }
 
 // joinWhole replaces the pieces of each line in whole with its reading in reads, unless
