@@ -1741,6 +1741,12 @@ func TestEngine_Read_ReadsASearchMatch(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsHighlightsInChineseLines reads highlighted words with a glyph
+// right beside them, where a Latin line has a space. 天气 once read as 預 and 音乐 as 哥隱.
+func TestEngine_Read_ReadsHighlightsInChineseLines(t *testing.T) {
+	expectEach(t, "testdata/fixtures/chinese-highlights@2x.png", 1, []string{"请先打开", "天气", "再继续", "图书", "会議", "音乐"})
+}
+
 // TestEngine_Read_FitsWordBoxesToTheInk expects a word's box to span its
 // line's ink, not the padded crop the recognizer read, so a short word in
 // large type keeps a word's shape: "21,780" in 34 px bold is wider than twice

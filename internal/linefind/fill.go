@@ -324,7 +324,8 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	// page, for further than a letter's stroke is wide.
 	level, text, apart, strokes, inked := 0, 0, 0, 0, 0
 	ends, sides, again := 0, 0, 0
-	stem := [2]int{} // the rows with f's luma again past the page on its left and right
+	wide := 2*dx >= 3*dy // an icon is not
+	stem := [2]int{}     // the rows with f's luma again past the page on its left and right
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		was, n := false, 0
 		row := l[y*w : y*w+w]
@@ -349,7 +350,15 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 			strokes, inked = strokes+n, inked+1
 		}
 		ends += is(r.Min.X+side, y, f.Level) + is(r.Max.X-1-side, y, f.Level)
-		sides += is(r.Min.X-fillBeside, y, f.Page) + is(r.Max.X-1+fillBeside, y, f.Page)
+		for _, d := range [2][2]int{{r.Min.X, -1}, {r.Max.X - 1, 1}} {
+			x := d[0] + fillBeside*d[1]
+			n := is(x, y, f.Page)
+			if n == 0 && wide && is(x, y, f.Level) == 0 {
+				// The next glyph of a Han or kana line starts there, after a strip of page.
+				n = max(is(d[0]+d[1], y, f.Page), is(d[0]+2*d[1], y, f.Page))
+			}
+			sides += n
+		}
 		for i, x := range [2]int{r.Min.X, r.Max.X - 1} {
 			n := 0
 			for k := fillBeside + 1; k <= fillClear; k++ {
@@ -394,7 +403,46 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		}
 		dx = last - first + 1 // the room beside the text has no strokes
 	}
-	return strokes*dy >= 2*inked*dx || dx >= 3*dy && strokes*2 >= 5*inked
+	if strokes*dy >= 2*inked*dx || dx >= 3*dy && strokes*2 >= 5*inked {
+		return true
+	}
+	return wide && strokes >= 2*inked && f.alone(l, w, h) // a 口 has one gap to a row
+}
+
+// alone reports whether the page is around f, for as far as f is high, and f's luma is
+// not. Around the hole of a letter is the letter's background. Half of the first and
+// last rows is one run of f's luma, which that of an m is not.
+func (f Fill) alone(l []uint8, w, h int) bool {
+	dy := f.Rect.Dy()
+	for _, y := range [2]int{f.Rect.Min.Y, f.Rect.Max.Y - 1} {
+		run, most := 0, 0
+		for _, v := range l[y*w+f.Rect.Min.X : y*w+f.Rect.Max.X] {
+			run++
+			if !near(v, f.Level) {
+				run = 0
+			}
+			most = max(most, run)
+		}
+		if 2*most < f.Rect.Dx() {
+			return false
+		}
+	}
+	in, out := f.Rect.Inset(-3), f.Rect.Inset(-dy).Intersect(image.Rect(0, 0, w, h))
+	page, level := 0, 0
+	for y := out.Min.Y; y < out.Max.Y; y += 2 {
+		for x := out.Min.X; x < out.Max.X; x++ {
+			if image.Pt(x, y).In(in) {
+				x = in.Max.X - 1
+				continue
+			}
+			if v := l[y*w+x]; near(v, f.Page) {
+				page++
+			} else if near(v, f.Level) {
+				level++
+			}
+		}
+	}
+	return page >= 5*level
 }
 
 // square gives f's luma to the pixels of l that its round corners leave to the page.
