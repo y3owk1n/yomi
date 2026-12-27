@@ -1747,6 +1747,12 @@ func TestEngine_Read_ReadsHighlightsInChineseLines(t *testing.T) {
 	expectEach(t, "testdata/fixtures/chinese-highlights@2x.png", 1, []string{"请先打开", "天气", "再继续", "图书", "会議", "音乐"})
 }
 
+// TestEngine_Read_ReadsHighlightsWithSmallCorners reads words on fills that are a little
+// narrower in their first rows. Quality was once missing, and 文件 read as 図》.
+func TestEngine_Read_ReadsHighlightsWithSmallCorners(t *testing.T) {
+	expectEach(t, "testdata/fixtures/small-corners@2x.png", 1, []string{"Every Quality was on time", "我们用 文件 写 API 文档", "点击设置查看更多内容", "この資料を開いてください"})
+}
+
 // TestEngine_Read_ReadsNoSpacesAroundAHighlight reads highlights with room beside their
 // text, which once read as a space, as in 请先打开 天气 再继续. The spaces beside 设置 are
 // in the text.

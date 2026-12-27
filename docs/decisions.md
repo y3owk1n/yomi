@@ -2413,6 +2413,27 @@ a fill's first and last rows must be one run of its luma. The 口 in 品 did too
 a light word, and 12 of 320 large headings were lost. A 口 has one gap to a row and the highlighted
 words had 2.2 or more, so the fill needs 2.
 
+**Fills with small round corners (2026-12-27).** "Every Quality was on time" with Quality highlighted
+lost the word. The corner narrowed only the first rows of the fill, too few to count as round, so
+the finder kept the width of the first row. The rows below were wider and passed for another fill.
+A fill whose first row has blended ends now grows with its corners. Its two sides may grow unevenly
+on one row, as they do when it starts between two pixels, but by no more than a pixel in all.
+
+| Lines with a highlighted word, scored once | Before | After |
+|---|---|---|
+| Latin, of 288 | 272 | 280 |
+| Chinese, of 192 | 140 | 166 |
+| Japanese, of 96 | 81 | 86 |
+| Chinese with Latin words, of 192 | 172 | 172 |
+
+One line was lost. Of 326 other pages one changed, where small tags on Yahoo Japan read as other
+noise.
+
+A grown fill must have its text close to both ends and be 1.5 times as wide as it is high, as one
+with round corners must. Without that, square parts of 里 and of a Tamil letter passed for fills.
+Buttons did too, and taking those out changed the crops of the other lines on their pages. The
+rendered sets then won 248 words and lost 210, against none now.
+
 **No spaces around a highlight in Chinese and Japanese (2026-12-27).** "请先打开天气再继续" with 天气
 highlighted read as "请先打开 天气 再继续". The recognizer read the room inside the highlight as a
 space. Two words of Han or kana are now joined when only the side of a fill is between them. The
