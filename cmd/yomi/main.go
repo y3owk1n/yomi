@@ -9,7 +9,7 @@
 //	    one box per character of each word, boxes in logical pixels
 //
 // NAME is a recognizer (latin, western, cjk, rtl, indic, sea, caucasian,
-// phonetic, rtlmarks), or auto: every recognizer but the last two, with the
+// italic, phonetic, rtlmarks), or auto: every recognizer but the last two, with the
 // router choosing each line's. auto+phonetic adds the phonetic one, for
 // dictionaries, auto+rtlmarks the one for Arabic vowel signs, and
 // auto+phonetic+rtlmarks both.
@@ -33,6 +33,7 @@ import (
 	"github.com/y3owk1n/yomi/models/caucasian"
 	"github.com/y3owk1n/yomi/models/cjk"
 	"github.com/y3owk1n/yomi/models/indic"
+	"github.com/y3owk1n/yomi/models/italic"
 	"github.com/y3owk1n/yomi/models/latin"
 	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/rtl"
@@ -44,7 +45,7 @@ import (
 var models = map[string]func() (*yomi.Model, error){
 	"latin": latin.Model, "western": western.Model, "cjk": cjk.Model,
 	"rtl": rtl.Model, "indic": indic.Model, "sea": sea.Model, "caucasian": caucasian.Model,
-	"phonetic": phonetic.Model, "rtlmarks": rtlmarks.Model,
+	"italic": italic.Model, "phonetic": phonetic.Model, "rtlmarks": rtlmarks.Model,
 }
 
 func load(path string) (*image.RGBA, error) {
@@ -72,7 +73,7 @@ func main() {
 		fail(fmt.Errorf("usage: yomi read|bench"))
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
-	name := fs.String("model", "western", "recognizer: latin, western, cjk, rtl, indic, sea, caucasian, phonetic, rtlmarks, or auto for all but the last two, which auto+phonetic and auto+rtlmarks add")
+	name := fs.String("model", "western", "recognizer: latin, western, cjk, rtl, indic, sea, caucasian, italic, phonetic, rtlmarks, or auto for all but the last two, which auto+phonetic and auto+rtlmarks add")
 	dir := fs.String("model-dir", "", "load the recognizer from this directory (model.json, weights.bin) instead")
 	scale := fs.Float64("scale", 1, "frame pixels per logical pixel (read)")
 	reps := fs.Int("reps", 3, "timed reads after the first (bench)")

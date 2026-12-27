@@ -37,9 +37,10 @@ func (p *page) read(i int, l prepared) []Word {
 	if !p.region && (family == "indic" || r.by == p.base) {
 		l, r = p.shortRead(i, l, r)
 	}
-	if r.by == p.base && !p.region {
+	latin := r.by == p.base
+	if latin && !p.region {
 		l, r = p.reread(i, p.boxes[i].Bold, 0, l, r)
-		l, r = italicRead(l, r)
+		l, r = p.italicRead(l, r)
 		l, r = twinRead(l, r)
 	}
 	if family == "cjk" && !p.region {
@@ -52,7 +53,7 @@ func (p *page) read(i int, l prepared) []Word {
 		r = endMark(l, r).oneStop()
 	}
 	words := p.words(i, l, r)
-	if (r.by == p.base || family == phoneticFamily) && !p.region {
+	if (latin || family == phoneticFamily) && !p.region {
 		words = p.readSizes(p.boxes[i], words)
 	}
 	return words
@@ -176,13 +177,14 @@ func (p *page) recognize(l prepared) (r reading, leastSure float64) {
 }
 
 // readPhonetic reads l, a line of Latin read as r, again with the phonetic
-// recognizer. The new reading stays when it has a phonetic letter.
+// recognizer. The new reading stays when it has a phonetic letter, unless l is in
+// italics, whose v it reads as ʊ.
 func (p *page) readPhonetic(l prepared, r reading) reading {
 	m, ok := p.byFamily[phoneticFamily]
 	if !ok || r.by == m {
 		return r
 	}
-	if q := m.read(l.x, l.w); q.latinBeyond(p.base) {
+	if q := m.read(l.x, l.w); q.latinBeyond(p.base) && !p.surerItalic(l, q) {
 		return q
 	}
 	return r

@@ -18,6 +18,9 @@ FAMILIES = {
     # model. The western set draws few, none in display fonts or with the
     # joined fi and fl that browsers set.
     "western-headline": (WESTERN, WESTERN_LANGS, line, {"train": ["train", "display", "web"], "heldout": ["heldout"]}),
+    # Italics, most with serifs. The western set has them in two sans fonts only.
+    # The model of these reads slanted lines beside the western one.
+    "italic": (WESTERN, WESTERN_LANGS, line, {"train": ["italic"], "heldout": ["heldout"]}),
     # The letters and marks wordfreq's lists lose, such as ß, İ and ’, and links, for
     # fine-tuning the western model. The western set has none of them.
     "western-spelled": (WESTERN, SPELLED_LANGS, spelled_line, {"train": ["train", "web"], "heldout": ["heldout"]}),
@@ -64,7 +67,8 @@ FAMILIES = {
                            {"train": ["cau-train"], "heldout": ["cau-heldout"]}),
 }
 SHAPED = {"rtl", "rtl-urdu", "rtl-tight", "rtl-marks", "indic", "indic-deva", "sea", "sea-tight"}
-TIGHT = {"rtl-tight", "rtl-marks", "sea-tight", "western-headline"}  # cropped by ink, as the line finder does
+# Cropped by ink, as the line finder does.
+TIGHT = {"rtl-tight", "rtl-marks", "sea-tight", "western-headline", "italic"}
 HEADLINE = {"western-headline"}  # large type
 PICTURED = {"western-icons"}  # icons beside the text
 SIGNED = {"rtl-marks"}  # half cropped as the engine does for vowel signs

@@ -170,8 +170,8 @@ Zen 5 runner a Linux one.
 
 ## Size
 
-The weights ship as half floats. The six family recognizers and the router
-come to 7.1 MB, and each package is 0.1 to 3.6 MB. Half precision reads every set
+The weights ship as half floats. The six family recognizers, the italic
+one and the router come to 7.6 MB, and each package is 0.1 to 3.6 MB. Half precision reads every set
 within 0.2 points of float32.
 
 ## Where yomi is behind

@@ -55,6 +55,7 @@ packages it imports.
 | `models/sea` | Thai, Lao, Khmer, Myanmar | 0.5 MB |
 | `models/caucasian` | Georgian, Armenian, Ethiopic | 0.5 MB |
 | `models/router` | names each line's script family | 0.1 MB |
+| `models/italic` | the letters of western in italics, beside `models/western` | 0.5 MB |
 | `models/phonetic` | everything in western, plus the phonetic letters of dictionary pronunciations | 0.5 MB |
 | `models/rtlmarks` | Arabic with its vowel signs, beside `models/rtl` | 0.4 MB |
 | `models/latin` | printable ASCII only | 0.6 MB |
@@ -65,8 +66,8 @@ English words in it reads with one model.
 **One script.** If you know the script, pass its recognizer to `New` and
 nothing else. This is the fastest engine.
 
-**Any script.** `auto.New` returns an engine with the six script recognizers and
-the router. Importing `models/auto` links them all, 7 MB.
+**Any script.** `auto.New` returns an engine with the six script recognizers, the
+italic one and the router. Importing `models/auto` links them all, 7.6 MB.
 
 ```go
 e, err := auto.New() // github.com/y3owk1n/yomi/models/auto
@@ -83,6 +84,16 @@ Arabic one. A menu of short words may have no such line. Its script then comes
 from all of its lines added up. A line in a family the engine has no recognizer
 for reads with the model passed to `yomi.New`, and a line the router finds no text
 in reads as nothing. Without a router, that model reads every line.
+
+**Italics.** The Western recognizer misreads many italic letters, serif ones above all.
+Add the italic recognizer to read them. `auto.New` has it already.
+
+```go
+yomi.WithModel(italicModel) // github.com/y3owk1n/yomi/models/italic
+```
+
+It needs the Western recognizer as the one passed to `yomi.New`, and works with or without
+a router. It reads only the Latin lines that slant somewhere and that the engine is unsure of.
 
 You can add the next two recognizers to any of these engines.
 

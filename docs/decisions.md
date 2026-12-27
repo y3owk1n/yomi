@@ -1736,13 +1736,61 @@ rendered sets lost one word, Takvim as Takvi. The real captures read 23,480 char
 5 fewer strays. The development websites won 3 lines and lost 1. CPU time does not rise on
 ordinary pages, and rises by 22% on a page of only Georgia italics.
 
-What is left needs a model trained on serif italics. Upright, the letters still have their
-italic shapes, and in Times New Roman an A can read as 4 and first as frst.
+What is left needs a model trained on serif italics, and the next entry adds one. Upright, the
+letters still have their italic shapes, and in Times New Roman an A can read as 4 and first as
+frst.
 
 Rejected:
 
 - Any line at least 0.7 as sharp. The real captures lost 12 characters.
 - Lines of any width. In short ones an A read as 4.
+
+**Italics read with a model of their own (2026-12-27).** `models/italic` is the western model
+fine-tuned on 800,000 italic lines in 54 open fonts, most with serifs. It reads an unsure Latin
+line when some stretch of about seven letters slants, by the test above. A line that slants
+from end to end is also set upright, and the italic model reads that too. The surest read stays.
+
+| Italic words read right | Before | After |
+|---|---|---|
+| Lines in six fonts used to choose the design | 93.7% | 98.6% |
+| Georgia | 76.0% | 99.2% |
+| Times New Roman | 93.2% | 99.7% |
+| Single words | 81.7% | 95.3% |
+| Upright lines with one or two italic words, all words | 86.6% | 95.7% |
+| Palatino | 51.8% | 98.8% |
+| Didot | 72.7% | 98.0% |
+| Baskerville | 45.3% | 79.5% |
+| Hoefler Text | 33.3% | 63.2% |
+| Six fonts at other sizes, scored once | 57.8% | 81.7% |
+
+Didot, Baskerville and Hoefler Text were scored once before the last change to the rules, and
+their scores chose nothing. Upright words read the same.
+The 14 rendered sets won 3 words and lost 2, and the pronunciation pages none. The development
+websites won 3 lines and lost 4. The real captures read the same 23,480 characters with 2 more
+strays.
+
+CPU time on ordinary pages stays within 2%. On a page of only Georgia italics at 2x it rises by 35%,
+from 16 to 24 ms a page. Peak memory rises by 0 to 6 MB, about as much as it varies from run to
+run, and the weights add 0.5 MB.
+
+Training lines in the finder's crop no longer clip a letter that leans out of its line, as an
+italic f does. The same seeds now render slightly different `western-headline` lines.
+
+The phonetic model reads an italic v as ʊ, and used to take these lines first. Now the italic
+model also reads a slanting line that the phonetic model would take, and keeps it when it is as
+sure. A line with the slashes, brackets or bars of a pronunciation stays with the phonetic model.
+Before that rule 18 of 2,454 words on the pronunciation pages were lost, as /aʊr/ read as /avr/.
+
+Rejected:
+
+- One western model for both, trained 8,000 steps with 300,000 italic lines. With 75% of the new
+  weights the rendered sets won 96 words and lost 171. Labels with twin letters fell from 4,008
+  to 3,906 of 4,320, and strays in the captures rose by 105.
+- The same with a second loss that held upright lines to the shipped model's scores. The sets won
+  13 and lost 27, and single italic words rose only to 86.5%.
+- The italic model on every unsure line. The sets won 44 and lost 60.
+- Keeping the italic read when it is less sure. Italic lines gained 0.2 points at most and lines
+  with an italic word 1.2, and the Latin sets lost 1 to 4 more words.
 
 **A heading cut at its ー (2026-12-27).** 最新ニュース in 28 px type read as 最新ニュ, and ダウンロード as
 ダウンロ. The finder drops a horizontal stroke of 24 px or more as a drawn rule, and in type of that

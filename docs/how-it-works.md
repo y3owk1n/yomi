@@ -291,10 +291,14 @@ there. A word's confidence is its least sure character's probability, and a
 lone character under 0.5 is dropped, since that is nearly always an icon read
 as a letter.
 
-The Western recognizer trained on few italic letters with serifs. When a Latin line of about
-four letters or more is unsure, yomi moves its rows sideways to set the letters upright. In
-an italic line that makes the stems sharp, and only then is the line read again. The surer
-read stays.
+The Western recognizer trained on few italic letters with serifs. When a Latin line is
+unsure, yomi moves its rows sideways to set the letters upright. In italics that makes the
+stems sharp. yomi measures this over stretches of about seven letters, to find one italic
+word in an upright line. The italic recognizer reads a line with such a stretch. When the
+whole line is italic, it also reads the line set upright. The surest read stays. An engine
+without the italic recognizer has the Western one read the line set upright. An italic v
+looks like the phonetic ʊ, so the phonetic recognizer's read of a line that slants must be
+surer than the italic one's, unless it has a pronunciation's slashes, brackets or bars.
 
 The Western recognizer can take two narrow letters for one, as in "Al" for "All". When a
 narrow letter of a short line is under 0.98, yomi stretches the line sideways by a tenth and
