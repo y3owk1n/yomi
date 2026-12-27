@@ -2388,6 +2388,31 @@ Rejected:
   the loosest rule pulled a round icon into the heading beside it.
 - Running `mergeStacked` after the loose marks join. It pulled in the same icon.
 
+**Highlights in Chinese and Japanese lines (2026-12-27).** "天气" in white on blue read as "預". The
+finder looked for the page 4 pixels past both ends of a fill. A Latin line has a space there. In a
+Chinese line the next glyph has started, so real fills failed. A row now also counts when the page
+is 1 or 2 pixels past the end and the fill's luma is not 4 pixels past it. White text on a white
+page had to cross each row many times, or it could be the hole of a letter. Two Han glyphs do not.
+Such a fill now also counts when the page is around it and its own luma is not. Both rules need a
+fill 1.5 times as wide as it is high, which few icons are.
+
+| Lines with a highlighted word, scored once | Before | After |
+|---|---|---|
+| Chinese, of 192 | 22 | 152 |
+| Japanese, of 96 | 14 | 70 |
+| Chinese with Latin words, of 192 | 158 | 158 |
+| Latin, of 288 | 272 | 276 |
+
+One line was lost, where 装 read as 裝. The scores ignore spaces. A highlight with room beside its
+text often reads with a space on each side, which Chinese does not have. Selected Chinese phrases
+went from 75 to 81% on dark pages and from 65 to 72% on light ones, and no kind of selection or
+search match read worse. A highlight whose text touches its edges is often still missed.
+
+Two letters passed for such a fill at first. The m at the end of "Upgrade to Premium" did, so half of
+a fill's first and last rows must be one run of its luma. The 口 in 品 did too, as a dark fill with
+a light word, and 12 of 320 large headings were lost. A 口 has one gap to a row and the highlighted
+words had 2.2 or more, so the fill needs 2.
+
 **Not adopted: looser limits for long fills (2026-12-26).** Chinese text is dense and has
 no spaces, so the text beside a selection hides the page past that end of it, and yomi can
 miss the fill. A limit of 55% of the ends, not 70%, and 35% of the pixels, not 40%, for

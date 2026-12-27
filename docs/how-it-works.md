@@ -35,6 +35,10 @@ selection of several lines is a band for each line. Every pixel of a fill gets t
 that is as far from the page's as it was from the fill's, so the line looks as it
 would unselected. A fill with round corners counts when it is wider than tall and its
 text is within 9 pixels of both ends, as on a marked word. A button has more room.
+In a Chinese or Japanese line the next glyph starts right after the fill, so for a fill
+1.5 times as wide as it is high a pixel of page beside it is enough. Text of the page's
+luma can be the hole of a letter. It counts when the page is around the fill, the
+fill's own luma is not, and a row crosses two strokes or more.
 
 **Gradients.** A gradient has no one background luma for a row to compare with. The
 finder measures the backgrounds in blocks of 8 pixels, follows each gradient behind
