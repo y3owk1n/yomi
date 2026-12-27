@@ -1,7 +1,7 @@
 // Package auto builds the yomi engine that reads text in any script. It has
-// the western, cjk, rtl, indic, sea and caucasian recognizers, and the router
-// to pick one for each line. Importing it links them all, 7 MB. A program that
-// reads fewer scripts builds its own engine with yomi.New.
+// the western, cjk, rtl, indic, sea and caucasian recognizers, the router to pick
+// one for each line, and the italic recognizer. Importing it links them all,
+// 7.6 MB. A program that reads fewer scripts builds its own engine with yomi.New.
 package auto
 
 import (
@@ -9,15 +9,16 @@ import (
 	"github.com/y3owk1n/yomi/models/caucasian"
 	"github.com/y3owk1n/yomi/models/cjk"
 	"github.com/y3owk1n/yomi/models/indic"
+	"github.com/y3owk1n/yomi/models/italic"
 	"github.com/y3owk1n/yomi/models/router"
 	"github.com/y3owk1n/yomi/models/rtl"
 	"github.com/y3owk1n/yomi/models/sea"
 	"github.com/y3owk1n/yomi/models/western"
 )
 
-// New returns an engine with the six recognizers and the router. opts apply
-// after them, so yomi.WithModel can add the model of models/phonetic or
-// models/rtlmarks. The only error is a corrupt embedded model.
+// New returns an engine with all of these. opts apply after them, so
+// yomi.WithModel can add the model of models/phonetic or models/rtlmarks. The only
+// error is a corrupt embedded model.
 func New(opts ...yomi.Option) (*yomi.Engine, error) {
 	base, err := western.Model()
 	if err != nil {
@@ -28,7 +29,7 @@ func New(opts ...yomi.Option) (*yomi.Engine, error) {
 		return nil, err
 	}
 	all := []yomi.Option{yomi.WithRouter(r)}
-	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model} {
+	for _, load := range []func() (*yomi.Model, error){cjk.Model, rtl.Model, indic.Model, sea.Model, caucasian.Model, italic.Model} {
 		m, err := load()
 		if err != nil {
 			return nil, err

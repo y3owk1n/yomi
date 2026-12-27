@@ -130,11 +130,13 @@ def joined(text, path):
     return text
 
 
-def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, quotes=None, ligatures=False):
+def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, quotes=None, ligatures=False,
+             overhang=0):
     """Coverage of text on its line box and the line box height in pixels.
     Grey (h, w), or with subpixel (h, w, 3), one column of subpixels per
     channel, the way LCD antialiasing draws. None when a character has no
-    font."""
+    font. overhang widens the box by that many pixels on each side, for letters
+    that lean out of it, such as an italic f."""
     rs = runs(text, primary, fallbacks, quotes)
     if any(p is None for p, _ in rs):
         return None, 0
@@ -142,10 +144,10 @@ def coverage(text, primary, fallbacks, px, weight, supersample, subpixel=False, 
     main = Font.get(primary, px * ss, weight)
     asc, desc = main.getmetrics()
     parts = [(Font.get(p, px * ss, weight), joined(t, p) if ligatures else t) for p, t in rs]
-    w = sum(int(math.ceil(f.getlength(t))) for f, t in parts) + 2 * ss
+    w = sum(int(math.ceil(f.getlength(t))) for f, t in parts) + 2 * ss * (1 + overhang)
     img = Image.new("L", (w, asc + desc + 2 * ss), 0)
     d = ImageDraw.Draw(img)
-    x = ss
+    x = ss * (1 + overhang)
     for f, t in parts:
         a2 = f.getmetrics()[0]
         d.text((x, ss + asc - a2), t, fill=255, font=f)
@@ -356,7 +358,8 @@ def render(rng, text, primary, fallbacks, scale, other_text, shaped=False, tight
         cover = coverage_of(primary)
         cjk = 0x4E00 in cover or 0xAC00 in cover or 0x3042 in cover
         quotes = rng.choice(latin_quote_fonts()) if cjk and QUOTES & set(text) and rng.random() < 0.5 else None
-        a, line_h = coverage(text, primary, fallbacks, px, weight, supersample, subpixel, quotes, headline and rng.random() < 0.7)
+        a, line_h = coverage(text, primary, fallbacks, px, weight, supersample, subpixel, quotes,
+                             tight and rng.random() < 0.7, px // 2 if tight else 0)
     if a is None:
         return None, label
     if mark:

@@ -50,7 +50,7 @@ repository.
 `train`, `cjk-train`, `rtl-train`, `indic-train`, `sea-train` and
 `cau-train`, with a `*-heldout` folder beside each for validation. A few
 folders serve one purpose: `display` holds the bold and serif faces headings
-use, `fallback` the fonts for signs a primary font lacks, `rtl-nastaliq`
+use, `italic` the italics, `fallback` the fonts for signs a primary font lacks, `rtl-nastaliq`
 Urdu in Nastaliq, `indic-deva` the interface sans faces for Devanagari
 fine-tunes, and `cjk-hant` the Traditional Chinese faces of Taiwan and Hong
 Kong, which the cjk family also draws from. The script also rewrites
@@ -141,6 +141,15 @@ are the test of icons the model never saw.
 The `western-spelled` family renders what wordfreq's word lists lose. They write ß as ss, İ
 as i and ’ as '. It also has links, doubled marks and lowercase sentences. Run
 `ARTICLES=5000 wikitext.py de` first to fetch words with ß.
+
+The `italic` family renders italics in 54 open fonts, most of them with serifs, in the
+finder's crop. The italic model is a fine-tune of the western one in two rounds. Round 1
+took 300,000 italic lines, 850,000 of the families above and the page sets, for 8,000
+steps at `--lr 3e-4`. Round 2 took 800,000 italic lines, 500,000 of `western` and
+`western-spelled` and a page set, for 10,000 steps at `--lr 5e-4`. Export `last.pt`. It reads
+upright text worse than the western model, so it stays a model of its own. Leave the
+italics of Lora, Libre Baskerville, Newsreader and Bodoni Moda out of training. Their
+upright faces are a test of fonts the models never saw.
 
 The western model that ships averages four models' weights. Three are rounds of a fine-tune
 on these families, western's own lines and the western page sets, at 20, 25 and 50%. The

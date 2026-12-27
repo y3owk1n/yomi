@@ -1646,6 +1646,19 @@ func TestEngine_Read_ReadsSerifItalics(t *testing.T) {
 	})
 }
 
+// TestEngine_Read_ReadsItalicWords reads italic lines, and italic words in upright
+// lines, in Palatino, whose italic letters differ most from its upright ones.
+func TestEngine_Read_ReadsItalicWords(t *testing.T) {
+	expectEach(t, "testdata/fixtures/italic-words@2x.png", 1, []string{
+		"The old lighthouse keeper kept a careful diary",
+		"She called it a perfectly ordinary morning",
+		"The word beautiful appears on every page",
+		"First published in the autumn of that year",
+		"Read The Quiet Harbour before the winter",
+		"A small village beside the northern river",
+	})
+}
+
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,
 // which is about as light as the text beside it. It once read as maA.
 func TestEngine_Read_ReadsASearchMatch(t *testing.T) {

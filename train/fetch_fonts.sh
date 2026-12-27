@@ -3,7 +3,7 @@
 # line says otherwise. fonts/LICENSES.md records name, licence and source URL.
 set -eu
 cd "$(dirname "$0")"
-mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display fonts/web fonts/icons fonts/dl
+mkdir -p fonts/train fonts/heldout fonts/fallback fonts/cjk-train fonts/cjk-hant fonts/cjk-heldout fonts/rtl-train fonts/rtl-heldout fonts/indic-train fonts/indic-heldout fonts/indic-deva fonts/sea-train fonts/sea-heldout fonts/cau-train fonts/cau-heldout fonts/rtl-nastaliq fonts/display fonts/web fonts/italic fonts/icons fonts/dl
 G=https://raw.githubusercontent.com/google/fonts/main
 : > fonts/LICENSES.md
 echo "| File | Split | Licence | Source |" >> fonts/LICENSES.md
@@ -279,6 +279,34 @@ for f in "ofl/jost/Jost[wght].ttf" "ofl/urbanist/Urbanist[wght].ttf" "ofl/league
   "ofl/arvo/Arvo-Bold.ttf" "ofl/zillaslab/ZillaSlab-Bold.ttf" "ofl/vollkorn/Vollkorn[wght].ttf" \
   "ofl/comfortaa/Comfortaa[wght].ttf" "ofl/exo2/Exo2[wght].ttf"; do
   get web "$f" OFL-1.1
+done
+
+# Italics, most with serifs, for the italic family. The train folder has two, both sans.
+for f in "ofl/tinos/Tinos-Italic.ttf" "ofl/tinos/Tinos-BoldItalic.ttf" "ofl/gelasio/Gelasio-Italic[wght].ttf" \
+  "ofl/ebgaramond/EBGaramond-Italic[wght].ttf" "ofl/sourceserif4/SourceSerif4-Italic[opsz,wght].ttf" \
+  "ofl/notoserif/NotoSerif-Italic[wdth,wght].ttf" "ofl/merriweather/Merriweather-Italic[opsz,wdth,wght].ttf" \
+  "ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf" "ofl/crimsonpro/CrimsonPro-Italic[wght].ttf" \
+  "ofl/baskervville/Baskervville-Italic[wght].ttf" "ofl/librecaslontext/LibreCaslonText-Italic[wght].ttf" \
+  "ofl/cormorant/Cormorant-Italic[wght].ttf" "ofl/librebodoni/LibreBodoni-Italic[wght].ttf" \
+  "ofl/ptserif/PT_Serif-Web-Italic.ttf" "ofl/ptserif/PT_Serif-Web-BoldItalic.ttf" \
+  "ofl/stixtwotext/STIXTwoText-Italic[wght].ttf" "ofl/spectral/Spectral-Italic.ttf" \
+  "ofl/spectral/Spectral-SemiBoldItalic.ttf" "ofl/alegreya/Alegreya-Italic[wght].ttf" \
+  "ofl/vollkorn/Vollkorn-Italic[wght].ttf" "ofl/cardo/Cardo-Italic.ttf" "ofl/neuton/Neuton-Italic.ttf" \
+  "ofl/gentiumplus/GentiumPlus-Italic.ttf" "ofl/gentiumplus/GentiumPlus-BoldItalic.ttf" "ofl/arvo/Arvo-Italic.ttf" \
+  "ofl/bitter/Bitter-Italic[wght].ttf" "ofl/robotoserif/RobotoSerif-Italic[GRAD,opsz,wdth,wght].ttf" \
+  "ofl/literata/Literata-Italic[opsz,wght].ttf" "ofl/zillaslab/ZillaSlab-Italic.ttf" \
+  "ofl/oldstandardtt/OldStandard-Italic.ttf" "ofl/sortsmillgoudy/SortsMillGoudy-Italic.ttf" \
+  "ofl/instrumentserif/InstrumentSerif-Italic.ttf" "ofl/fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf" \
+  "ofl/petrona/Petrona-Italic[wght].ttf" "ofl/brygada1918/Brygada1918-Italic[wght].ttf" "ofl/unna/Unna-Italic.ttf" \
+  "ofl/charissil/CharisSIL-Italic.ttf" "ofl/charissil/CharisSIL-BoldItalic.ttf" "ofl/faustina/Faustina-Italic[wght].ttf" \
+  "ofl/manuale/Manuale-Italic[wght].ttf" "ofl/besley/Besley-Italic[wght].ttf" "ofl/andadapro/AndadaPro-Italic[wght].ttf" \
+  "ofl/volkhov/Volkhov-Italic.ttf" "ofl/castoro/Castoro-Italic[wght].ttf" \
+  "ofl/libertinusserif/LibertinusSerif-Italic.ttf" "ofl/libertinusserif/LibertinusSerif-BoldItalic.ttf" \
+  "ofl/courierprime/CourierPrime-Italic.ttf" "ofl/cousine/Cousine-Italic.ttf" \
+  "ofl/sourcecodepro/SourceCodePro-Italic[wght].ttf" "ofl/arimo/Arimo-Italic[wght].ttf" \
+  "ofl/roboto/Roboto-Italic[wdth,wght].ttf" "ofl/opensans/OpenSans-Italic[wdth,wght].ttf" \
+  "ofl/sourcesans3/SourceSans3-Italic[wght].ttf" "ofl/lato/Lato-Italic.ttf"; do
+  get italic "$f" OFL-1.1
 done
 
 # DejaVu Sans and Sans Mono (Bitstream Vera licence plus public-domain changes).

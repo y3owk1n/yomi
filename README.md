@@ -38,7 +38,7 @@ can click and moves a cursor through any window's text.
   script, so a page that mixes them reads in one call.
 - **Fast.** 30 to 40 ms for a window on a laptop CPU. The hot loops run in
   NEON on arm64 and AVX2 on amd64.
-- **Small.** One Go package per script family, 0.1 to 3.6 MB each, 7.1 MB
+- **Small.** One Go package per script family, 0.1 to 3.6 MB each, 7.6 MB
   for all of them. A program links only the scripts it imports.
 - **The same everywhere.** No cgo, no inference runtime, no system library,
   and nothing downloads. The same pixels read to the same words on every
@@ -94,6 +94,7 @@ and what yomi does not read.
 | `models/sea` | Thai, Lao, Khmer, Myanmar | 0.5 MB |
 | `models/caucasian` | Georgian, Armenian, Ethiopic | 0.5 MB |
 | `models/router` | names each line's script family | 0.1 MB |
+| `models/italic` | the letters of western in italics, beside `models/western` | 0.5 MB |
 | `models/phonetic` | everything in western, plus the phonetic letters of dictionary pronunciations | 0.5 MB |
 | `models/rtlmarks` | Arabic with its vowel signs, beside `models/rtl` | 0.4 MB |
 | `models/latin` | printable ASCII only | 0.6 MB |
