@@ -25,7 +25,7 @@ type scratch struct {
 	grey, ground, pre, suf []uint8
 	ink, shrunk            []float32
 	left, right            []int
-	part                   []float64
+	part, upper, lower     []float64
 }
 
 var pool = sync.Pool{New: func() any { return &scratch{} }}
@@ -191,34 +191,18 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	// becomes background. On a flat background, as nearly every crop has,
 	// the result is bg itself.
 	kh, kw := h/4*2+1, h/2*4+1
-	// On a flat background the first pass already gives bg everywhere, and
-	// so would the second, so the second runs only when the first does not.
-	b := grow(&s.ground, h*w)
-	copy(b, g)
-	s.morph(b, h, w, kh, kw, sign > 0)
-	if slices.ContainsFunc(b, func(v uint8) bool { return int32(v) != bg }) {
-		s.morph(b, h, w, kh, kw, sign < 0)
-	}
-	// A resampled frame, as a scaled display downsampled with a Lanczos
-	// filter, rings: beside every stroke sits a halo a little past the
-	// background, on the side away from the ink. A line has strokes
-	// everywhere, so every window holds a halo and the opening moves the
-	// whole line's background by its depth, which turns the gaps between
-	// letters into faint ink. In such a frame a background up to bgSnap past
-	// bg on that side is bg. A bar under the text, the case the opening is
-	// for, lies toward the ink. A frame at its own resolution has no halos,
-	// and there the snap would only add strays on pictures.
-	if c.Resampled {
-		for i, v := range b {
-			if d := (int32(v) - bg) * int32(sign); d > 0 && d <= bgSnap {
-				b[i] = uint8(bg)
-			}
-		}
-	}
 	x := grow(&s.ink, h*w)
-	for i, v := range g {
-		span := float32(max(32, abs32(int32(b[i])-far)))
-		x[i] = min(1, max(0, (float32(b[i])-float32(v))*sign/span))
+	// Where no pixel is past bg and every rectangle holds bg, morph would give bg.
+	if past := sign > 0 && hi > bg || sign < 0 && lo < bg; !past && plain(g, h, w, kh, kw, uint8(bg)) {
+		var ink [256]float32
+		for v := range ink {
+			ink[v] = strength(bg, int32(v), far, sign)
+		}
+		for i, v := range g {
+			x[i] = ink[v]
+		}
+	} else {
+		s.level(x, g, h, w, kh, kw, bg, far, sign, c.Resampled)
 	}
 	eraseRules(x, h, w)
 	eraseLines(x, h, w)
@@ -244,6 +228,62 @@ func (m *Maps) Prepare(img *image.RGBA, c Crop, height int) ([]float32, int) {
 	out := m.get(height * ow)
 	s.bilinear(out, x, h, w, height, ow)
 	return out, ow
+}
+
+// strength is how much ink a pixel of luma v is on a background of luma bg, when the
+// strongest ink of the crop is far. sign is 1 for ink darker than the background.
+func strength(bg, v, far int32, sign float32) float32 {
+	return min(1, max(0, float32(bg-v)*sign/float32(max(32, abs32(bg-far)))))
+}
+
+// plain reports whether every kh rows by kw columns of g, cut at the crop's edges, hold
+// a pixel of bg. Each such window crosses one of three rows, and has over kw/2 of its
+// columns or all of them.
+func plain(g []uint8, h, w, kh, kw int, bg uint8) bool {
+	most := min(kw/2, w-1)
+	for _, y := range [3]int{kh / 2, h / 2, h - 1 - kh/2} {
+		run := 0
+		for _, v := range g[y*w : y*w+w] {
+			if run++; v == bg {
+				run = 0
+			}
+			if run > most {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// level sets x to the ink of g, with the background under each pixel found by morph.
+func (s *scratch) level(x []float32, g []uint8, h, w, kh, kw int, bg, far int32, sign float32, resampled bool) {
+	// On a flat background the first pass already gives bg everywhere, and
+	// so would the second, so the second runs only when the first does not.
+	b := grow(&s.ground, h*w)
+	copy(b, g)
+	s.morph(b, h, w, kh, kw, sign > 0)
+	if slices.ContainsFunc(b, func(v uint8) bool { return int32(v) != bg }) {
+		s.morph(b, h, w, kh, kw, sign < 0)
+	}
+	// A resampled frame, as a scaled display downsampled with a Lanczos
+	// filter, rings: beside every stroke sits a halo a little past the
+	// background, on the side away from the ink. A line has strokes
+	// everywhere, so every window holds a halo and the opening moves the
+	// whole line's background by its depth, which turns the gaps between
+	// letters into faint ink. In such a frame a background up to bgSnap past
+	// bg on that side is bg. A bar under the text, the case the opening is
+	// for, lies toward the ink. A frame at its own resolution has no halos,
+	// and there the snap would only add strays on pictures.
+	if resampled {
+		for i, v := range b {
+			if d := (int32(v) - bg) * int32(sign); d > 0 && d <= bgSnap {
+				b[i] = uint8(bg)
+			}
+		}
+	}
+	for i, v := range g {
+		x[i] = strength(int32(b[i]), int32(v), far, sign)
+	}
 }
 
 // morph sets each pixel of g, h rows of w, to the largest, when hi is set, or
@@ -516,17 +556,33 @@ func (s *scratch) bilinear(out, x []float32, ih, iw, oh, ow int) {
 		x0 := int(math.Floor(xs))
 		x0s[j], x1s[j], fxs[j] = x0, min(x0+1, iw-1), xs-float64(x0)
 	}
+	// along sets row to row y of x, ow wide.
+	along := func(row []float64, y int) {
+		in := x[y*iw : y*iw+iw]
+		for j, fx := range fxs {
+			row[j] = float64(in[x0s[j]])*(1-fx) + float64(in[x1s[j]])*fx
+		}
+	}
+	top, bot := grow(&s.upper, ow), grow(&s.lower, ow)
+	topY, botY := -1, -1
 	for i := range oh {
 		ys := min(max((float64(i)+0.5)*float64(ih)/float64(oh)-0.5, 0), float64(ih-1))
 		y0 := int(math.Floor(ys))
 		y1 := min(y0+1, ih-1)
 		fy := ys - float64(y0)
-		r0, r1 := x[y0*iw:], x[y1*iw:]
-		for j := range ow {
-			fx := fxs[j]
-			top := float64(r0[x0s[j]])*(1-fx) + float64(r0[x1s[j]])*fx
-			bot := float64(r1[x0s[j]])*(1-fx) + float64(r1[x1s[j]])*fx
-			out[i*ow+j] = float32(top*(1-fy) + bot*fy)
+		if y0 == botY {
+			top, bot, topY, botY = bot, top, botY, topY
+		}
+		if y0 != topY {
+			along(top, y0)
+			topY = y0
+		}
+		if y1 != botY {
+			along(bot, y1)
+			botY = y1
+		}
+		for j := range out[i*ow : (i+1)*ow] {
+			out[i*ow+j] = float32(top[j]*(1-fy) + bot[j]*fy)
 		}
 	}
 }

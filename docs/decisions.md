@@ -2640,6 +2640,14 @@ brightest channel gained 0.1 to 0.4 points of recall for 35% more CPU, and the
 gain came from reading lines twice, not from colour. The finder now looks for such
 lines alone, as Finding lines says.
 
+**A plain background is found without a window (2026-12-27).** v0.1.6 runs 5.2% more CPU
+instructions than v0.1.5 over the 28 real windows. The smallest or largest pixel in a
+window around every pixel is the costliest step of preparing a crop, and on a plain
+background it gives one luma everywhere. Prepare now checks three rows of the crop for
+that, which covers 40% of the pixels it prepares. Bilinear also reads each row of the crop
+across once. A read runs 2.1% fewer instructions, and 622 frames read the same to the last
+bit of every confidence and box.
+
 ## Training
 
 **Synthetic lines from open fonts (2026-11-21).** Every training line is
