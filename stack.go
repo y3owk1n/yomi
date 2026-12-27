@@ -11,7 +11,8 @@ import (
 const (
 	// stackDoubt is the confidence under which a line may be a piece of a row.
 	stackDoubt = 0.9
-	// stackSure is the confidence a joined row must reach.
+	// stackSure is the confidence a joined row must reach, and a line read whole
+	// whose pieces share a letter.
 	stackSure = 0.7
 	// stackLarge is the height from which a row is large type, as in linefind.
 	stackLarge = 20
@@ -159,9 +160,10 @@ func (p *page) readWhole(w linefind.Whole) []Word {
 
 // joinWhole replaces the pieces of each line in whole with its reading in reads, unless
 // they are surer by wholeLead. The finder can take rows of tight text for pieces of one
-// line. Those read as fewer characters when they are read as one. It leaves the lines
-// that joined marks, which are in a row of CJK.
-func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word, joined []bool) {
+// line. Those read as fewer characters when they are read as one. Pieces that share a
+// letter are cut wrong, so a sure whole replaces them. It leaves the lines that joined
+// marks, which are in a row of CJK.
+func joinWhole(lines []Line, boxes []linefind.Box, whole []linefind.Whole, reads [][]Word, joined []bool) {
 	for k, w := range whole {
 		if slices.ContainsFunc(w.Pieces, func(i int) bool { return joined[i] }) {
 			continue
@@ -172,7 +174,9 @@ func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word, joined []bo
 			pieces = append(pieces, lines[i].Words...)
 			box = box.Union(lines[i].Box)
 		}
-		if confidence(reads[k])+wholeLead <= confidence(pieces) || float64(letters(reads[k])) < wholeChars*float64(letters(pieces)) {
+		sure := confidence(reads[k])
+		worse := sure+wholeLead <= confidence(pieces) || float64(letters(reads[k])) < wholeChars*float64(letters(pieces))
+		if worse && (sure < stackSure || !shareLetter(boxes, w.Pieces)) {
 			continue
 		}
 		for _, i := range w.Pieces {
@@ -180,6 +184,19 @@ func joinWhole(lines []Line, whole []linefind.Whole, reads [][]Word, joined []bo
 		}
 		lines[w.Pieces[0]] = Line{Box: box, Words: reads[k]}
 	}
+}
+
+// shareLetter reports whether two of pieces, places in boxes, overlap on one row.
+func shareLetter(boxes []linefind.Box, pieces []int) bool {
+	for n, i := range pieces {
+		for _, j := range pieces[n+1:] {
+			a, b := boxes[i].Ink, boxes[j].Ink
+			if 2*a.Intersect(b).Dy() >= min(a.Dy(), b.Dy()) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // letters returns the number of characters in words.
