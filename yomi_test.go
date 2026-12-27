@@ -1519,6 +1519,20 @@ func TestEngine_Read_ReadsAMarkWithRoundCorners(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsHeadingsOnBanners reads white headings on banners on a white
+// page. The stem of an l or a k once passed for the page beside selected text, and
+// Summer sale is on came back as Summer satsto.
+func TestEngine_Read_ReadsHeadingsOnBanners(t *testing.T) {
+	lines, err := routedEngine(t).Read(context.Background(), loadFrame(t, "testdata/fixtures/headings-on-banners.png"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Summer sale is on\nNew season, new looks\nCook something great\nFinish your profile\nSummer sale is on"
+	if got := strings.ReplaceAll(strings.TrimSpace(text(lines)), " \n", "\n"); got != want {
+		t.Errorf("read:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestEngine_Read_ReadsWordsInCells reads an Arabic word that once came back as J, and
 // a bold Hindi one that once lost the signs above it.
 func TestEngine_Read_ReadsWordsInCells(t *testing.T) {
