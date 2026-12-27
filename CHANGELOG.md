@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7](https://github.com/y3owk1n/yomi/compare/v0.1.6...v0.1.7) (2026-12-27)
+
+
+### Performance Improvements
+
+* prepare lines on plain backgrounds faster ([#109](https://github.com/y3owk1n/yomi/issues/109)) ([912318c](https://github.com/y3owk1n/yomi/commit/912318c95ae065886be860dd8f55cbf346030cde))
+* try fewer lines as large CJK headings ([#111](https://github.com/y3owk1n/yomi/issues/111)) ([a81f331](https://github.com/y3owk1n/yomi/commit/a81f331e1ab519d24bebb3c8c73d96c6951bba01))
+
 ## [0.1.6](https://github.com/y3owk1n/yomi/compare/v0.1.5...v0.1.6) (2026-12-27)
 
 
