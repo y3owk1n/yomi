@@ -2275,6 +2275,26 @@ Rejected:
   alone they are a step under the text, and one English line read wrong for it. On the 40
   new pages at both scales 97 lines read better and 91 worse.
 
+**A gradient that crosses the page's luma (2026-12-27).** "Bank with confidence" in white on a
+gradient from near black to purple read as "lei eee" on a dark page. The gradient ran from luma 23
+to 79, and the page was 31. The two joined where they were alike. Most of that area was the page, so
+it passed for a flat page with a shadow, and the gradient stayed in. The finder now takes the page's
+luma out of such an area and looks for a gradient in the rest. It follows the gradient over the
+strip that has the page's luma. A gradient found so has blocks darker and lighter than the page,
+and no more than 15% of its box is page.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 357 on dark and light pages | 320 | 329 |
+| 359 more, scored once | 315 | 324 |
+
+No heading was lost. The rendered sets and the development websites read the same, and the real
+captures lost one false read. CPU time and memory did not change.
+
+Without the limit on the page in its box, the dark parts all over a BBC page passed for a gradient,
+and a Hindi label there lost a letter. The page fills 20% of that box, and 0 to 11% of a banner's.
+A gradient that only touches the page's luma at one end is still missed, since a shadow does too.
+
 **Marks with round corners (2026-12-26).** White "violet" on a gold mark read as "Wiolet".
 A fill had to start at a full-width row, and round corners narrow the first few. yomi now
 follows the rows above up to 6 pixels of narrowing, measures the width at the middle row,
