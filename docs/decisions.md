@@ -1924,6 +1924,25 @@ took 4 to 8% more CPU time. Others did not change beyond the noise of the timing
 Rejected: asking only for the quarter ring. Next to 80 px type it holds strokes that the finder
 missed, and 22 of 100 pages with a heading that read right before lost it.
 
+**A letter's stem is not the page beside a fill (2026-12-27).** "Summer sale is on" in white on a
+banner read as "Summer satsto" on a white page. The finder took the stem of the l for the page and
+the banner from there on for selected text. It swapped the colours of that part, so half of the
+letters came out dark on white. Past a stem the banner's own luma comes back. A fill with its own
+luma above and below it, and again within 20 pixels of one side, is now left alone. So is one with
+it above or below, and past both sides.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 357 of 28 to 56 px, 285 of them on banners | 320 | 328 |
+| 359 more, scored once | 321 | 325 |
+| 160 in 8 fonts, 36 to 96 px | 146 | 150 |
+
+No heading was lost. The rendered sets, the development websites and the real captures read the
+same, and so did the pages with selected text and marked words.
+
+This takes the place of a check for the fill's luma past the ends of the rows above and below it.
+With that check gone too, nothing changed.
+
 **Not adopted: Kai and Fangsong faces for the CJK model (2026-12-27).** Lines in Kaiti SC, Kaiti
 TC and STFangsong read far worse than in other Chinese fonts. Three rounds of 3,000 steps from the
 shipped model each added 150,000 lines in brush faces. All three read those fonts better and

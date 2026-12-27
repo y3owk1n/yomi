@@ -324,6 +324,7 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	// page, for further than a letter's stroke is wide.
 	level, text, apart, strokes, inked := 0, 0, 0, 0, 0
 	ends, sides, again := 0, 0, 0
+	stem := [2]int{} // the rows with f's luma again past the page on its left and right
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		was, n := false, 0
 		row := l[y*w : y*w+w]
@@ -349,8 +350,13 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 		}
 		ends += is(r.Min.X+side, y, f.Level) + is(r.Max.X-1-side, y, f.Level)
 		sides += is(r.Min.X-fillBeside, y, f.Page) + is(r.Max.X-1+fillBeside, y, f.Page)
-		for k := fillBeside + 1; k <= fillClear; k++ {
-			again += is(r.Min.X-k, y, f.Level) + is(r.Max.X-1+k, y, f.Level)
+		for i, x := range [2]int{r.Min.X, r.Max.X - 1} {
+			n := 0
+			for k := fillBeside + 1; k <= fillClear; k++ {
+				n += is(x+(2*i-1)*k, y, f.Level)
+			}
+			again += n
+			stem[i] += min(n, 1)
 		}
 	}
 	if level*100 < fillLevel*dx*dy || text*100 < fillInked*dx*dy ||
@@ -367,11 +373,10 @@ func (f Fill) behindText(l []uint8, w, h int) bool {
 	if (page+above+below)*100 < 2*fillAround*dx {
 		return false
 	}
-	// Between two lines of a fill the page goes on beside it. The stems of large
-	// letters end where the space between them does.
-	over, under := r.Min.Y-fillMinH, r.Max.Y-1+fillMinH
-	if left, right := r.Min.X-fillBeside, r.Max.X-1+fillBeside; 2*above > dx && 2*below > dx &&
-		(is(left, over, f.Level)+is(right, over, f.Level) == 2 || is(left, under, f.Level)+is(right, under, f.Level) == 2) {
+	// Between two lines of a fill the page goes on beside it. The stem of a large
+	// letter has the letter's background past it.
+	oneSide, bothSides := 2*max(stem[0], stem[1]) > dy, 2*min(stem[0], stem[1]) > dy
+	if oneSide && 2*min(above, below) > dx || bothSides && 2*max(above, below) > dx {
 		return false
 	}
 	// Text of neither the page's luma nor one between is surely text. Any other can
