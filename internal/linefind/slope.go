@@ -16,8 +16,10 @@ const (
 	slopeRange  = 24
 	slopeNear   = 3
 	slopeFlat   = 35
-	// slopeReach is how many blocks a gradient is followed behind text.
+	// slopeReach is how many blocks a gradient is followed behind text, or across the
+	// page's luma, and slopeHoles the most of the page in its box, in percent.
 	slopeReach = 12
+	slopeHoles = 15
 )
 
 // slopes are the gradients in a frame, measured in blocks.
@@ -108,8 +110,89 @@ func (s *slopes) join(plain []int16) bool {
 		to := middle(&hist, len(blocks))
 		found = found || to >= 0
 		s.to = append(s.to, to)
+		if page := commonest(&hist); to < 0 && hist[page]*100 >= slopeFlat*len(blocks) {
+			found = s.across(plain, blocks, int16(page)) || found
+		}
 	}
 	return found
+}
+
+// across finds the gradients in blocks, an area that is mostly a flat page, and reports
+// whether there is one. A gradient that starts darker than the page and ends lighter has
+// the page's luma on the way, and joins it there. A shadow does not cross that luma.
+func (s *slopes) across(plain []int16, blocks []int, page int16) bool {
+	found := false
+	area := s.area[blocks[0]]
+	var in []int
+	for _, i := range blocks {
+		if plain[i] == page || s.area[i] != area {
+			continue
+		}
+		id := int32(len(s.to))
+		s.area[i], in = id, append(in[:0], i)
+		var hist [256]int
+		crosses := false
+		for k := 0; k < len(in); k++ {
+			at := in[k]
+			hist[plain[at]]++
+			if plain[at] == page {
+				continue
+			}
+			x, y := at%s.w, at/s.w
+			for _, d := range [4][2]int{{-1, x}, {1, s.w - 1 - x}, {-s.w, y}, {s.w, s.h - 1 - y}} {
+				n, over := past(plain, at, d[0], d[1], page)
+				crosses = crosses || over
+				for b := at + d[0]; n > 0; b, n = b+d[0], n-1 {
+					if s.area[b] == area {
+						s.area[b], in = id, append(in, b)
+					}
+				}
+			}
+		}
+		to := -1
+		if crosses && len(in) >= slopeBlocks && s.solid(plain, in, page) {
+			to = middle(&hist, len(in))
+		}
+		found = found || to >= 0
+		s.to = append(s.to, to)
+	}
+	return found
+}
+
+// past returns how many blocks a gradient goes on from the block at, step by step for up
+// to most blocks, to the next one not of the page's luma. over reports whether the page's
+// luma is between the two, and only then may blocks of it be.
+func past(plain []int16, at, step, most int, page int16) (n int, over bool) {
+	for n = 1; n <= min(most, slopeReach); n++ {
+		v := plain[at+n*step]
+		if v == page {
+			continue
+		}
+		over = (plain[at] < page) != (v < page)
+		if v < 0 || absInt(int(v-plain[at])) > slopeStep || n > 1 && !over {
+			break
+		}
+		return n, over
+	}
+	return 0, false
+}
+
+// solid reports whether the box around the blocks of in has nearly none of the page
+// in it besides them, as a banner's has. Dark parts all over a page do.
+func (s *slopes) solid(plain []int16, in []int, page int16) bool {
+	x0, y0, x1, y1 := s.w, s.h, 0, 0
+	for _, i := range in {
+		x0, y0, x1, y1 = min(x0, i%s.w), min(y0, i/s.w), max(x1, i%s.w+1), max(y1, i/s.w+1)
+	}
+	n := 0
+	for y := y0; y < y1; y++ {
+		for i := y*s.w + x0; i < y*s.w+x1; i++ {
+			if plain[i] == page && s.area[i] != s.area[in[0]] {
+				n++
+			}
+		}
+	}
+	return n*100 <= slopeHoles*(x1-x0)*(y1-y0)
 }
 
 // middle returns the luma halfway along a gradient whose n blocks have the lumas

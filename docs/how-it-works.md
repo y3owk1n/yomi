@@ -38,7 +38,9 @@ text is within 9 pixels of both ends, as on a marked word. A button has more roo
 
 **Gradients.** A gradient has no one background luma for a row to compare with. The
 finder measures the backgrounds in blocks of 8 pixels, follows each gradient behind
-the text on it, and gives it one luma. The reader's crops keep the gradient.
+the text on it, and gives it one luma. A dark gradient can cross the luma of a dark
+page and join it. The finder then takes the page out of the two and looks for a gradient
+in the rest. The reader's crops keep the gradient.
 
 **Ink.** Each row splits into runs: six or more pixels within six luma levels
 of each other. A run is background when it is at the level of the row's

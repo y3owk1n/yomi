@@ -1637,6 +1637,12 @@ func TestEngine_Read_ReadsAHeadingInABanner(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsAHeadingOnAGradientLikeThePage reads a heading on a gradient
+// that starts darker than its dark page and ends lighter. It once read as lei eee.
+func TestEngine_Read_ReadsAHeadingOnAGradientLikeThePage(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/gradient-like-the-page.png", 1, 1, []string{"Bank with confidence"})
+}
+
 // TestEngine_Read_ReadsACJKHeadingOnAnEnglishPage reads a large heading that is the
 // only CJK text on its page. It once read as Latin noise or as nothing.
 func TestEngine_Read_ReadsACJKHeadingOnAnEnglishPage(t *testing.T) {
