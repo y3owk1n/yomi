@@ -47,6 +47,9 @@ type route struct {
 // margin is how far the first class leads the second.
 func (r route) margin() float64 { return r.scores[0] - r.scores[1] }
 
+// cjk reports whether the first class is CJK.
+func (r route) cjk() bool { return len(r.labels) > 0 && r.labels[0] == "cjk" }
+
 // maybe reports whether the router ranks family above its class for no text. A family
 // it does not know may be any line's.
 func (r route) maybe(family string) bool {
