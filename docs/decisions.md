@@ -1763,14 +1763,18 @@ from end to end is also set upright, and the italic model reads that too. The su
 | Hoefler Text | 33.3% | 63.2% |
 | Six fonts at other sizes, scored once | 57.8% | 81.7% |
 
-Didot, Baskerville, Hoefler Text and the last row were not used to choose the design. Upright
-words read the same.
+Didot, Baskerville and Hoefler Text were scored once before the last change to the rules, and
+their scores chose nothing. Upright words read the same.
 The 14 rendered sets won 3 words and lost 2, and the pronunciation pages none. The development
 websites won 3 lines and lost 4. The real captures read the same 23,480 characters with 2 more
 strays.
 
 CPU time on ordinary pages stays within 2%. On a page of only Georgia italics at 2x it rises by 35%,
-from 16 to 24 ms a page. Memory rises by up to 3 MB, and the weights add 0.5 MB.
+from 16 to 24 ms a page. Peak memory rises by 0 to 6 MB, about as much as it varies from run to
+run, and the weights add 0.5 MB.
+
+Training lines in the finder's crop no longer clip a letter that leans out of its line, as an
+italic f does. The same seeds now render slightly different `western-headline` lines.
 
 The phonetic model reads an italic v as ʊ, and used to take these lines first. Now the italic
 model also reads a slanting line that the phonetic model would take, and keeps it when it is as

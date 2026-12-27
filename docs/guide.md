@@ -85,8 +85,6 @@ from all of its lines added up. A line in a family the engine has no recognizer
 for reads with the model passed to `yomi.New`, and a line the router finds no text
 in reads as nothing. Without a router, that model reads every line.
 
-You can add the next three recognizers to any of these engines.
-
 **Italics.** The Western recognizer misreads many italic letters, serif ones above all.
 Add the italic recognizer to read them. `auto.New` has it already.
 
@@ -94,7 +92,10 @@ Add the italic recognizer to read them. `auto.New` has it already.
 yomi.WithModel(italicModel) // github.com/y3owk1n/yomi/models/italic
 ```
 
-It reads only the Latin lines that slant somewhere and that the engine is unsure of.
+It needs the Western recognizer as the one passed to `yomi.New`, and works with or without
+a router. It reads only the Latin lines that slant somewhere and that the engine is unsure of.
+
+You can add the next two recognizers to any of these engines.
 
 **Dictionaries.** Add the phonetic recognizer to read pronunciations such as
 /ˈskedʒuːl/. It works with or without a router.

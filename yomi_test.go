@@ -20,6 +20,7 @@ import (
 	"github.com/y3owk1n/yomi"
 	"github.com/y3owk1n/yomi/models/auto"
 	"github.com/y3owk1n/yomi/models/cjk"
+	"github.com/y3owk1n/yomi/models/italic"
 	"github.com/y3owk1n/yomi/models/latin"
 	"github.com/y3owk1n/yomi/models/phonetic"
 	"github.com/y3owk1n/yomi/models/router"
@@ -1647,16 +1648,40 @@ func TestEngine_Read_ReadsSerifItalics(t *testing.T) {
 }
 
 // TestEngine_Read_ReadsItalicWords reads italic lines, and italic words in upright
-// lines, in Palatino, whose italic letters differ most from its upright ones.
+// lines, in Palatino, whose italic letters differ most from its upright ones. The
+// phonetic model takes an italic v for a ʊ.
 func TestEngine_Read_ReadsItalicWords(t *testing.T) {
-	expectEach(t, "testdata/fixtures/italic-words@2x.png", 1, []string{
-		"The old lighthouse keeper kept a careful diary",
-		"She called it a perfectly ordinary morning",
-		"The word beautiful appears on every page",
-		"First published in the autumn of that year",
-		"Read The Quiet Harbour before the winter",
-		"A small village beside the northern river",
-	})
+	p, err := phonetic.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := western.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := italic.Model()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, e := range map[string]*yomi.Engine{"auto": routedEngine(t), "phonetic": routedEngine(t, yomi.WithModel(p)), "western": yomi.New(w, yomi.WithModel(m))} {
+		lines, err := e.Read(context.Background(), loadFrame(t, "testdata/fixtures/italic-words@2x.png"), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := text(lines)
+		for _, want := range []string{
+			"The old lighthouse keeper kept a careful diary",
+			"She called it a perfectly ordinary morning",
+			"The word beautiful appears on every page",
+			"First published in the autumn of that year",
+			"Read The Quiet Harbour before the winter",
+			"A small village beside the northern river",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: want %q, read:\n%s", name, want, got)
+			}
+		}
+	}
 }
 
 // TestEngine_Read_ReadsASearchMatch reads a word on the yellow of a search match,

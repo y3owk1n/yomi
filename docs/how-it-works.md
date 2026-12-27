@@ -295,7 +295,8 @@ The Western recognizer trained on few italic letters with serifs. When a Latin l
 unsure, yomi moves its rows sideways to set the letters upright. In italics that makes the
 stems sharp. yomi measures this over stretches of about seven letters, to find one italic
 word in an upright line. The italic recognizer reads a line with such a stretch. When the
-whole line is italic, it also reads the line set upright. The surest read stays. An italic v
+whole line is italic, it also reads the line set upright. The surest read stays. An engine
+without the italic recognizer has the Western one read the line set upright. An italic v
 looks like the phonetic ʊ, so the phonetic recognizer's read of a line that slants must be
 surer than the italic one's, unless it has a pronunciation's slashes, brackets or bars.
 
