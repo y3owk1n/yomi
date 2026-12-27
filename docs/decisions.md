@@ -2294,6 +2294,21 @@ Rejected:
   alone they are a step under the text, and one English line read wrong for it. On the 40
   new pages at both scales 97 lines read better and 91 worse.
 
+**Pieces of a heading that share a letter (2026-12-27).** "Summer sale is on" in 56 px bold read as
+"Smmer", "sale", "e is om" and "mmer sa". The heading read whole was right, but the pieces read
+surer and stayed. Pieces cut inside a word can be sure, as "Listen without ads" and "ads" are. Two
+pieces that overlap by half the height of the shorter one are now taken for a bad cut. The whole
+read then stays when its confidence is at least 0.7, the limit for a joined row.
+
+| Headings read exactly | Before | After |
+|---|---|---|
+| 357 on dark and light pages | 337 | 340 |
+| 358 more, scored once | 338 | 344 |
+
+No heading was lost. Of 323 other pages one changed, where "P in 5 minutes" and "HTP" became
+"HTTP in 5 minutes". Without the half, "neru Public" on GitHub became "neru Puic", since the badge
+beside the name overlaps it by a third.
+
 **A gradient that crosses the page's luma (2026-12-27).** "Bank with confidence" in white on a
 gradient from near black to purple read as "lei eee" on a dark page. The gradient ran from luma 23
 to 79, and the page was 31. The two joined where they were alike. Most of that area was the page, so

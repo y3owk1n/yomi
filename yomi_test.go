@@ -1552,6 +1552,12 @@ func TestEngine_Read_ReadsHeadingsOnBanners(t *testing.T) {
 	}
 }
 
+// TestEngine_Read_ReadsHeadingsCutInWords reads two headings that once came back as pieces
+// with a letter in common, as "Smmer", "sale", "e is om" and "mmer sa".
+func TestEngine_Read_ReadsHeadingsCutInWords(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/headings-in-pieces.png", 1, 1, []string{"Summer sale is on", "Listen without ads"})
+}
+
 // TestEngine_Read_ReadsWordsInCells reads an Arabic word that once came back as J, and
 // a bold Hindi one that once lost the signs above it.
 func TestEngine_Read_ReadsWordsInCells(t *testing.T) {

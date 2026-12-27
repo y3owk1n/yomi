@@ -199,7 +199,7 @@ func (e *Engine) Read(ctx context.Context, frame *image.RGBA, scale float64) ([]
 	if stacked {
 		j.joinStacked(ctx)
 	}
-	joinWhole(lines, whole, reads, j.joined)
+	joinWhole(lines, p.boxes, whole, reads, j.joined)
 	lines = append(lines, p.readTinted(ctx, tinted, lines)...)
 	if err := ctx.Err(); err != nil {
 		return nil, err

@@ -135,7 +135,8 @@ which the finder takes for a drawn rule when it is 24 pixels long. The
 longest one stays, since a letter can be in no piece at all. It is read whole, from a crop
 at least 1.5 times as high as its ink, unless a single line had all of that ink already.
 That read stays unless the pieces read surer by 0.1 or it has under three quarters of their
-characters. The ground must be plain for a quarter of the height around the pieces.
+characters. When two pieces share a letter, it stays if its confidence is at least 0.7. The
+ground must be plain for a quarter of the height around the pieces.
 
 **Large Han, kana and Hangul.** A heading can be the only Chinese, Japanese or Korean text
 on its page. yomi makes a second crop, sized for glyphs of full height, for each line found
