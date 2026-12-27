@@ -124,9 +124,18 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y int) []Fill {
 				continue
 			}
 			f.Round = true
+		}
+		// Corners too small to be round can still narrow this row.
+		was := f.Rect
+		if round || f.blend(row[s-1]) || f.blend(row[x]) {
 			f.grow(l, w, h, y)
 		}
 		f.Rect.Max.Y = f.bottom(l, w, h)
+		// Part of a large glyph and a button can grow too.
+		if !round && f.Rect.Dx() > was.Dx() && !f.tight(l, w) {
+			f.Rect = was
+			f.Rect.Max.Y = f.bottom(l, w, h)
+		}
 		if f.blend(row[s-1]) || f.blend(row[x]) {
 			f.widen(l, w)
 		}
@@ -174,6 +183,7 @@ func (f Fill) corners(row []uint8) (int, bool) {
 
 // grow moves the sides of f, known from row y, out as the corners at its top do.
 func (f *Fill) grow(l []uint8, w, h, y int) {
+	was := f.Rect
 	for y++; y < min(h, f.Rect.Min.Y+fillRound); y++ {
 		row := l[y*w : y*w+w]
 		s, x := f.Rect.Min.X, f.Rect.Max.X
@@ -183,7 +193,7 @@ func (f *Fill) grow(l []uint8, w, h, y int) {
 		for x < w-2 && x-f.Rect.Max.X < fillRound && near(row[x], f.Level) {
 			x++
 		}
-		if absInt((f.Rect.Min.X-s)-(x-f.Rect.Max.X)) > 1 {
+		if absInt((was.Min.X-s)-(x-was.Max.X)) > 1 {
 			return
 		}
 		f.Rect.Min.X, f.Rect.Max.X = s, x
