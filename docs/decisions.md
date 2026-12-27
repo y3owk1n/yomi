@@ -2413,6 +2413,24 @@ a fill's first and last rows must be one run of its luma. The 口 in 品 did too
 a light word, and 12 of 320 large headings were lost. A 口 has one gap to a row and the highlighted
 words had 2.2 or more, so the fill needs 2.
 
+**Tight highlights on enlarged screens (2026-12-27).** The top of a fill fades in over up to three
+rows there. The finder took the luma of the first, a blend, and rejected the fill. When the text
+starts right below them no row is both plain and of the fill's own luma. The finder now takes the
+place of the fill from its first row and its luma from the commonest of the two rows below. Blurred
+text can also reach the sides of a round fill. The finder took such rows for uneven corners and
+skipped them, and now counts them in the middle third of the fill.
+
+| Lines with a highlighted word, scored once on captures | Before | After |
+|---|---|---|
+| Latin, of 144 | 98 | 117 |
+| Chinese, of 96 | 42 | 48 |
+| Japanese, of 48 | 26 | 28 |
+| Chinese with Latin words, of 96 | 61 | 75 |
+
+Ten lines were lost of 384. Of 768 words on tags 12 were won and one lost, and of 40,636 ordinary
+words 4 were won and one lost. Sharp frames read the same. Counting the middle rows in sharp frames
+too found some buttons and changed the lines beside them, so it is for enlarged frames only.
+
 **Highlights on enlarged screens (2026-12-27).** macOS hands over a 1x screen doubled to 2x, with
 every edge blended over a few pixels. The finder allows one blended pixel at the side of a fill, so
 it found few there and the highlighted words were lost. It now allows two in an enlarged frame.
