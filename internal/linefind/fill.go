@@ -126,6 +126,26 @@ func fillsFrom(fs []Fill, l []uint8, w, h, y, blur int) []Fill {
 		if absInt(f.Page-level) < fillEdge || !near(past, f.Page) {
 			continue
 		}
+		row, y, level := row, y, level
+		if blur > 1 {
+			// The first rows are a blend, and text can start right below them.
+			for range blur {
+				next := l[(y+1)*w : (y+2)*w]
+				if near(next[(s+x)/2], level) {
+					break
+				}
+				var hist [256]int
+				for _, v := range next[s:x] {
+					hist[v]++
+				}
+				v := commonest(&hist)
+				if near(uint8(v), level) || (v > level) != (level > f.Page) {
+					break
+				}
+				row, y, level = next, y+1, v
+			}
+			f.Rect.Min.Y, f.Level = y, level
+		}
 		// The row above can be a blend of the fill and the page.
 		up, up2 := l[(y-1)*w:y*w], l[(y-2)*w:(y-1)*w]
 		round := !f.plain(up) && !f.plain(up2) && !f.wider(up)
@@ -265,7 +285,9 @@ func (f Fill) text(l []uint8, w int) (first, last int) {
 	for y := f.Rect.Min.Y; y < f.Rect.Max.Y; y++ {
 		row := l[y*w : y*w+w]
 		side, ok := f.corners(row)
-		if !ok {
+		if f.Blur > 1 && min(y-f.Rect.Min.Y, f.Rect.Max.Y-1-y) >= f.Rect.Dy()/3 {
+			side = 0 // past the corners, where the blur of text can reach the sides
+		} else if !ok {
 			continue // the blend of an uneven corner is no text
 		}
 		for i := side; i < f.Rect.Dx()-side; i++ {
