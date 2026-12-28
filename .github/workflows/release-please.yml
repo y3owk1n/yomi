@@ -14,6 +14,6 @@ jobs:
     steps:
       # The repo does not let the workflow's own token open pull requests, so
       # the release pull request takes a token of the user's.
-      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN || github.token }}
