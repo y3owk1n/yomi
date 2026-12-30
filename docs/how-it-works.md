@@ -51,7 +51,9 @@ in the rest. The reader's crops keep the gradient.
 
 **Ink.** Each row splits into runs: six or more pixels within six luma levels
 of each other. A run is background when it is at the level of the row's
-longest run or too long to be the inside of a stroke. A pixel that is not
+longest run or too long to be the inside of a stroke. A level whose own longest
+run is at least three quarters as long counts too, as in a window beside a page
+a little wider than it. A pixel that is not
 background and differs by more than 40 levels from the background on each
 side is ink. A short run that differs from the background runs on both sides
 of it, which agree with each other, is the inside of a wide stroke, as in
