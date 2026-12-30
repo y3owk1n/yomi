@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/y3owk1n/yomi/compare/v0.1.7...v0.1.8) (2026-12-30)
+
+
+### Bug Fixes
+
+* read windows beside a wider page ([#114](https://github.com/y3owk1n/yomi/issues/114)) ([4b1ba1a](https://github.com/y3owk1n/yomi/commit/4b1ba1aa7ab7540bc908eac69556073bd45f237a))
+
 ## [0.1.7](https://github.com/y3owk1n/yomi/compare/v0.1.6...v0.1.7) (2026-12-27)
 
 
