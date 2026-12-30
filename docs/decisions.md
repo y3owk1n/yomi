@@ -893,6 +893,16 @@ backgrounds are flat runs of colour, so runs of even luma mark background and
 anything that stands out from the runs on both sides is ink. That works on
 any theme without a threshold per page.
 
+**A row can have two backgrounds (2026-12-30).** A browser window on a black desktop was
+5 pixels narrower, right of its text, than the desktop beside it, so each row took black
+for its background. The short white gap after the foot of an L then was no background,
+the foot became one, and Learn more read as _earn more. A level whose longest run is at
+least three quarters of the row's longest is now a background too. No evaluation set
+changed. At half, four sets moved by a tenth of a point or one false word, three of them
+down. Taking any short run between two long runs of its level as background made
+held-out Southeast Asian and Caucasian lines worse by 0.1 to 0.3 points, and lost a
+comma in a banner.
+
 **Wide strokes are ink (2026-11-22).** A stroke wider than six pixels, in
 bold figures or Han characters, counted as background and broke glyphs, so
 不 read as 个. A short run that differs from agreeing background on both

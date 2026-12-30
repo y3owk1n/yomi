@@ -203,6 +203,9 @@ const (
 	// strokeRun is the longest even run that can still be the inside of a
 	// glyph's stroke: three flat runs, past a 26 px bold figure's 6.
 	strokeRun = 3 * flatRun
+	// secondShare is how long a second background's longest run is, at least, as a
+	// share of the row's longest. At half, three evaluation sets read a little worse.
+	secondShare = 0.75
 )
 
 // flatRow is a run of near-equal luma in a row, from s up to e.
@@ -272,16 +275,24 @@ func edges(l []uint8, w, h int, p Params, strokes bool) []bool {
 				continue
 			}
 			// A run is background when it is at the level of the row's longest
-			// run or too long to be a stroke.
+			// run or too long to be a stroke. A row can have a second background,
+			// as in a window beside a page a little wider than it.
 			var bg flatRow
 			for _, r := range runs {
 				if r.e-r.s > bg.e-bg.s {
 					bg = r
 				}
 			}
+			second := bg
+			longest := int(secondShare * float64(bg.e-bg.s))
+			for _, r := range runs {
+				if r.e-r.s >= longest && absInt(r.level-bg.level) > p.Edge {
+					second, longest = r, r.e-r.s
+				}
+			}
 			ground := func(k int) bool {
 				return k >= 0 && k < len(runs) &&
-					(absInt(runs[k].level-bg.level) <= p.Edge || runs[k].e-runs[k].s > strokeRun)
+					(min(absInt(runs[k].level-bg.level), absInt(runs[k].level-second.level)) <= p.Edge || runs[k].e-runs[k].s > strokeRun)
 			}
 			for k, r := range runs {
 				// The tops of a row of bold glyphs set without spaces, as Thai is,

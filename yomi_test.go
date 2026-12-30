@@ -1765,6 +1765,12 @@ func TestEngine_Read_ReadsTightHighlightsOnAnEnlargedScreen(t *testing.T) {
 	expectEach(t, "testdata/fixtures/tight-highlights-soft@2x.png", 1, []string{"Check your folder again tonight", "Check your deadline again tonight", "使用 iPhone 打开项目 README", "关于图书的说明在这里"})
 }
 
+// TestEngine_Read_ReadsAWindowBesideAWiderPage reads a window whose background is a few
+// pixels narrower than the page beside it. The second link once read as _earn more.
+func TestEngine_Read_ReadsAWindowBesideAWiderPage(t *testing.T) {
+	expectEachAt(t, "testdata/fixtures/window-beside-page.png", 1, 2, []string{"Learn more"})
+}
+
 // TestEngine_Read_ReadsNoSpacesAroundAHighlight reads highlights with room beside their
 // text, which once read as a space, as in 请先打开 天气 再继续. The spaces beside 设置 are
 // in the text.
